@@ -37,9 +37,9 @@ const kindLabels: Record<string, string> = {
           </span>
         </div>
 
-        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-heading)]">
           {siteConfig.title}
-          <span class="block sm:inline sm:ml-3 font-term text-base sm:text-lg font-normal text-[var(--accent-bright)]">
+          <span class="block sm:inline sm:ml-3 font-term text-base sm:text-lg font-normal text-[var(--accent)]">
             // Tooki&apos;s Terminal
           </span>
         </h1>
@@ -50,13 +50,13 @@ const kindLabels: Record<string, string> = {
 
         <!-- Quick Stats -->
         <div class="flex flex-wrap gap-3 pt-1 font-term text-xs text-[var(--text-muted)]">
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
             POSTS: <strong class="text-[var(--accent-soft)]">{allPosts.length}</strong>
           </span>
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
             发癫纪录: <strong class="text-[var(--accent-soft)]">{allLogs.length}</strong>
           </span>
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
             BGM: <strong class="text-[var(--accent-soft)]">{siteConfig.bgmTracks.length} TRACKS</strong>
           </span>
         </div>
@@ -66,20 +66,20 @@ const kindLabels: Record<string, string> = {
       <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-dim)]/70">
         <a
           href="/posts"
-          class="px-4 py-2 rounded font-term text-xs font-semibold bg-[var(--accent)] text-[#04100a] hover:bg-[var(--accent-bright)] transition-colors"
+          class="px-4 py-2 rounded-md font-term text-xs font-semibold bg-[var(--accent)] text-[var(--accent-btn-text)] hover:bg-[var(--accent-bright)] transition-colors shadow-sm"
         >
           READ POSTS →
         </a>
         <a
           href="/logs"
-          class="px-4 py-2 rounded font-term text-xs border border-[var(--border-mid)] text-[var(--accent-soft)] hover:bg-[rgba(var(--accent-rgb),0.12)] transition-colors"
+          class="px-4 py-2 rounded-md font-term text-xs border border-[var(--border-mid)] bg-[var(--bg-subtle)] text-[var(--accent-soft)] hover:bg-[rgba(var(--accent-rgb),0.14)] transition-colors"
         >
           T的发癫纪录
         </a>
         <button
           type="button"
           id="hero-morph-btn"
-          class="px-3.5 py-2 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-body)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
+          class="px-3.5 py-2 rounded-md font-term text-xs border border-[var(--border-dim)] bg-[var(--bg-subtle)] text-[var(--text-body)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
         >
           ⚡ 切换绿线图案
         </button>
@@ -92,7 +92,7 @@ const kindLabels: Record<string, string> = {
       role="button"
       tabindex="0"
       title="点击立即触发绿线快闪重组"
-      class="lg:col-span-5 relative min-h-[260px] lg:min-h-[300px] rounded-md border border-[var(--border-mid)] bg-[#040806]/55 cursor-pointer group overflow-hidden flex flex-col justify-between p-4"
+      class="lg:col-span-5 relative min-h-[260px] lg:min-h-[300px] rounded-md border border-[var(--border-mid)] bg-[var(--bg-viewport)] cursor-pointer group overflow-hidden flex flex-col justify-between p-4 shadow-[var(--panel-shadow)]"
     >
       <!-- Corner HUD brackets -->
       <span class="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[var(--accent)]"></span>
@@ -133,7 +133,7 @@ const kindLabels: Record<string, string> = {
             class="group term-panel rounded-md p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-stretch hover:shadow-[0_0_24px_rgba(var(--accent-rgb),0.08)]"
           >
             {post.data.cover && (
-              <div class="relative sm:w-44 h-36 sm:h-auto shrink-0 rounded overflow-hidden border border-[var(--border-dim)] bg-black/50">
+              <div class="relative sm:w-44 h-36 sm:h-auto shrink-0 rounded overflow-hidden border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
                 <img
                   src={post.data.cover}
                   alt={post.data.title}
@@ -141,7 +141,7 @@ const kindLabels: Record<string, string> = {
                   style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
                   class="w-full h-full object-cover anime-observe-img"
                 />
-                <span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 font-term text-[10px] text-[var(--accent-soft)]">
+                <span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-[10px] text-[var(--accent-soft)] font-semibold">
                   #{String(idx + 1).padStart(2, '0')}
                 </span>
               </div>
@@ -199,7 +199,7 @@ const kindLabels: Record<string, string> = {
           </div>
           <div class="min-w-0">
             <div class="font-term text-xs text-[var(--accent)]">OPERATOR // 01</div>
-            <div class="text-base font-bold text-white">{siteConfig.author}</div>
+            <div class="text-base font-bold text-[var(--text-heading)]">{siteConfig.author}</div>
             <div class="font-term text-[11px] text-[var(--text-muted)] truncate">{siteConfig.location}</div>
           </div>
         </div>
@@ -223,7 +223,7 @@ const kindLabels: Record<string, string> = {
 
         <div class="text-[11px] text-[var(--text-muted)] leading-relaxed border-t border-[var(--border-dim)]/70 pt-3">
           🎧 左下角可开启本地 BGM 歌词播放器；🍀 右下角五十铃怜支持摸头、聊天、小剧场，问她超难的题还会触发全站
-          <span class="text-purple-300">Doppel 魔女紫</span> 联动。
+          <span class="text-purple-500 font-semibold">Doppel 魔女紫</span> 联动。
         </div>
       </div>
 
@@ -242,7 +242,7 @@ const kindLabels: Record<string, string> = {
           {recentLogs.map((log) => (
             <a
               href={`/logs#${log.id}`}
-              class="block group p-3 rounded border border-[var(--border-dim)]/80 hover:border-[var(--border-mid)] bg-black/30 transition-colors"
+              class="block group p-3 rounded border border-[var(--border-dim)]/80 hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] transition-colors"
             >
               <div class="flex items-center justify-between font-term text-[10px] text-[var(--text-muted)] mb-1">
                 <span class="text-[var(--accent)]">[{kindLabels[log.data.kind] ?? log.data.kind}]</span>

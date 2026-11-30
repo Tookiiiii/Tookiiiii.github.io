@@ -20,7 +20,7 @@ const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
-<html lang="zh-CN" class="dark" transition:animate="none">
+<html lang="zh-CN" data-theme="light" transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -29,6 +29,18 @@ const currentPath = Astro.url.pathname;
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
+    <!-- 首帧防闪烁：默认明亮轻快模式 (light)，若用户切过暗夜模式则即时还原 -->
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('senrizan_theme');
+          var theme = saved === 'dark' ? 'dark' : 'light';
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
     <ClientRouter />
   </head>
   <body class="relative min-h-screen flex flex-col">
@@ -72,7 +84,6 @@ const currentPath = Astro.url.pathname;
           window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const HEX = '0123456789ABCDEF/#_:$';
 
-        // 4 rotating terminal transition styles — fresh vibe on every single navigation!
         const FX_MODES = [
           {
             id: 'scan',
@@ -162,13 +173,13 @@ const currentPath = Astro.url.pathname;
           const nextRoot = ev?.newDocument?.documentElement;
           if (!nextRoot) return;
           nextRoot.dataset.transitionFx = currentFx.id;
+          nextRoot.dataset.theme = document.documentElement.dataset.theme || 'light';
           if (document.documentElement.dataset.renDoppel === 'true') {
             nextRoot.dataset.renDoppel = 'true';
           }
         });
 
         document.addEventListener('astro:after-swap', () => {
-          // Re-apply transitionFx on the newly swapped <html> element so ViewTransition CSS matches!
           document.documentElement.dataset.transitionFx = currentFx.id;
 
           const bar = document.getElementById('route-progress-bar');

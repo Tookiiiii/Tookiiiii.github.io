@@ -10,9 +10,9 @@ import { siteConfig } from '@/config/site';
     <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="font-term text-xs text-[var(--accent)]">NETWORK://PEERS</div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">友链与传送门</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">友链与传送门</h1>
         <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-          认识的师傅们和常逛的宝藏站点（悬停头像解锁全彩）
+          认识的师傅们和常逛的宝藏站点
         </p>
       </div>
       <span class="font-term text-xs text-[var(--accent-soft)]">
@@ -28,7 +28,7 @@ import { siteConfig } from '@/config/site';
           rel="noopener noreferrer"
           class="group term-panel rounded-md p-4 flex items-center gap-3.5 hover:shadow-[0_0_20px_rgba(var(--accent-rgb),0.1)]"
         >
-          <div class="w-12 h-12 rounded overflow-hidden border border-[var(--border-mid)] bg-black/50 shrink-0">
+          <div class="w-12 h-12 rounded overflow-hidden border border-[var(--border-mid)] bg-[var(--bg-subtle)] shrink-0">
             <img
               src={f.avatar}
               alt={f.name}
@@ -64,7 +64,7 @@ import { siteConfig } from '@/config/site';
         </a>
         ，本站信息如下：
       </p>
-      <pre class="p-3 rounded bg-black/55 border border-[var(--border-dim)] font-term text-[11px] text-[var(--accent-soft)] overflow-x-auto">{`name: "${siteConfig.title} (Tooki)"
+      <pre class="p-3 rounded bg-[var(--bg-code)] border border-[var(--border-dim)] font-term text-[11px] text-emerald-200 overflow-x-auto">{`name: "${siteConfig.title} (Tooki)"
 url: "${siteConfig.siteUrl}"
 avatar: "${siteConfig.siteUrl}${siteConfig.avatar}"
 desc: "${siteConfig.bio}"`}</pre>

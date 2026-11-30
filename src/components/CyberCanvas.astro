@@ -34,7 +34,12 @@
     let H = window.innerHeight;
     let DPR = Math.min(window.devicePixelRatio || 1, 1.5);
     let isDoppel = false;
+    let isDark = document.documentElement.dataset.theme === 'dark';
     let paused = false;
+
+    window.addEventListener('senrizan:theme', (e) => {
+      isDark = (e && e.detail ? e.detail.theme : document.documentElement.dataset.theme) === 'dark';
+    });
 
     // Cached anchor geometry (updated ONLY on load/resize/scroll — ZERO reflow inside rAF!)
     let anchorBox = null;
@@ -338,10 +343,12 @@
       // Fast native GPU clear (zero translucent full-screen overdraw)
       ctx.clearRect(0, 0, W, H);
 
-      const ar = isDoppel ? 192 : 52;
-      const ag = isDoppel ? 132 : 211;
-      const ab = isDoppel ? 252 : 153;
-      const bright = isDoppel ? '#f3e8ff' : '#d1fae5';
+      const ar = isDoppel ? (isDark ? 192 : 124) : (isDark ? 52 : 5);
+      const ag = isDoppel ? (isDark ? 132 : 58) : (isDark ? 211 : 150);
+      const ab = isDoppel ? (isDark ? 252 : 237) : (isDark ? 153 : 105);
+      const bright = isDoppel
+        ? (isDark ? '#f3e8ff' : '#6d28d9')
+        : (isDark ? '#d1fae5' : '#047857');
 
       // --- B LAYER: Perimeter flowing circuit traces (ZERO shadowBlur!) ---
       for (let i = 0; i < runners.length; i++) {
@@ -463,13 +470,13 @@
           ctx.moveTo(s.x1, s.y1);
           ctx.lineTo(s.x2, s.y2);
         }
-        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.16)`;
-        ctx.lineWidth = 4.6;
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},${isDark ? 0.16 : 0.22})`;
+        ctx.lineWidth = isDark ? 4.6 : 5.0;
         ctx.stroke();
 
         // Pass 2: Crisp core lines (single batched path!)
-        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.84)`;
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},${isDark ? 0.84 : 0.94})`;
+        ctx.lineWidth = isDark ? 1.3 : 1.65;
         ctx.stroke();
 
         // Pass 3: Bright flash segments & tracer sparks

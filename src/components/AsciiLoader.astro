@@ -143,12 +143,22 @@
       let W = window.innerWidth;
       let H = window.innerHeight;
       const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isDark = document.documentElement.dataset.theme === 'dark';
       const isDoppel = document.documentElement.dataset.renDoppel === 'true';
-      const ar = isDoppel ? 192 : 52;
-      const ag = isDoppel ? 132 : 211;
-      const ab = isDoppel ? 252 : 153;
-      const brightRgb = isDoppel ? '243, 232, 255' : '236, 253, 245';
-      const softHex = isDoppel ? '#f3e8ff' : '#a7f3d0';
+      const ar = isDoppel ? (isDark ? 192 : 124) : (isDark ? 52 : 16);
+      const ag = isDoppel ? (isDark ? 132 : 58) : (isDark ? 211 : 185);
+      const ab = isDoppel ? (isDark ? 252 : 237) : (isDark ? 153 : 129);
+      const veilRgb = isDark ? '3, 6, 4' : (isDoppel ? '246, 242, 255' : '240, 251, 246');
+      const brightRgb = isDoppel
+        ? (isDark ? '243, 232, 255' : '109, 40, 217')
+        : (isDark ? '236, 253, 245' : '4, 120, 87');
+      const softHex = isDoppel
+        ? (isDark ? '#f3e8ff' : '#6d28d9')
+        : (isDark ? '#a7f3d0' : '#047857');
+      const tileEdgeHex = isDark ? softHex : '#ffffff';
+      const tileGlyphColor = isDark ? 'rgba(3, 14, 9, 0.72)' : 'rgba(255, 255, 255, 0.90)';
+      const flashGlyphColor = isDark ? '#03100a' : '#ffffff';
+      const subTextRgb = isDark ? brightRgb : (isDoppel ? '91, 33, 182' : '6, 95, 70');
 
       // Snapshot real visible UI modules BEFORE hiding them so T00k1 bytes fly to exact live rects
       const targets = collectAssembleTargets(H);
@@ -386,7 +396,7 @@
             ? 1
             : Math.max(0, 1 - (t - ASSEMBLE_START) / 340);
         if (veilAlpha > 0.005) {
-          ctx.fillStyle = `rgba(3, 6, 4, ${veilAlpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${veilRgb}, ${veilAlpha.toFixed(3)})`;
           ctx.fillRect(0, 0, W, H);
         }
 
@@ -604,18 +614,18 @@
               ctx.fillStyle =
                 impactFlash || nearSweep
                   ? `rgba(${brightRgb},0.98)`
-                  : `rgba(${ar},${ag},${ab},${pulse.toFixed(3)})`;
+                  : `rgba(${ar},${ag},${ab},${(isDark ? pulse : Math.min(0.95, pulse + 0.14)).toFixed(3)})`;
               ctx.fillRect(x - box * 0.5, y - box * 0.5, box, box);
 
               // Razor-sharp inner highlight edge
               ctx.strokeStyle =
-                impactFlash || nearSweep ? '#ffffff' : softHex;
+                impactFlash || nearSweep ? '#ffffff' : tileEdgeHex;
               ctx.lineWidth = 1.1;
               ctx.strokeRect(x - box * 0.5, y - box * 0.5, box, box);
 
-              // Subtle dark etched byte glyph inside the bright block (adds hacker texture without hurting readability)
+              // Byte glyph etched inside the tile
               ctx.fillStyle =
-                impactFlash || nearSweep ? '#03100a' : 'rgba(3, 14, 9, 0.72)';
+                impactFlash || nearSweep ? flashGlyphColor : tileGlyphColor;
               ctx.fillText(p.ch, x, y + 0.5);
             }
           } else {
@@ -623,12 +633,12 @@
             const at = t - ASSEMBLE_START - p.assembleDelay;
             if (at < 0) {
               const box = cell * 0.88;
-              ctx.fillStyle = `rgba(${ar},${ag},${ab},0.76)`;
+              ctx.fillStyle = `rgba(${ar},${ag},${ab},${isDark ? 0.76 : 0.88})`;
               ctx.fillRect(p.tx - box * 0.5, p.ty - box * 0.5, box, box);
-              ctx.strokeStyle = softHex;
+              ctx.strokeStyle = tileEdgeHex;
               ctx.lineWidth = 1.1;
               ctx.strokeRect(p.tx - box * 0.5, p.ty - box * 0.5, box, box);
-              ctx.fillStyle = 'rgba(3, 14, 9, 0.72)';
+              ctx.fillStyle = tileGlyphColor;
               ctx.fillText(p.ch, p.tx, p.ty + 0.5);
               continue;
             }
@@ -693,7 +703,7 @@
           ctx.stroke();
 
           ctx.font = `600 ${subFontSize}px ui-monospace, Consolas, monospace`;
-          ctx.fillStyle = `rgba(${brightRgb},${(0.92 * uiAlpha).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${subTextRgb},${(0.92 * uiAlpha).toFixed(3)})`;
           ctx.fillText(
             t >= ASSEMBLE_START - 120
               ? 'ASSEMBLING INTERFACE MODULES  //  TOOKIII.ME'

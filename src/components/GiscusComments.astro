@@ -35,50 +35,55 @@ const configured = Boolean(repoId && categoryId);
     <div class="term-panel rounded-md p-5 space-y-2.5 text-xs text-[var(--text-body)]">
       <div class="font-term text-[var(--accent)]">STATUS://GISCUS_AWAITING_IDS</div>
       <p class="leading-relaxed">
-        Giscus 评论组件已接入黑绿透明主题！只需在 GitHub 仓库
-        <code class="font-term text-[var(--accent-soft)] px-1">{repo}</code>
-        开启 <strong>Discussions</strong>，访问{' '}
-        <a
-          href="https://giscus.app/zh-CN"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-[var(--accent-bright)] underline underline-offset-4"
-        >
-          giscus.app
-        </a>{' '}
-        拿到 <code class="font-term text-[var(--accent-soft)]">data-repo-id</code> 与{' '}
-        <code class="font-term text-[var(--accent-soft)]">data-category-id</code>，填入 Vercel 环境变量
-        <code class="font-term text-[var(--accent-soft)]">PUBLIC_GISCUS_REPO_ID</code> /
-        <code class="font-term text-[var(--accent-soft)]">PUBLIC_GISCUS_CATEGORY_ID</code>
-        （或直接写进 <code class="font-term text-[var(--accent-soft)]">src/config/site.ts</code>）即可秒开评论区。
+        Giscus 评论组件已接入！只需在本地控制台「⚙️ 站点与小注释」填入 <code class="font-term text-[var(--accent-soft)]">data-repo-id</code> 与 <code class="font-term text-[var(--accent-soft)]">data-category-id</code> 即可开启。
       </p>
     </div>
   )}
 </section>
 
 <script is:inline>
-  document.addEventListener('astro:page-load', () => {
-    const mount = document.getElementById('giscus-mount');
-    if (!mount || mount.dataset.loaded === '1') return;
-    mount.dataset.loaded = '1';
-    mount.innerHTML = '';
+  (function () {
+    function getGiscusTheme() {
+      return document.documentElement.dataset.theme === 'dark' ? 'transparent_dark' : 'light';
+    }
 
-    const s = document.createElement('script');
-    s.src = 'https://giscus.app/client.js';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.setAttribute('data-repo', mount.dataset.repo || '');
-    s.setAttribute('data-repo-id', mount.dataset.repoId || '');
-    s.setAttribute('data-category', mount.dataset.category || 'General');
-    s.setAttribute('data-category-id', mount.dataset.categoryId || '');
-    s.setAttribute('data-mapping', mount.dataset.mapping || 'pathname');
-    s.setAttribute('data-strict', mount.dataset.strict || '1');
-    s.setAttribute('data-reactions-enabled', mount.dataset.reactionsEnabled || '1');
-    s.setAttribute('data-emit-metadata', mount.dataset.emitMetadata || '0');
-    s.setAttribute('data-input-position', mount.dataset.inputPosition || 'top');
-    s.setAttribute('data-theme', 'transparent_dark');
-    s.setAttribute('data-lang', mount.dataset.lang || 'zh-CN');
-    s.setAttribute('data-loading', 'lazy');
-    mount.appendChild(s);
-  });
+    function syncGiscusTheme() {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      if (!iframe || !iframe.contentWindow) return;
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: getGiscusTheme() } } },
+        'https://giscus.app',
+      );
+    }
+
+    if (!window.__SENRIZAN_GISCUS_THEME__) {
+      window.__SENRIZAN_GISCUS_THEME__ = true;
+      window.addEventListener('senrizan:theme', syncGiscusTheme);
+    }
+
+    document.addEventListener('astro:page-load', () => {
+      const mount = document.getElementById('giscus-mount');
+      if (!mount || mount.dataset.loaded === '1') return;
+      mount.dataset.loaded = '1';
+      mount.innerHTML = '';
+
+      const s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.setAttribute('data-repo', mount.dataset.repo || '');
+      s.setAttribute('data-repo-id', mount.dataset.repoId || '');
+      s.setAttribute('data-category', mount.dataset.category || 'Announcements');
+      s.setAttribute('data-category-id', mount.dataset.categoryId || '');
+      s.setAttribute('data-mapping', mount.dataset.mapping || 'pathname');
+      s.setAttribute('data-strict', mount.dataset.strict || '1');
+      s.setAttribute('data-reactions-enabled', mount.dataset.reactionsEnabled || '1');
+      s.setAttribute('data-emit-metadata', mount.dataset.emitMetadata || '0');
+      s.setAttribute('data-input-position', mount.dataset.inputPosition || 'top');
+      s.setAttribute('data-theme', getGiscusTheme());
+      s.setAttribute('data-lang', mount.dataset.lang || 'zh-CN');
+      s.setAttribute('data-loading', 'lazy');
+      mount.appendChild(s);
+    });
+  })();
 </script>

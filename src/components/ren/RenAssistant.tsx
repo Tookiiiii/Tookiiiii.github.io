@@ -62,11 +62,7 @@ function SoulGemBadge({
 
   return (
     <div
-      className={`relative flex items-center gap-1.5 rounded px-2 py-0.5 font-mono border backdrop-blur-md select-none transition-colors ${
-        isDoppel
-          ? "bg-[#12081f]/92 border-purple-400/60 shadow-[0_0_12px_rgba(192,132,252,0.28)]"
-          : "bg-[#060d09]/90 border-emerald-400/35 shadow-[0_0_10px_rgba(52,211,153,0.12)]"
-      }`}
+      className="relative flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] shadow-[var(--panel-shadow)] select-none transition-colors"
       title={`灵魂宝石清澈度：${clamped}%${isDoppel ? "（魔女化中）" : ""}`}
     >
       <svg
@@ -85,9 +81,9 @@ function SoulGemBadge({
         </defs>
         <path
           d="M12 2 C17 8, 21 14, 21 19.5 A9 9 0 1 1 3 19.5 C3 14, 7 8, 12 2 Z"
-          fill="#030705"
-          fillOpacity="0.6"
-          stroke={isDoppel ? "#d8b4fe" : "#34d399"}
+          fill="#0f241c"
+          fillOpacity="0.18"
+          stroke={isDoppel ? "#a855f7" : "#10b981"}
           strokeWidth="1.5"
         />
         <g clipPath="url(#ren-gem-clip-hud)">
@@ -109,11 +105,7 @@ function SoulGemBadge({
           />
         </g>
       </svg>
-      <span
-        className={`text-[10px] font-bold tabular-nums tracking-wider ${
-          isDoppel ? "text-purple-200" : "text-emerald-200"
-        }`}
-      >
+      <span className="text-[10px] font-bold tabular-nums tracking-wider text-[var(--accent-soft)]">
         {isDoppel ? `DPL ${clamped}%` : `GEM ${clamped}%`}
       </span>
     </div>
@@ -737,10 +729,10 @@ export default function RenAssistant() {
       <button
         type="button"
         onClick={() => toggleCollapsed(false)}
-        className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 rounded-md bg-[#060d09]/92 px-3 py-2 font-mono text-xs font-semibold text-emerald-200 shadow-[0_6px_24px_rgba(0,0,0,0.6)] border border-emerald-400/40 backdrop-blur-md hover:border-emerald-300 hover:text-white transition-all cursor-pointer"
+        className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 rounded-md bg-[var(--bg-panel-solid)] px-3 py-2 font-mono text-xs font-semibold text-[var(--accent-soft)] shadow-[var(--panel-accent-shadow)] border border-[var(--border-mid)] hover:border-[var(--border-bright)] hover:text-[var(--text-heading)] transition-all cursor-pointer"
         title="叫回五十铃怜"
       >
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
         <span>UNIT://REN 🍀</span>
       </button>
     );
@@ -758,7 +750,7 @@ export default function RenAssistant() {
       style={{ touchAction: "none" }}
       className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end select-none"
     >
-      {/* Speech Bubble — Black-Green / Doppel-Violet Terminal HUD */}
+      {/* Speech Bubble — Adaptive Bright/Dark + Doppel Terminal HUD */}
       <AnimatePresence>
         {speech && (
           <motion.div
@@ -769,20 +761,10 @@ export default function RenAssistant() {
             onPointerDown={(e) => e.stopPropagation()}
             onMouseEnter={() => setIsBubbleHovered(true)}
             onMouseLeave={() => setIsBubbleHovered(false)}
-            className={`absolute right-[268px] bottom-[72px] w-[252px] rounded-md border text-xs leading-relaxed break-words transition-colors backdrop-blur-md shadow-[0_10px_32px_rgba(0,0,0,0.65)] ${
-              isDarkAura
-                ? "bg-[#11081d]/95 text-purple-100 border-purple-400/55 shadow-purple-950/60"
-                : "bg-[#060e0a]/95 text-emerald-50 border-emerald-400/40 shadow-emerald-950/50"
-            }`}
+            className="absolute right-[268px] bottom-[72px] w-[252px] rounded-md border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)]"
             style={{ pointerEvents: "auto" }}
           >
-            <div
-              className={`flex items-center justify-between px-3 py-1 border-b font-mono text-[10px] tracking-wider ${
-                isDarkAura
-                  ? "border-purple-400/30 text-purple-300 bg-purple-950/40"
-                  : "border-emerald-400/20 text-emerald-400 bg-emerald-950/35"
-              }`}
-            >
+            <div className="flex items-center justify-between px-3 py-1 border-b border-[var(--border-dim)] font-mono text-[10px] font-semibold tracking-wider text-[var(--accent)] bg-[var(--bg-subtle)]">
               <span>{isDoppel ? "ALERT://RENATA_DOPPEL" : "UNIT://REN_ISUZU"}</span>
               <button
                 type="button"
@@ -797,13 +779,7 @@ export default function RenAssistant() {
               </button>
             </div>
             <p className="m-0 px-3 py-2.5 text-[12.5px]">{speech}</p>
-            <div
-              className={`absolute top-1/2 -right-[6px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r ${
-                isDarkAura
-                  ? "bg-[#11081d]/95 border-purple-400/55"
-                  : "bg-[#060e0a]/95 border-emerald-400/40"
-              }`}
-            />
+            <div className="absolute top-1/2 -right-[6px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -825,11 +801,7 @@ export default function RenAssistant() {
                 setShowTheater(false);
                 setShowInput((v) => !v);
               }}
-              className={`p-2 rounded-md shadow-md hover:scale-105 active:scale-95 transition-all border flex items-center justify-center backdrop-blur-md cursor-pointer ${
-                isDarkAura
-                  ? "bg-[#11081d]/90 border-purple-400/45 text-purple-300 hover:border-purple-300"
-                  : "bg-[#060d09]/90 border-emerald-400/35 text-emerald-300 hover:border-emerald-300"
-              }`}
+              className="p-2 rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] text-[var(--accent)] hover:border-[var(--border-bright)] flex items-center justify-center cursor-pointer"
               title="和怜聊天"
               aria-label="和怜聊天"
             >
@@ -846,10 +818,10 @@ export default function RenAssistant() {
               type="button"
               onClick={handleCloverOrPurify}
               disabled={isThinking || anim === "doppel_intro" || anim === "doppel_shock"}
-              className={`p-2 rounded-md shadow-md hover:scale-105 active:scale-95 transition-all border flex items-center justify-center backdrop-blur-md cursor-pointer ${
+              className={`p-2 rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all border flex items-center justify-center cursor-pointer ${
                 isDoppel
-                  ? "bg-purple-600/85 text-white border-purple-300 animate-pulse"
-                  : "bg-[#060d09]/90 border-emerald-400/35 hover:border-emerald-300"
+                  ? "bg-purple-600 text-white border-purple-400 animate-pulse"
+                  : "bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)]"
               } ${isThinking ? "opacity-50 cursor-not-allowed" : ""}`}
               title={isDoppel ? "净化灵魂宝石" : "递上四叶草"}
               aria-label={isDoppel ? "净化灵魂宝石" : "递上四叶草"}
@@ -865,11 +837,7 @@ export default function RenAssistant() {
                 setShowInput(false);
                 setShowTheater((v) => !v);
               }}
-              className={`p-2 rounded-md shadow-md hover:scale-105 active:scale-95 transition-all border text-sm leading-none flex items-center justify-center backdrop-blur-md cursor-pointer ${
-                isDarkAura
-                  ? "bg-[#11081d]/90 border-purple-400/45 hover:border-purple-300"
-                  : "bg-[#060d09]/90 border-emerald-400/35 hover:border-emerald-300"
-              }`}
+              className="p-2 rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)] text-sm leading-none flex items-center justify-center cursor-pointer"
               title="形态小剧场"
               aria-label="形态小剧场"
             >
@@ -882,7 +850,7 @@ export default function RenAssistant() {
                 e.stopPropagation();
                 toggleCollapsed(true);
               }}
-              className="bg-[#060d09]/85 px-2 py-1 rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all border border-emerald-400/25 hover:border-emerald-400/50 font-mono text-[10px] font-bold text-emerald-300/75 hover:text-emerald-200 flex items-center justify-center backdrop-blur-md cursor-pointer"
+              className="bg-[var(--bg-panel-solid)] px-2 py-1 rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all border border-[var(--border-dim)] hover:border-[var(--border-mid)] font-mono text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer"
               title="暂时收起怜"
               aria-label="暂时收起怜"
             >
@@ -897,13 +865,9 @@ export default function RenAssistant() {
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: 8, scale: 0.95 }}
                 onClick={(e) => e.stopPropagation()}
-                className={`absolute right-12 bottom-0 w-52 rounded-md p-2 shadow-2xl border backdrop-blur-md z-30 ${
-                  isDarkAura
-                    ? "bg-[#11081d]/95 border-purple-400/50"
-                    : "bg-[#060e0a]/95 border-emerald-400/40"
-                }`}
+                className="absolute right-12 bottom-0 w-52 rounded-md p-2 shadow-[var(--panel-accent-shadow)] border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] z-30"
               >
-                <div className="px-2 py-1 font-mono text-[10px] font-semibold tracking-wider text-emerald-400 border-b border-emerald-400/20 mb-1.5">
+                <div className="px-2 py-1 font-mono text-[10px] font-semibold tracking-wider text-[var(--accent)] border-b border-[var(--border-dim)] mb-1.5">
                   THEATER // 五十铃怜小剧场
                 </div>
                 <div className="flex flex-col gap-1">
@@ -914,12 +878,12 @@ export default function RenAssistant() {
                       onClick={() => handleTheaterPick(item)}
                       className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between cursor-pointer ${
                         anim === item.anim
-                          ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-semibold"
-                          : "hover:bg-emerald-500/10 text-emerald-50/90 border border-transparent"
+                          ? "bg-[rgba(var(--accent-rgb),0.15)] text-[var(--accent-bright)] border border-[var(--border-mid)] font-semibold"
+                          : "hover:bg-[var(--bg-subtle)] text-[var(--text-main)] border border-transparent"
                       }`}
                     >
                       <span>{item.label}</span>
-                      <span className="font-mono text-[10px] text-emerald-300/60">
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
                         {item.hint}
                       </span>
                     </button>
@@ -971,7 +935,7 @@ export default function RenAssistant() {
         >
           {isDarkAura && (
             <div
-              className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-purple-500/45 blur-md"
+              className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-purple-500/35 blur-md"
               aria-hidden="true"
             />
           )}
@@ -991,7 +955,7 @@ export default function RenAssistant() {
               top: activeSprite.offsetY,
               maxWidth: "none",
             }}
-            className="pointer-events-none absolute select-none drop-shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
+            className="pointer-events-none absolute select-none drop-shadow-[0_6px_14px_rgba(15,40,30,0.22)]"
           />
         </div>
       </div>
@@ -1006,13 +970,9 @@ export default function RenAssistant() {
             onSubmit={handleChatSubmit}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
-            className={`mt-1.5 p-1.5 rounded-md shadow-2xl flex items-center border w-64 backdrop-blur-md z-30 ${
-              isDarkAura
-                ? "bg-[#11081d]/95 border-purple-400/50"
-                : "bg-[#060e0a]/95 border-emerald-400/40"
-            }`}
+            className="mt-1.5 p-1.5 rounded-md shadow-[var(--panel-accent-shadow)] flex items-center border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] w-64 z-30"
           >
-            <span className="font-mono text-xs text-emerald-400 pl-2 pr-1">&gt;_</span>
+            <span className="font-mono text-xs text-[var(--accent)] pl-2 pr-1 font-bold">&gt;_</span>
             <input
               type="text"
               value={inputValue}
@@ -1021,7 +981,7 @@ export default function RenAssistant() {
                 if (e.key === "Escape") setShowInput(false);
               }}
               placeholder="和怜聊聊（试试问难题…）"
-              className="bg-transparent border-none outline-none text-xs px-1.5 py-1 w-full text-emerald-50 placeholder-emerald-300/40"
+              className="bg-transparent border-none outline-none text-xs px-1.5 py-1 w-full text-[var(--text-main)] placeholder-[var(--text-muted)]"
               disabled={isThinking}
               autoFocus
             />
@@ -1031,10 +991,8 @@ export default function RenAssistant() {
               aria-label="发送消息"
               className={`rounded px-2 py-1 ml-1 font-mono text-[11px] flex items-center justify-center transition-colors cursor-pointer ${
                 isThinking || !inputValue.trim()
-                  ? "bg-emerald-950/60 text-emerald-300/35 cursor-not-allowed"
-                  : isDarkAura
-                    ? "bg-purple-500/80 hover:bg-purple-500 text-white"
-                    : "bg-emerald-500/80 hover:bg-emerald-400 text-[#04100a] font-bold"
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                  : "bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-btn-text)] font-bold"
               }`}
             >
               TX

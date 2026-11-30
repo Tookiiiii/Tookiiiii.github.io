@@ -36,7 +36,7 @@ const fmtMD = (d: Date) =>
     <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-2">
       <div>
         <div class="font-term text-xs text-[var(--accent)]">GIT_LOG://ARCHIVE</div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">归档时间线</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">归档时间线</h1>
       </div>
       <div class="font-term text-xs text-[var(--text-muted)]">
         POSTS: <strong class="text-[var(--accent-bright)]">{posts.length}</strong> · LOGS:{' '}
@@ -68,7 +68,7 @@ const fmtMD = (d: Date) =>
                         'font-term text-[10px] px-1.5 py-0.5 rounded border shrink-0',
                         item.type === 'POST'
                           ? 'border-[var(--border-mid)] text-[var(--accent-bright)] bg-[rgba(var(--accent-rgb),0.12)]'
-                          : 'border-[var(--border-dim)] text-[var(--accent-soft)] bg-black/40',
+                          : 'border-[var(--border-dim)] text-[var(--accent-soft)] bg-[var(--bg-subtle)]',
                       ]}
                     >
                       {item.type === 'POST' ? 'POST' : '发癫'}

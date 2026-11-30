@@ -13,18 +13,18 @@ const isActive = (href: string) => {
 };
 ---
 
-<header class="sticky top-0 z-40 border-b border-[var(--border-dim)] bg-[#050907]/95">
+<header class="sticky top-0 z-40 border-b border-[var(--border-dim)] bg-[var(--bg-header)] transition-colors">
   <!-- Top compact signal ticker (carries Tooki's favorite ACG / CTF mottos cleanly) -->
-  <div class="border-b border-[var(--border-dim)]/70 bg-[#040705]/90 overflow-hidden">
+  <div class="border-b border-[var(--border-dim)]/70 bg-[var(--bg-ticker)] overflow-hidden transition-colors">
     <div class="max-w-6xl mx-auto px-4 h-6 flex items-center gap-3 text-[11px] font-term text-[var(--text-muted)]">
-      <span class="shrink-0 flex items-center gap-1.5 text-[var(--accent)]">
-        <span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] shadow-[0_0_8px_var(--accent)] animate-pulse"></span>
+      <span class="shrink-0 flex items-center gap-1.5 text-[var(--accent)] font-semibold">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_8px_var(--accent)] animate-pulse"></span>
         SIGNAL
       </span>
       <div class="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
         <div class="ticker-track gap-8">
           {[...siteConfig.signalLines, ...siteConfig.signalLines].map((line) => (
-            <span class="whitespace-nowrap opacity-80">
+            <span class="whitespace-nowrap">
               <span class="text-[var(--accent)]/60 mr-2">//</span>
               {line}
             </span>
@@ -34,8 +34,8 @@ const isActive = (href: string) => {
       <button
         type="button"
         id="replay-boot-btn"
-        class="hidden sm:inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-[10px] text-[var(--accent-soft)] hover:text-white transition-colors cursor-pointer"
-        title="重播 ASCII 噪点解码开屏"
+        class="hidden sm:inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-[10px] text-[var(--accent-soft)] hover:text-[var(--text-heading)] transition-colors cursor-pointer"
+        title="重播 T00k1 字节流拼装开屏"
       >
         [BOOT]
       </button>
@@ -43,21 +43,21 @@ const isActive = (href: string) => {
   </div>
 
   <!-- Main navigation row -->
-  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
     <a
       href="/"
-      class="group flex items-center gap-2.5 text-sm font-term tracking-wider text-[var(--text-main)] hover:text-white transition-colors"
+      class="group flex items-center gap-2.5 text-sm font-term tracking-wider text-[var(--text-heading)] hover:text-[var(--accent)] transition-colors"
     >
       <img
         src={siteConfig.avatar}
         alt={siteConfig.author}
-        width="28"
-        height="28"
-        class="w-7 h-7 rounded-sm object-cover border border-[var(--border-mid)] anime-observe-img"
+        width="30"
+        height="30"
+        class="w-7.5 h-7.5 rounded-md object-cover border border-[var(--border-mid)] anime-observe-img shadow-sm"
       />
-      <span class="font-bold text-[var(--accent-bright)]">{siteConfig.handle}</span>
+      <span class="font-bold text-[var(--accent)]">{siteConfig.handle}</span>
       <span class="text-[var(--text-muted)]">//</span>
-      <span class="font-sans font-semibold text-sm tracking-normal">{siteConfig.title}</span>
+      <span class="font-sans font-bold text-sm tracking-normal">{siteConfig.title}</span>
     </a>
 
     <!-- Desktop Nav -->
@@ -68,25 +68,36 @@ const isActive = (href: string) => {
           <a
             href={item.href}
             class:list={[
-              'px-3 py-1.5 rounded text-xs transition-all flex items-center gap-1.5 border',
+              'px-3 py-1.5 rounded-md text-xs transition-all flex items-center gap-1.5 border',
               active
-                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] shadow-[0_0_12px_rgba(var(--accent-rgb),0.12)]'
-                : 'border-transparent text-[var(--text-body)] hover:text-white hover:border-[var(--border-dim)] hover:bg-[rgba(var(--accent-rgb),0.05)]',
+                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-semibold'
+                : 'border-transparent text-[var(--text-body)] hover:text-[var(--text-heading)] hover:border-[var(--border-dim)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
             ]}
           >
-            <span class="font-term text-[10px] opacity-60">{item.label}</span>
+            <span class="font-term text-[10px] opacity-65">{item.label}</span>
             <span>{item.zh}</span>
           </a>
         );
       })}
     </nav>
 
-    <!-- Right tools + mobile toggle -->
-    <div class="flex items-center gap-2">
+    <!-- Right tools: Theme Switcher + Search + Mobile toggle -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button
+        type="button"
+        id="theme-toggle-btn"
+        aria-label="切换明亮或暗夜模式"
+        title="切换 ☀️ 明亮轻快 / 🌙 暗夜极客模式"
+        class="px-2.5 py-1 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-xs font-term text-[var(--accent-soft)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
+      >
+        <span id="theme-toggle-icon">☀️</span>
+        <span id="theme-toggle-label" class="hidden sm:inline">晴空</span>
+      </button>
+
       <a
         id="header-search-link"
         href="/posts#search"
-        class="px-2.5 py-1 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-xs font-term text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
+        class="px-2.5 py-1 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-xs font-term text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
         title="搜索文章"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -101,7 +112,7 @@ const isActive = (href: string) => {
         id="mobile-nav-toggle"
         aria-label="展开导航菜单"
         aria-expanded="false"
-        class="md:hidden p-1.5 rounded border border-[var(--border-dim)] text-[var(--accent-soft)] hover:border-[var(--border-mid)] cursor-pointer"
+        class="md:hidden p-1.5 rounded-md border border-[var(--border-dim)] text-[var(--accent-soft)] hover:border-[var(--border-mid)] cursor-pointer"
       >
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 7h16M4 12h16M4 17h16" />
@@ -114,7 +125,7 @@ const isActive = (href: string) => {
   <nav
     id="mobile-nav-drawer"
     aria-label="移动端导航"
-    class="hidden md:hidden border-t border-[var(--border-dim)] bg-[#060b08]/95 px-4 py-3"
+    class="hidden md:hidden border-t border-[var(--border-dim)] bg-[var(--bg-header)] px-4 py-3"
   >
     <div class="grid grid-cols-2 gap-2">
       {siteConfig.nav.map((item) => {
@@ -123,9 +134,9 @@ const isActive = (href: string) => {
           <a
             href={item.href}
             class:list={[
-              'px-3 py-2 rounded border text-xs flex items-center justify-between',
+              'px-3 py-2 rounded-md border text-xs flex items-center justify-between',
               active
-                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)]'
+                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-semibold'
                 : 'border-[var(--border-dim)] text-[var(--text-body)]',
             ]}
           >
@@ -147,6 +158,28 @@ const isActive = (href: string) => {
         if (typeof window.replaySenrizanLoader === 'function') {
           window.replaySenrizanLoader();
         }
+      });
+    }
+
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    const themeIcon = document.getElementById('theme-toggle-icon');
+    const themeLabel = document.getElementById('theme-toggle-label');
+    function syncThemeBtn() {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      if (themeIcon) themeIcon.textContent = isDark ? '🌙' : '☀️';
+      if (themeLabel) themeLabel.textContent = isDark ? '暗夜' : '晴空';
+    }
+    syncThemeBtn();
+    if (themeBtn && !themeBtn.dataset.bound) {
+      themeBtn.dataset.bound = '1';
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('senrizan_theme', next);
+        } catch {}
+        syncThemeBtn();
+        window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: next } }));
       });
     }
 

@@ -18,7 +18,7 @@ import { projectsData } from '@/data/projects';
 
       <div class="space-y-2.5 flex-1">
         <div class="font-term text-xs text-[var(--accent)]">WHOAMI // {siteConfig.location}</div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-white">
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">
           你好，我是 {siteConfig.author}
         </h1>
         <p class="text-sm text-[var(--text-body)] leading-relaxed max-w-2xl">
@@ -41,7 +41,7 @@ import { projectsData } from '@/data/projects';
               href={siteConfig.social.github}
               target="_blank"
               rel="noopener noreferrer"
-              class="font-term text-xs text-[var(--accent-soft)] hover:text-white underline underline-offset-4"
+              class="font-term text-xs text-[var(--accent-soft)] hover:text-[var(--accent-bright)] underline underline-offset-4"
             >
               github.com/tookiiiii
             </a>
@@ -50,7 +50,7 @@ import { projectsData } from '@/data/projects';
             <span class="font-term text-xs text-[var(--text-muted)]">GMAIL</span>
             <a
               href={`mailto:${siteConfig.social.gmail}`}
-              class="font-term text-xs text-[var(--accent-soft)] hover:text-white"
+              class="font-term text-xs text-[var(--accent-soft)] hover:text-[var(--accent-bright)]"
             >
               {siteConfig.social.gmail}
             </a>
@@ -60,7 +60,7 @@ import { projectsData } from '@/data/projects';
             <button
               type="button"
               data-copy={siteConfig.social.qq}
-              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-white cursor-pointer"
+              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-[var(--accent-bright)] cursor-pointer"
               title="点击复制 QQ"
             >
               {siteConfig.social.qq} [COPY]
@@ -71,7 +71,7 @@ import { projectsData } from '@/data/projects';
             <button
               type="button"
               data-copy={siteConfig.social.wechat}
-              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-white cursor-pointer"
+              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-[var(--accent-bright)] cursor-pointer"
               title="点击复制微信号"
             >
               {siteConfig.social.wechat} [COPY]
@@ -113,10 +113,10 @@ import { projectsData } from '@/data/projects';
             href={p.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="group p-4 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-black/35 space-y-2.5 transition-colors"
+            class="group p-4 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] space-y-2.5 transition-colors"
           >
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-white group-hover:text-[var(--accent-bright)] transition-colors">
+              <h3 class="text-sm font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors">
                 {p.name}
               </h3>
               <span class="font-term text-[10px] px-1.5 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)]">
