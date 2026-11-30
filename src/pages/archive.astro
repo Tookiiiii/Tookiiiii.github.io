@@ -34,9 +34,12 @@ const fmtMD = (d: Date) =>
 <BaseLayout title="归档时间线" description="千里山中全站文章与 T的发癫纪录时间线归档">
   <section class="space-y-6">
     <div class="term-panel-accent rounded-lg p-6 flex flex-wrap items-center justify-between gap-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">归档</h1>
-      <div class="text-xs text-[var(--text-muted)]">
-        {posts.length} 篇文章 · {logs.length} 条纪录
+      <h1 class="font-term text-2xl sm:text-3xl font-bold text-[var(--text-heading)] flex items-center gap-2">
+        <span class="text-[var(--accent)]">&gt;_</span>
+        <span>ARCHIVE</span>
+      </h1>
+      <div class="font-term text-xs text-[var(--text-muted)]">
+        POSTS: <strong class="text-[var(--accent-bright)]">{posts.length}</strong> · LOGS: <strong class="text-[var(--accent-bright)]">{logs.length}</strong>
       </div>
     </div>
 

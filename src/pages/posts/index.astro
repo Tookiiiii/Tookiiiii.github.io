@@ -16,9 +16,12 @@ const fmtDate = (d: Date) =>
   <section class="space-y-6">
     <div id="search" class="term-panel-accent rounded-lg p-6 space-y-4 scroll-mt-24">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">文章与笔记</h1>
-        <span class="text-xs text-[var(--text-muted)]">
-          共 <strong id="posts-count" class="text-[var(--accent-bright)]">{posts.length}</strong> 篇
+        <h1 class="font-term text-2xl sm:text-3xl font-bold text-[var(--text-heading)] flex items-center gap-2">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>POSTS</span>
+        </h1>
+        <span class="font-term text-xs text-[var(--text-muted)]">
+          TOTAL: <strong id="posts-count" class="text-[var(--accent-bright)]">{posts.length}</strong>
         </span>
       </div>
 
@@ -113,7 +116,7 @@ const fmtDate = (d: Date) =>
     </div>
 
     <div id="posts-empty" class="hidden term-panel rounded-md p-10 text-center font-term text-sm text-[var(--text-muted)]">
-      NO_MATCH // 没有找到符合条件的文章，试试换个关键词？
+      &gt;_ NO MATCH · 没有找到符合条件的文章，试试换个关键词？
     </div>
   </section>
 </BaseLayout>

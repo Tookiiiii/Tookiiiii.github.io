@@ -31,7 +31,7 @@ const isActive = (href: string) => {
         class="hidden sm:inline-flex shrink-0 items-center px-1.5 py-0.5 rounded text-[10px] font-term text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
         title="重播 T00k1 开屏动画"
       >
-        ↻ 开屏
+        ↻ BOOT
       </button>
     </div>
   </div>
@@ -52,21 +52,22 @@ const isActive = (href: string) => {
       <span class="font-bold text-base tracking-tight">{siteConfig.title}</span>
     </a>
 
-    <!-- Clean Desktop Nav -->
+    <!-- Clean English Terminal Nav -->
     <nav aria-label="主导航" class="hidden md:flex items-center gap-1">
       {siteConfig.nav.map((item) => {
         const active = isActive(item.href);
         return (
           <a
             href={item.href}
+            title={item.zh}
             class:list={[
-              'px-3.5 py-1.5 rounded-md text-sm transition-all',
+              'px-3 py-1.5 rounded-md font-term text-xs tracking-wider transition-all',
               active
                 ? 'bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-semibold'
                 : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
             ]}
           >
-            {item.zh}
+            {item.label}
           </a>
         );
       })}
@@ -79,23 +80,23 @@ const isActive = (href: string) => {
         id="theme-toggle-btn"
         aria-label="切换明亮或暗夜模式"
         title="切换 ☀️ 晴空 / 🌙 暗夜"
-        class="px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-xs text-[var(--text-body)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
+        class="px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-[11px] tracking-wide text-[var(--text-body)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
       >
         <span id="theme-toggle-icon">☀️</span>
-        <span id="theme-toggle-label" class="hidden sm:inline">晴空</span>
+        <span id="theme-toggle-label" class="hidden sm:inline">LIGHT</span>
       </button>
 
       <a
         id="header-search-link"
         href="/posts#search"
-        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
+        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-[11px] tracking-wide text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
         title="搜索文章"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
-        <span class="hidden sm:inline">搜索</span>
+        <span class="hidden sm:inline">SEARCH</span>
       </a>
 
       <button
@@ -124,14 +125,15 @@ const isActive = (href: string) => {
         return (
           <a
             href={item.href}
+            title={item.zh}
             class:list={[
-              'px-3 py-2 rounded-md border text-xs',
+              'px-3 py-2 rounded-md border font-term text-xs tracking-wider',
               active
                 ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-semibold'
                 : 'border-[var(--border-dim)] text-[var(--text-body)]',
             ]}
           >
-            {item.zh}
+            {item.label}
           </a>
         );
       })}
@@ -157,7 +159,7 @@ const isActive = (href: string) => {
     function syncThemeBtn() {
       const isDark = document.documentElement.dataset.theme === 'dark';
       if (themeIcon) themeIcon.textContent = isDark ? '🌙' : '☀️';
-      if (themeLabel) themeLabel.textContent = isDark ? '暗夜' : '晴空';
+      if (themeLabel) themeLabel.textContent = isDark ? 'DARK' : 'LIGHT';
     }
     syncThemeBtn();
     if (themeBtn && !themeBtn.dataset.bound) {

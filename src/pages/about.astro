@@ -17,8 +17,9 @@ import { projectsData } from '@/data/projects';
       </div>
 
       <div class="space-y-2.5 flex-1">
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">
-          你好，我是 {siteConfig.author}
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] flex flex-wrap items-baseline gap-2.5">
+          <span>你好，我是 {siteConfig.author}</span>
+          <span class="font-term text-base font-normal text-[var(--accent)]">&gt;_ ABOUT</span>
         </h1>
         <p class="text-sm text-[var(--text-body)] leading-relaxed max-w-2xl">
           {siteConfig.bio}。这里既是记录 CTF 密码学与逆向笔记的地方，也是安放五十铃怜、虹咲与结束乐队 BGM、以及日常发癫碎碎念的小窝。
@@ -30,8 +31,9 @@ import { projectsData } from '@/data/projects';
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <!-- Contact & Entrypoints -->
       <div class="term-panel rounded-lg p-6 space-y-4">
-        <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
-          联系方式
+        <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>CONTACT</span>
         </h2>
         <ul class="space-y-2.5 text-sm">
           <li class="flex items-center justify-between gap-2">
@@ -81,8 +83,9 @@ import { projectsData } from '@/data/projects';
 
       <!-- ACG & BGM Identity Card -->
       <div class="term-panel rounded-lg p-6 space-y-4">
-        <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
-          二次元成分
+        <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>ACG PROFILE</span>
         </h2>
         <div class="space-y-2.5 text-xs text-[var(--text-body)] leading-relaxed">
           <p>
@@ -103,8 +106,9 @@ import { projectsData } from '@/data/projects';
 
     <!-- Projects -->
     <div class="term-panel rounded-lg p-6 space-y-4">
-      <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
-        项目记录
+      <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
+        <span class="text-[var(--accent)]">&gt;_</span>
+        <span>PROJECTS</span>
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {projectsData.map((p) => (

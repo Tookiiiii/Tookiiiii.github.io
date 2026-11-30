@@ -35,9 +35,9 @@ const fmtDate = (d: Date) =>
       <div class="mb-4">
         <a
           href="/posts"
-          class="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors"
+          class="inline-flex items-center gap-1.5 font-term text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors"
         >
-          ← 返回文章列表
+          ← BACK TO POSTS
         </a>
       </div>
 
@@ -132,8 +132,9 @@ const fmtDate = (d: Date) =>
     {tocHeadings.length > 0 && (
       <aside class="hidden lg:block lg:col-span-3 sticky top-24">
         <div class="term-panel rounded-lg p-4 space-y-3 max-h-[calc(100vh-8rem)] overflow-y-auto">
-          <div class="text-xs font-semibold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
-            目录
+          <div class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
+            <span class="text-[var(--accent)]">&gt;_</span>
+            <span>TOC</span>
           </div>
           <ul class="space-y-1.5 text-xs">
             {tocHeadings.map((h) => (

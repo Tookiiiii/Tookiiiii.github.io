@@ -505,11 +505,11 @@ html[data-transition-fx="iris"]::view-transition-new(page-main) {
   gap: 0.5rem;
 }
 .prose-cyber h2::before {
-  content: '//';
+  content: '>_';
   font-family: var(--font-mono);
   color: var(--accent);
-  font-size: 0.85em;
-  opacity: 0.85;
+  font-size: 0.8em;
+  opacity: 0.88;
 }
 .prose-cyber h3 {
   margin-top: 1.75rem;

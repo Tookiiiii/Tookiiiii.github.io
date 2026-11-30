@@ -9,7 +9,10 @@ const configured = Boolean(repoId && categoryId);
 
 <section aria-label="评论区" class="mt-14 pt-8 border-t border-[var(--border-dim)]">
   <div class="flex items-center justify-between mb-5">
-    <h2 class="text-sm font-bold text-[var(--text-heading)]">评论</h2>
+    <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+      <span class="text-[var(--accent)]">&gt;_</span>
+      <span>COMMENTS</span>
+    </h2>
   </div>
 
   {configured ? (

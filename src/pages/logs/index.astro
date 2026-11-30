@@ -30,11 +30,14 @@ const kindMeta: Record<string, { label: string; code: string }> = {
     <div class="term-panel-accent rounded-lg p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">T的发癫纪录</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] flex flex-wrap items-baseline gap-2.5">
+            <span>T的发癫纪录</span>
+            <span class="font-term text-base sm:text-lg font-normal text-[var(--accent)]">&gt;_ LOGS</span>
+          </h1>
           <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">碎碎念 · 日记 · 藏图相册</p>
         </div>
-        <span class="text-xs text-[var(--text-muted)]">
-          共 <strong id="logs-count" class="text-[var(--accent-bright)]">{logs.length}</strong> 条
+        <span class="font-term text-xs text-[var(--text-muted)]">
+          TOTAL: <strong id="logs-count" class="text-[var(--accent-bright)]">{logs.length}</strong>
         </span>
       </div>
 

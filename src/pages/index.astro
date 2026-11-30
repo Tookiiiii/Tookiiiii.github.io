@@ -29,34 +29,52 @@ const kindLabels: Record<string, string> = {
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-12">
     <!-- Left Identity Card -->
     <div class="lg:col-span-7 term-panel-accent rounded-lg p-7 sm:p-9 flex flex-col justify-between gap-6">
-      <div class="space-y-3.5">
-        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-heading)]">
-          {siteConfig.title}
+      <div class="space-y-4">
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-heading)] flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span>{siteConfig.title}</span>
+          <span class="font-term text-lg sm:text-xl font-normal text-[var(--accent)]">
+            &gt;_ Tooki's Terminal
+          </span>
         </h1>
 
         <p class="text-sm sm:text-base text-[var(--text-body)] leading-relaxed max-w-xl">
           {siteConfig.bio}
         </p>
 
-        <div class="text-xs text-[var(--text-muted)] pt-0.5">
-          {allPosts.length} 篇文章 · {allLogs.length} 条纪录
+        <div class="flex flex-wrap gap-2 pt-0.5 font-term text-xs text-[var(--text-muted)]">
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+            POSTS: <strong class="text-[var(--accent-bright)]">{allPosts.length}</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+            发癫纪录: <strong class="text-[var(--accent-bright)]">{allLogs.length}</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+            BGM: <strong class="text-[var(--accent-bright)]">{siteConfig.bgmTracks.length} TRACKS</strong>
+          </span>
         </div>
       </div>
 
-      <!-- Clean Primary Actions -->
+      <!-- Primary Actions -->
       <div class="flex flex-wrap items-center gap-3 pt-1">
         <a
           href="/posts"
-          class="px-4 py-2 rounded-md text-xs font-semibold bg-[var(--accent)] text-[var(--accent-btn-text)] hover:bg-[var(--accent-bright)] transition-colors shadow-sm"
+          class="px-4 py-2 rounded-md font-term text-xs font-semibold bg-[var(--accent)] text-[var(--accent-btn-text)] hover:bg-[var(--accent-bright)] transition-colors shadow-sm"
         >
-          阅读文章 →
+          READ POSTS →
         </a>
         <a
           href="/logs"
-          class="px-4 py-2 rounded-md text-xs border border-[var(--border-mid)] bg-[var(--bg-subtle)] text-[var(--accent-soft)] hover:bg-[rgba(var(--accent-rgb),0.14)] transition-colors"
+          class="px-4 py-2 rounded-md font-term text-xs border border-[var(--border-mid)] bg-[var(--bg-subtle)] text-[var(--accent-soft)] hover:bg-[rgba(var(--accent-rgb),0.14)] transition-colors"
         >
           T的发癫纪录
         </a>
+        <button
+          type="button"
+          id="hero-morph-btn"
+          class="px-3.5 py-2 rounded-md font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
+        >
+          ⚡ 切换绿线图案
+        </button>
       </div>
     </div>
 
@@ -87,9 +105,12 @@ const kindLabels: Record<string, string> = {
     <!-- Left Column: Latest Posts -->
     <div class="lg:col-span-8 space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
-        <h2 class="text-sm font-bold text-[var(--text-heading)]">最新文章</h2>
-        <a href="/posts" class="text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors">
-          全部 ({allPosts.length}) →
+        <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>LATEST POSTS</span>
+        </h2>
+        <a href="/posts" class="font-term text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors">
+          ALL ({allPosts.length}) →
         </a>
       </div>
 
@@ -188,9 +209,12 @@ const kindLabels: Record<string, string> = {
       <!-- Recent "T的发癫纪录" -->
       <div class="term-panel rounded-lg p-5 space-y-4">
         <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
-          <h2 class="text-sm font-bold text-[var(--text-heading)]">T的发癫纪录</h2>
-          <a href="/logs" class="text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors">
-            更多 →
+          <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+            <span class="text-[var(--accent)]">&gt;_</span>
+            <span>LOGS</span>
+          </h2>
+          <a href="/logs" class="font-term text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors">
+            MORE →
           </a>
         </div>
 
@@ -236,6 +260,11 @@ const kindLabels: Record<string, string> = {
         window.triggerSenrizanMorph();
       }
     };
+    const btn = document.getElementById('hero-morph-btn');
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', trigger);
+    }
     const anchor = document.getElementById('hero-morph-anchor');
     if (anchor && !anchor.dataset.bound) {
       anchor.dataset.bound = '1';

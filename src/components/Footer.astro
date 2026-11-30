@@ -6,7 +6,10 @@ const year = new Date().getFullYear();
 
 <footer class="relative z-10 mt-20 border-t border-[var(--border-dim)] bg-[var(--bg-footer)] transition-colors">
   <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
-    <span>© {year} {siteConfig.title} · {siteConfig.author}</span>
+    <span class="font-term flex items-center gap-1.5">
+      <span class="text-[var(--accent)]">&gt;_</span>
+      <span>© {year} {siteConfig.title} · {siteConfig.author}</span>
+    </span>
 
     <div class="flex items-center gap-4">
       <a

@@ -9,13 +9,16 @@ import { siteConfig } from '@/config/site';
   <section class="space-y-6">
     <div class="term-panel-accent rounded-lg p-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">友链</h1>
+        <h1 class="font-term text-2xl sm:text-3xl font-bold text-[var(--text-heading)] flex items-center gap-2">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>FRIENDS</span>
+        </h1>
         <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
           认识的师傅们与常逛的站点
         </p>
       </div>
-      <span class="text-xs text-[var(--text-muted)]">
-        共 {friendsData.length} 个
+      <span class="font-term text-xs text-[var(--text-muted)]">
+        PEERS: <strong class="text-[var(--accent-bright)]">{friendsData.length}</strong>
       </span>
     </div>
 
@@ -55,7 +58,7 @@ import { siteConfig } from '@/config/site';
 
     <!-- Exchange Info Card -->
     <div class="term-panel rounded-md p-5 space-y-2.5 text-xs">
-      <div class="font-term text-[var(--accent)]">// 欢迎交换友链</div>
+      <div class="font-term text-[var(--accent)]">&gt;_ 欢迎交换友链</div>
       <p class="text-[var(--text-body)]">
         可在下方 Giscus 留言，或直接发邮件到
         <a href={`mailto:${siteConfig.social.gmail}`} class="text-[var(--accent-bright)] underline underline-offset-4">
