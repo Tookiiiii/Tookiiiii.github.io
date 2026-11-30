@@ -3,6 +3,7 @@ import { siteConfig } from '@/config/site';
 
 const { repo, repoId, category, categoryId, mapping, reactionsEnabled, emitMetadata, inputPosition, lang } =
   siteConfig.giscus;
+const strict = (siteConfig.giscus as { strict?: string }).strict ?? '1';
 const configured = Boolean(repoId && categoryId);
 ---
 
@@ -24,6 +25,7 @@ const configured = Boolean(repoId && categoryId);
       data-category={category}
       data-category-id={categoryId}
       data-mapping={mapping}
+      data-strict={strict}
       data-reactions-enabled={reactionsEnabled}
       data-emit-metadata={emitMetadata}
       data-input-position={inputPosition}
@@ -70,12 +72,13 @@ const configured = Boolean(repoId && categoryId);
     s.setAttribute('data-category', mount.dataset.category || 'General');
     s.setAttribute('data-category-id', mount.dataset.categoryId || '');
     s.setAttribute('data-mapping', mount.dataset.mapping || 'pathname');
-    s.setAttribute('data-strict', '0');
+    s.setAttribute('data-strict', mount.dataset.strict || '1');
     s.setAttribute('data-reactions-enabled', mount.dataset.reactionsEnabled || '1');
     s.setAttribute('data-emit-metadata', mount.dataset.emitMetadata || '0');
     s.setAttribute('data-input-position', mount.dataset.inputPosition || 'top');
     s.setAttribute('data-theme', 'transparent_dark');
     s.setAttribute('data-lang', mount.dataset.lang || 'zh-CN');
+    s.setAttribute('data-loading', 'lazy');
     mount.appendChild(s);
   });
 </script>

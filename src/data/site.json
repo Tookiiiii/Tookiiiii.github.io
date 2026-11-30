@@ -41,11 +41,12 @@
     }
   ],
   "giscus": {
-    "repo": "Tookiiiii/Tookiiiii.github.io",
-    "repoId": "",
-    "category": "General",
-    "categoryId": "",
+    "repo": "tookiiiii/tookiiiii.github.io",
+    "repoId": "R_kgDOQN1Ttw",
+    "category": "Announcements",
+    "categoryId": "DIC_kwDOQN1Tt84DMTmS",
     "mapping": "pathname",
+    "strict": "1",
     "reactionsEnabled": "1",
     "emitMetadata": "0",
     "inputPosition": "top",
