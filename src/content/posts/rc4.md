@@ -5,7 +5,7 @@ category: "CTF / Crypto"
 tags: ["CTF","Crypto","RC4","流密码","Reverse"]
 description: "快速识别 IDA/Ghidra 中的 S[256] 状态表与 KSA/PRGA 流程，整理 RC4 流密码常见魔改与复现步骤。"
 cover: "/media/cover-rc4.webp"
-coverPosition: "74% 16%"
+coverPosition: "100% 29%"
 pinned: false
 draft: false
 ---

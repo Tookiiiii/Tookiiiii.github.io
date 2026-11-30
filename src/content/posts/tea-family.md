@@ -3,7 +3,7 @@ title: "TEA 家族：TEA / XTEA / XXTEA 原理与逆向识别"
 date: "2026-05-13 00:25:28"
 category: "CTF / Crypto"
 tags: ["CTF","Crypto","TEA","XTEA","XXTEA","Reverse"]
-description: "一网打尽 0x9e3779b9 魔数家族：对比 TEA、XTEA、XXTEA 的常量特征、32 位溢出细节与 Python 解密模板。"
+description: "一网打尽 0x9e3779b9 魔数家族：对比 TEA、XTEA、XXTEA 的常量特征、32 位溢出细节与 Python 解密模板"
 cover: "/media/cover-tea-family.webp"
 coverPosition: "70% 57%"
 pinned: false
