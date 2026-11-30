@@ -1,6 +1,13 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 @plugin "@tailwindcss/typography";
 @import "katex/dist/katex.min.css";
+
+@theme {
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: 'Inter Variable', 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+}
 
 /* =========================================================
    默认主题：☀️ 明亮轻快 · 晴空薄荷赛博风（透气、清新、绝不压抑）
@@ -34,8 +41,6 @@
   --text-body: #2b4c40;
   --text-muted: #587b6d;
   --grid-line: rgba(16, 185, 129, 0.085);
-  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
 }
 
 /* 明亮态 · 五十铃怜 Doppel 魔女紫联动（清透淡紫晨雾，依然轻快不沉闷） */

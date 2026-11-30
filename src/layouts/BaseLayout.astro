@@ -12,11 +12,18 @@ import RenAssistant from '@/components/ren/RenAssistant';
 interface Props {
   title?: string;
   description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
 }
 
-const { title, description = siteConfig.bio } = Astro.props;
+const { title, description = siteConfig.bio, image, type = 'website', publishedTime } = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const currentPath = Astro.url.pathname;
+const site = Astro.site ?? new URL(siteConfig.siteUrl);
+const canonical = new URL(currentPath, site).href;
+const ogImage = new URL(image ?? siteConfig.avatar, site).href;
+const twitterCard = image ? 'summary_large_image' : 'summary';
 ---
 
 <!doctype html>
@@ -26,18 +33,48 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="theme-color" content="#f2faf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050907" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
-    <!-- 首帧防闪烁：默认明亮轻快模式 (light)，若用户切过暗夜模式则即时还原 -->
+    <!-- 首帧防闪烁：优先读取本地偏好，否则默认跟随系统明暗色并监听变更 -->
     <script is:inline>
       (function () {
+        var saved = null;
         try {
-          var saved = localStorage.getItem('senrizan_theme');
-          var theme = saved === 'dark' ? 'dark' : 'light';
-          document.documentElement.dataset.theme = theme;
-        } catch (e) {
-          document.documentElement.dataset.theme = 'light';
+          saved = localStorage.getItem('senrizan_theme');
+        } catch (e) {}
+        var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+        var theme =
+          saved === 'dark' || saved === 'light' ? saved : mq && mq.matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        if (mq && !window.__SENRIZAN_THEME_MQ__) {
+          window.__SENRIZAN_THEME_MQ__ = true;
+          var onChange = function (e) {
+            var s = null;
+            try {
+              s = localStorage.getItem('senrizan_theme');
+            } catch (_) {}
+            if (s === 'dark' || s === 'light') return;
+            var next = e.matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = next;
+            window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: next } }));
+          };
+          if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
         }
       })();
     </script>

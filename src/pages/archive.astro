@@ -14,7 +14,7 @@ const logs = (await getCollection('logs')).map((l) => ({
   type: 'LOG' as const,
   title: l.data.title,
   date: l.data.date,
-  href: `/logs#${l.id}`,
+  href: `/logs/${l.id}`,
   meta: l.data.mood,
 }));
 

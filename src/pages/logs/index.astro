@@ -1,17 +1,9 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import GiscusComments from '@/components/GiscusComments.astro';
 
-const rawLogs = (await getCollection('logs')).sort(
+const logs = (await getCollection('logs')).sort(
   (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
-);
-
-const logs = await Promise.all(
-  rawLogs.map(async (entry) => ({
-    entry,
-    rendered: await render(entry),
-  })),
 );
 
 const fmtDateTime = (d: Date) =>
@@ -21,6 +13,18 @@ const kindMeta: Record<string, { label: string; code: string }> = {
   rant: { label: '碎碎念', code: 'RANT' },
   diary: { label: '日记', code: 'DIARY' },
   album: { label: '相册', code: 'ALBUM' },
+};
+
+const getExcerpt = (summary: string, body?: string) => {
+  if (summary) return summary;
+  return (body || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_`~-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 };
 ---
 
@@ -76,9 +80,13 @@ const kindMeta: Record<string, { label: string; code: string }> = {
 
     <!-- Timeline Feed -->
     <div class="relative space-y-6 before:hidden sm:before:block before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-[var(--border-dim)]">
-      {logs.map(({ entry, rendered }) => {
-        const { Content } = rendered;
+      {logs.map((entry) => {
         const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' };
+        const excerpt = getExcerpt(entry.data.summary, entry.body);
+        const photos = entry.data.photos;
+        const shownPhotos = photos.slice(0, 4);
+        const extraPhotos = photos.length - shownPhotos.length;
+
         return (
           <article
             id={entry.id}
@@ -88,9 +96,9 @@ const kindMeta: Record<string, { label: string; code: string }> = {
             <!-- Timeline node dot -->
             <span class="hidden sm:block absolute left-[11px] top-6 w-[9px] h-[9px] rounded-full bg-[var(--accent)] shadow-[0_0_8px_var(--accent)] ring-4 ring-[var(--bg-deep)]"></span>
 
-            <div class="term-panel rounded-md p-5 sm:p-6 space-y-4">
+            <div class="group term-panel rounded-md p-5 sm:p-6 space-y-3.5">
               <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border-dim)]/80">
-                <div class="space-y-1">
+                <div class="space-y-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span class="px-2 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-medium">
                       {meta.label}
@@ -100,7 +108,14 @@ const kindMeta: Record<string, { label: string; code: string }> = {
                       <span class="text-[var(--accent-soft)]">置顶</span>
                     )}
                   </div>
-                  <h2 class="text-lg sm:text-xl font-bold text-[var(--text-heading)]">{entry.data.title}</h2>
+                  <h2 class="text-lg sm:text-xl font-bold text-[var(--text-heading)]">
+                    <a
+                      href={`/logs/${entry.id}`}
+                      class="hover:text-[var(--accent-bright)] transition-colors"
+                    >
+                      {entry.data.title}
+                    </a>
+                  </h2>
                 </div>
 
                 <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)] text-xs text-[var(--accent-soft)] shrink-0">
@@ -108,83 +123,59 @@ const kindMeta: Record<string, { label: string; code: string }> = {
                 </span>
               </header>
 
-              <!-- Markdown content -->
-              <div class="prose-cyber text-sm">
-                <Content />
-              </div>
-
-              <!-- Optional Photo Album Grid (Hover to unlock full color, click for Lightbox) -->
-              {entry.data.photos.length > 0 && (
-                <div
-                  class:list={[
-                    'grid gap-3 pt-1',
-                    entry.data.photos.length === 1
-                      ? 'grid-cols-1 max-w-xl'
-                      : entry.data.photos.length === 2
-                        ? 'grid-cols-1 sm:grid-cols-2'
-                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
-                  ]}
-                >
-                  {entry.data.photos.map((photo) => (
-                    <button
-                      type="button"
-                      data-lightbox-src={photo.src}
-                      data-lightbox-caption={photo.caption || entry.data.title}
-                      class="lightbox-trigger group relative rounded-md overflow-hidden border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-left cursor-zoom-in transition-colors"
-                    >
-                      <div class="aspect-[4/3] overflow-hidden">
-                        <img
-                          src={photo.src}
-                          alt={photo.caption || entry.data.title}
-                          loading="lazy"
-                          style={`object-position: ${photo.position || '50% 25%'};`}
-                          class="w-full h-full object-cover anime-observe-img"
-                        />
-                      </div>
-                      {photo.caption && (
-                        <div class="px-2.5 py-1.5 bg-[var(--bg-panel)] border-t border-[var(--border-dim)]/70 text-[11px] text-[var(--text-body)] truncate">
-                          {photo.caption}
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
+              {excerpt && (
+                <p class="text-sm text-[var(--text-body)] leading-relaxed line-clamp-3">
+                  {excerpt}
+                </p>
               )}
 
-              {entry.data.tags.length > 0 && (
-                <div class="flex flex-wrap gap-1.5 pt-1">
+              {shownPhotos.length > 0 && (
+                <a
+                  href={`/logs/${entry.id}`}
+                  aria-label={`查看「${entry.data.title}」全部图片`}
+                  class="grid grid-cols-4 gap-2 pt-0.5 max-w-2xl"
+                >
+                  {shownPhotos.map((photo, idx) => (
+                    <div class="relative aspect-square rounded-md overflow-hidden border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+                      <img
+                        src={photo.src}
+                        alt={photo.caption || entry.data.title}
+                        loading="lazy"
+                        style={`object-position: ${photo.position || '50% 25%'};`}
+                        class="w-full h-full object-cover anime-observe-img"
+                      />
+                      {idx === shownPhotos.length - 1 && extraPhotos > 0 && (
+                        <div class="absolute inset-0 bg-black/55 flex items-center justify-center font-term text-sm font-bold text-white">
+                          +{extraPhotos}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </a>
+              )}
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap gap-1.5">
                   {entry.data.tags.map((tag) => (
                     <span class="font-term text-[10px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
                       #{tag}
                     </span>
                   ))}
                 </div>
-              )}
+
+                <a
+                  href={`/logs/${entry.id}`}
+                  class="font-term text-xs text-[var(--accent)] hover:text-[var(--accent-bright)] transition-colors ml-auto"
+                >
+                  READ MORE →
+                </a>
+              </div>
             </div>
           </article>
         );
       })}
     </div>
-
-    <GiscusComments />
   </section>
-
-  <!-- Native Lightweight Full-Color Image Lightbox -->
-  <div
-    id="log-lightbox"
-    class="hidden fixed inset-0 z-[10001] bg-black/88 backdrop-blur-md p-4 sm:p-8 flex flex-col items-center justify-center gap-3 cursor-zoom-out"
-    role="dialog"
-    aria-modal="true"
-    aria-label="原图预览"
-  >
-    <div class="max-w-5xl max-h-[82vh] rounded-md overflow-hidden border border-[var(--border-mid)] bg-[#060c09] shadow-2xl">
-      <img id="lightbox-img" src="" alt="" class="max-h-[78vh] max-w-full object-contain block" />
-    </div>
-    <div class="flex items-center gap-4 font-term text-xs text-[var(--accent-soft)]">
-      <span id="lightbox-caption"></span>
-      <span class="text-[var(--text-muted)]">[CLICK OR ESC TO CLOSE]</span>
-    </div>
-  </div>
 </BaseLayout>
 
 <script is:inline>
@@ -213,32 +204,5 @@ const kindMeta: Record<string, { label: string; code: string }> = {
         if (countEl) countEl.textContent = String(visible);
       });
     });
-
-    const lb = document.getElementById('log-lightbox');
-    const lbImg = document.getElementById('lightbox-img');
-    const lbCap = document.getElementById('lightbox-caption');
-    const triggers = document.querySelectorAll('.lightbox-trigger');
-
-    if (lb && lbImg && lbCap) {
-      triggers.forEach((t) => {
-        if (t.dataset.bound) return;
-        t.dataset.bound = '1';
-        t.addEventListener('click', () => {
-          lbImg.src = t.dataset.lightboxSrc || '';
-          lbImg.alt = t.dataset.lightboxCaption || '';
-          lbCap.textContent = t.dataset.lightboxCaption || '';
-          lb.classList.remove('hidden');
-        });
-      });
-
-      if (!lb.dataset.bound) {
-        lb.dataset.bound = '1';
-        const close = () => lb.classList.add('hidden');
-        lb.addEventListener('click', close);
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') close();
-        });
-      }
-    }
   });
 </script>

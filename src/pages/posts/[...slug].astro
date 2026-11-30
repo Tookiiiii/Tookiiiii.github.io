@@ -28,7 +28,13 @@ const fmtDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  image={post.data.cover}
+  type="article"
+  publishedTime={post.data.date}
+>
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
     <!-- Main Article Column -->
     <article class="lg:col-span-9 min-w-0">

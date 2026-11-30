@@ -79,7 +79,7 @@ const isActive = (href: string) => {
         type="button"
         id="theme-toggle-btn"
         aria-label="切换明亮或暗夜模式"
-        title="切换 ☀️ 晴空 / 🌙 暗夜"
+        title="切换 ☀️ 晴空 / 🌙 暗夜（默认跟随系统）"
         class="px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-[11px] tracking-wide text-[var(--text-body)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
       >
         <span id="theme-toggle-icon">☀️</span>
@@ -154,12 +154,16 @@ const isActive = (href: string) => {
     }
 
     const themeBtn = document.getElementById('theme-toggle-btn');
-    const themeIcon = document.getElementById('theme-toggle-icon');
-    const themeLabel = document.getElementById('theme-toggle-label');
     function syncThemeBtn() {
+      const themeIcon = document.getElementById('theme-toggle-icon');
+      const themeLabel = document.getElementById('theme-toggle-label');
       const isDark = document.documentElement.dataset.theme === 'dark';
       if (themeIcon) themeIcon.textContent = isDark ? '🌙' : '☀️';
       if (themeLabel) themeLabel.textContent = isDark ? 'DARK' : 'LIGHT';
+    }
+    if (!window.__SENRIZAN_THEME_BTN_SYNC__) {
+      window.__SENRIZAN_THEME_BTN_SYNC__ = true;
+      window.addEventListener('senrizan:theme', syncThemeBtn);
     }
     syncThemeBtn();
     if (themeBtn && !themeBtn.dataset.bound) {
