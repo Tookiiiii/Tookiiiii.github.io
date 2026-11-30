@@ -1,0 +1,88 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GiscusComments from '@/components/GiscusComments.astro';
+import { friendsData } from '@/data/friends';
+import { siteConfig } from '@/config/site';
+---
+
+<BaseLayout title="友链" description="Tooki 的朋友们与常用安全/二次元传送门">
+  <section class="space-y-6">
+    <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="font-term text-xs text-[var(--accent)]">NETWORK://PEERS</div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">友链与传送门</h1>
+        <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+          认识的师傅们和常逛的宝藏站点（悬停头像解锁全彩）
+        </p>
+      </div>
+      <span class="font-term text-xs text-[var(--accent-soft)]">
+        NODES: {friendsData.length}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {friendsData.map((f) => (
+        <a
+          href={f.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group term-panel rounded-md p-4 flex items-center gap-3.5 hover:shadow-[0_0_20px_rgba(var(--accent-rgb),0.1)]"
+        >
+          <div class="w-12 h-12 rounded overflow-hidden border border-[var(--border-mid)] bg-black/50 shrink-0">
+            <img
+              src={f.avatar}
+              alt={f.name}
+              loading="lazy"
+              data-fallback="/img/friend_404.gif"
+              class="friend-avatar w-full h-full object-cover anime-observe-img"
+            />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] truncate transition-colors">
+                {f.name}
+              </h2>
+              <span class="font-term text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-dim)] text-[var(--accent)] shrink-0">
+                {f.tag}
+              </span>
+            </div>
+            <p class="text-xs text-[var(--text-muted)] mt-1 line-clamp-2 leading-relaxed">
+              {f.description}
+            </p>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <!-- Exchange Info Card -->
+    <div class="term-panel rounded-md p-5 space-y-2.5 text-xs">
+      <div class="font-term text-[var(--accent)]">// 欢迎交换友链</div>
+      <p class="text-[var(--text-body)]">
+        可在下方 Giscus 留言，或直接发邮件到
+        <a href={`mailto:${siteConfig.social.gmail}`} class="text-[var(--accent-bright)] underline underline-offset-4">
+          {siteConfig.social.gmail}
+        </a>
+        ，本站信息如下：
+      </p>
+      <pre class="p-3 rounded bg-black/55 border border-[var(--border-dim)] font-term text-[11px] text-[var(--accent-soft)] overflow-x-auto">{`name: "${siteConfig.title} (Tooki)"
+url: "${siteConfig.siteUrl}"
+avatar: "${siteConfig.siteUrl}${siteConfig.avatar}"
+desc: "${siteConfig.bio}"`}</pre>
+    </div>
+
+    <GiscusComments />
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll('.friend-avatar').forEach((img) => {
+      if (img.dataset.bound) return;
+      img.dataset.bound = '1';
+      img.addEventListener('error', () => {
+        const fb = img.dataset.fallback;
+        if (fb && img.src !== fb) img.src = fb;
+      }, { once: true });
+    });
+  });
+</script>

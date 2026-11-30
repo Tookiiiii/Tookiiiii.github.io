@@ -1,0 +1,39 @@
+---
+import { siteConfig } from '@/config/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="relative z-10 mt-20 border-t border-[var(--border-dim)] bg-[#040806]/94">
+  <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
+    <div class="space-y-1">
+      <div class="font-term text-[var(--text-body)] flex items-center gap-2">
+        <span class="text-[var(--accent)]">&gt;_</span>
+        <span>{siteConfig.title} // {siteConfig.author}</span>
+        <span class="text-[var(--text-muted)]">· SINCE {siteConfig.buildDate}</span>
+      </div>
+      <div class="font-term text-[11px]">
+        POWERED BY <span class="text-[var(--accent-soft)]">ASTRO 7</span> · TAILWIND 4 · VERCEL EDGE ·
+        <a href="/rss.xml" class="hover:text-[var(--accent-bright)] underline underline-offset-4">RSS</a>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 font-term text-[11px]">
+      <a
+        href={siteConfig.social.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-[var(--accent-bright)] transition-colors"
+      >
+        GITHUB
+      </a>
+      <a
+        href={`mailto:${siteConfig.social.gmail}`}
+        class="hover:text-[var(--accent-bright)] transition-colors"
+      >
+        GMAIL
+      </a>
+      <span class="opacity-70">© {year} {siteConfig.author}</span>
+    </div>
+  </div>
+</footer>

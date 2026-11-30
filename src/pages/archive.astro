@@ -1,0 +1,91 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).map((p) => ({
+  type: 'POST' as const,
+  title: p.data.title,
+  date: p.data.date,
+  href: `/posts/${p.id}`,
+  meta: p.data.category,
+}));
+
+const logs = (await getCollection('logs')).map((l) => ({
+  type: 'LOG' as const,
+  title: l.data.title,
+  date: l.data.date,
+  href: `/logs#${l.id}`,
+  meta: l.data.mood,
+}));
+
+const timeline = [...posts, ...logs].sort((a, b) => b.date.valueOf() - a.date.valueOf());
+
+const grouped = new Map<number, typeof timeline>();
+for (const item of timeline) {
+  const yr = item.date.getFullYear();
+  if (!grouped.has(yr)) grouped.set(yr, []);
+  grouped.get(yr)!.push(item);
+}
+
+const fmtMD = (d: Date) =>
+  `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title="归档时间线" description="千里山中全站文章与 T的发癫纪录时间线归档">
+  <section class="space-y-6">
+    <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="font-term text-xs text-[var(--accent)]">GIT_LOG://ARCHIVE</div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">归档时间线</h1>
+      </div>
+      <div class="font-term text-xs text-[var(--text-muted)]">
+        POSTS: <strong class="text-[var(--accent-bright)]">{posts.length}</strong> · LOGS:{' '}
+        <strong class="text-[var(--accent-bright)]">{logs.length}</strong>
+      </div>
+    </div>
+
+    <div class="space-y-8">
+      {Array.from(grouped.entries()).map(([year, items]) => (
+        <div class="term-panel rounded-md p-5 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
+            <h2 class="font-term text-lg font-bold text-[var(--accent-bright)]">// {year}</h2>
+            <span class="font-term text-xs text-[var(--text-muted)]">{items.length} RECORDS</span>
+          </div>
+
+          <ul class="divide-y divide-[var(--border-dim)]/50">
+            {items.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class="group py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[rgba(var(--accent-rgb),0.05)] px-2 -mx-2 rounded transition-colors"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-term text-xs text-[var(--text-muted)] shrink-0">
+                      {fmtMD(item.date)}
+                    </span>
+                    <span
+                      class:list={[
+                        'font-term text-[10px] px-1.5 py-0.5 rounded border shrink-0',
+                        item.type === 'POST'
+                          ? 'border-[var(--border-mid)] text-[var(--accent-bright)] bg-[rgba(var(--accent-rgb),0.12)]'
+                          : 'border-[var(--border-dim)] text-[var(--accent-soft)] bg-black/40',
+                      ]}
+                    >
+                      {item.type === 'POST' ? 'POST' : '发癫'}
+                    </span>
+                    <span class="text-sm font-medium text-[var(--text-main)] group-hover:text-[var(--accent-bright)] truncate transition-colors">
+                      {item.title}
+                    </span>
+                  </div>
+                  <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">
+                    {item.meta}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

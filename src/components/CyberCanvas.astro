@@ -1,0 +1,507 @@
+---
+/**
+ * 极限高帧率 A + B 合体动态画布（零 shadowBlur · 零 rAF 回流 · 纯 CSS 静态网格 · 120fps+ 丝滑）
+ * - B 层（四周外缘）：45°/90° 绿光电路走线与焊点沿左右边缘高速穿梭
+ * - A 层（中央舞台）：首页 #hero-morph-anchor 内 32 条矢量细线高速快闪重组（密码六边形 / 灵魂宝石 / 怜四叶草 / 千里山中雷达）
+ * - 联动：监听 ren:mood 事件，五十铃怜进入 Doppel 魔女态时整屏瞬切暗紫脉冲
+ */
+---
+
+<div
+  id="cyber-canvas-host"
+  transition:persist="cyber-canvas-host"
+  class="pointer-events-none fixed inset-0 z-0 overflow-hidden cyber-static-grid"
+  style="contain: strict; transform: translateZ(0);"
+  aria-hidden="true"
+>
+  <canvas id="cyber-hybrid-canvas" class="block w-full h-full"></canvas>
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_CANVAS_BOOTED__) return;
+    window.__SENRIZAN_CANVAS_BOOTED__ = true;
+
+    const canvas = document.getElementById('cyber-hybrid-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const reducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    let isDoppel = false;
+    let paused = false;
+
+    // Cached anchor geometry (updated ONLY on load/resize/scroll — ZERO reflow inside rAF!)
+    let anchorBox = null;
+    function updateAnchorBox() {
+      const el = document.getElementById('hero-morph-anchor');
+      if (!el) {
+        anchorBox = null;
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      anchorBox = {
+        cx: r.left + r.width * 0.5,
+        cy: r.top + r.height * 0.5,
+        scale: Math.min(r.width, r.height) * 0.42,
+        visible: r.bottom > -20 && r.top < H + 20,
+      };
+    }
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      updateAnchorBox();
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('scroll', updateAnchorBox, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      paused = document.hidden;
+    });
+
+    // =========================================================
+    // A LAYER: 32-segment fast-flashing Vector Glyph Morph
+    // =========================================================
+    const SEG_COUNT = 32;
+    function padSegs(segs) {
+      const out = segs.slice(0, SEG_COUNT);
+      while (out.length < SEG_COUNT) {
+        const s = out[out.length % segs.length];
+        out.push([s[0], s[1], s[2], s[3]]);
+      }
+      return out;
+    }
+    function polySegs(pts, close = true) {
+      const res = [];
+      for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        res.push([a[0], a[1], b[0], b[1]]);
+      }
+      return res;
+    }
+    function regularPoly(n, r, rot = 0) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = rot + (i * Math.PI * 2) / n;
+        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+      }
+      return polySegs(pts, true);
+    }
+    function cloverLeaf(angle) {
+      const pts = [
+        [0, 0],
+        [0.34, -0.24],
+        [0.64, -0.14],
+        [0.78, 0],
+        [0.64, 0.14],
+        [0.34, 0.24],
+      ];
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return polySegs(
+        pts.map(([x, y]) => [x * c - y * s, x * s + y * c]),
+        true,
+      );
+    }
+
+    const shapes = [
+      {
+        code: 'HEX_CIPHER',
+        zh: '密码六边形阵列',
+        segs: padSegs([
+          ...regularPoly(6, 0.86, -Math.PI / 2),
+          ...regularPoly(6, 0.52, 0),
+          ...regularPoly(6, 0.23, -Math.PI / 2),
+          [0, -0.86, 0, -0.52],
+          [0.745, -0.43, 0.45, -0.26],
+          [0.745, 0.43, 0.45, 0.26],
+          [0, 0.86, 0, 0.52],
+          [-0.745, 0.43, -0.45, 0.26],
+          [-0.745, -0.43, -0.45, -0.26],
+          [-1.16, -0.78, -0.96, -0.78],
+          [-1.16, -0.78, -1.16, -0.58],
+          [1.16, -0.78, 0.96, -0.78],
+          [1.16, -0.78, 1.16, -0.58],
+          [-1.16, 0.78, -0.96, 0.78],
+          [-1.16, 0.78, -1.16, 0.58],
+          [1.16, 0.78, 0.96, 0.78],
+          [1.16, 0.78, 1.16, 0.58],
+        ]),
+      },
+      {
+        code: 'SOUL_GEM',
+        zh: '灵魂宝石切面',
+        segs: padSegs([
+          [0, -0.88, 0.42, -0.32],
+          [0.42, -0.32, 0.5, 0.22],
+          [0.5, 0.22, 0.26, 0.72],
+          [0.26, 0.72, 0, 0.86],
+          [0, 0.86, -0.26, 0.72],
+          [-0.26, 0.72, -0.5, 0.22],
+          [-0.5, 0.22, -0.42, -0.32],
+          [-0.42, -0.32, 0, -0.88],
+          [0, -0.56, 0.24, -0.1],
+          [0.24, -0.1, 0.2, 0.38],
+          [0.2, 0.38, 0, 0.58],
+          [0, 0.58, -0.2, 0.38],
+          [-0.2, 0.38, -0.24, -0.1],
+          [-0.24, -0.1, 0, -0.56],
+          [0, -0.88, 0, -0.56],
+          [0.42, -0.32, 0.24, -0.1],
+          [0.5, 0.22, 0.2, 0.38],
+          [0, 0.86, 0, 0.58],
+          [-0.42, -0.32, -0.24, -0.1],
+          [-0.5, 0.22, -0.2, 0.38],
+          [0, -0.56, 0, 0.58],
+          [-0.24, -0.1, 0.24, -0.1],
+          [-0.88, 0, -0.66, 0],
+          [0.66, 0, 0.88, 0],
+          [-0.78, -0.46, -0.6, -0.35],
+          [0.6, -0.35, 0.78, -0.46],
+          [-0.78, 0.46, -0.6, 0.35],
+          [0.6, 0.35, 0.78, 0.46],
+          [-1.08, -0.12, -1.08, 0.12],
+          [1.08, -0.12, 1.08, 0.12],
+          [-0.22, -0.96, 0.22, -0.96],
+          [-0.18, 0.96, 0.18, 0.96],
+        ]),
+      },
+      {
+        code: 'CLOVER_REN',
+        zh: '五十铃怜四叶草',
+        segs: padSegs([
+          ...cloverLeaf(-Math.PI / 4),
+          ...cloverLeaf(Math.PI / 4),
+          ...cloverLeaf((3 * Math.PI) / 4),
+          ...cloverLeaf((-3 * Math.PI) / 4),
+          [0, 0, 0.06, 0.54],
+          [0.06, 0.54, 0.26, 0.88],
+          [-0.95, 0, -0.82, 0],
+          [0.82, 0, 0.95, 0],
+          [0, -0.95, 0, -0.82],
+          [0, 0.82, 0, 0.95],
+          [-1.12, -0.64, -0.96, -0.64],
+          [0.96, 0.64, 1.12, 0.64],
+        ]),
+      },
+      {
+        code: 'SENRIZAN_RADAR',
+        zh: '千里山中雷达',
+        segs: padSegs([
+          ...regularPoly(8, 0.85, Math.PI / 8),
+          [-0.78, 0.34, -0.34, -0.28],
+          [-0.34, -0.28, -0.06, 0.1],
+          [-0.06, 0.1, 0.22, -0.46],
+          [0.22, -0.46, 0.52, 0.08],
+          [0.52, 0.08, 0.78, 0.34],
+          [-0.64, 0.44, 0.64, 0.44],
+          [-0.44, 0.58, 0.44, 0.58],
+          [-0.34, -0.28, -0.22, 0.02],
+          [0.22, -0.46, 0.16, -0.04],
+          [-1.16, 0.34, -0.86, 0.34],
+          [0.86, 0.34, 1.16, 0.34],
+          [0, -0.94, 0, -0.64],
+          [0, 0.66, 0, 0.94],
+          [-0.58, -0.62, -0.46, -0.5],
+          [0.58, -0.62, 0.46, -0.5],
+          [-0.44, -0.46, -0.32, -0.46],
+          [-0.38, -0.52, -0.38, -0.4],
+          [0.48, -0.48, 0.62, -0.48],
+          [0.55, -0.55, 0.55, -0.41],
+          [-1.08, -0.68, -0.88, -0.68],
+          [0.88, -0.68, 1.08, -0.68],
+          [-1.08, 0.68, -0.88, 0.68],
+          [0.88, 0.68, 1.08, 0.68],
+        ]),
+      },
+    ];
+
+    let shapeIdx = 0;
+    let prevSegs = shapes[0].segs.map((s) => [...s]);
+    let currSegs = shapes[0].segs.map((s) => [...s]);
+    let morphStart = performance.now();
+    let lastAutoMorph = morphStart;
+    let segDelays = Array.from({ length: SEG_COUNT }, () => Math.random() * 220);
+
+    function updateMorphLabel() {
+      const el = document.getElementById('hero-morph-readout');
+      if (el) {
+        const s = shapes[shapeIdx];
+        el.textContent = `VEC://[0${shapeIdx + 1}/04] ${s.code} · ${s.zh}`;
+      }
+    }
+
+    function triggerNextShape(targetIdx) {
+      prevSegs = currSegs.map((s) => [...s]);
+      shapeIdx = typeof targetIdx === 'number' ? targetIdx % shapes.length : (shapeIdx + 1) % shapes.length;
+      currSegs = shapes[shapeIdx].segs.map((s) => [...s]);
+      morphStart = performance.now();
+      lastAutoMorph = morphStart;
+      segDelays = Array.from({ length: SEG_COUNT }, (_, i) => (i / SEG_COUNT) * 160 + Math.random() * 130);
+      updateMorphLabel();
+    }
+
+    window.triggerSenrizanMorph = triggerNextShape;
+    document.addEventListener('astro:page-load', () => {
+      updateAnchorBox();
+      updateMorphLabel();
+    });
+
+    window.addEventListener('ren:mood', (e) => {
+      const detail = e && e.detail ? e.detail : {};
+      const next = Boolean(detail.isDoppel);
+      if (next !== isDoppel) {
+        isDoppel = next;
+        document.documentElement.dataset.renDoppel = isDoppel ? 'true' : 'false';
+        triggerNextShape(isDoppel ? 1 : undefined);
+      }
+    });
+
+    // =========================================================
+    // B LAYER: Perimeter / Edge PCB Circuit Pulse Runners
+    // =========================================================
+    const CELL = 28;
+    const DIRS = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ];
+
+    function spawnPerimeterRunner() {
+      const zone = Math.random();
+      let x = 0;
+      let y = 0;
+      const edgeW = Math.max(110, W * 0.21);
+      const edgeH = Math.max(80, H * 0.14);
+      if (zone < 0.4) {
+        x = Math.floor((Math.random() * edgeW) / CELL) * CELL;
+        y = Math.floor((Math.random() * H) / CELL) * CELL;
+      } else if (zone < 0.8) {
+        x = Math.floor((W - Math.random() * edgeW) / CELL) * CELL;
+        y = Math.floor((Math.random() * H) / CELL) * CELL;
+      } else if (zone < 0.9) {
+        x = Math.floor((Math.random() * W) / CELL) * CELL;
+        y = Math.floor((Math.random() * edgeH) / CELL) * CELL;
+      } else {
+        x = Math.floor((Math.random() * W) / CELL) * CELL;
+        y = Math.floor((H - Math.random() * edgeH) / CELL) * CELL;
+      }
+      const d = DIRS[Math.floor(Math.random() * DIRS.length)];
+      return {
+        x,
+        y,
+        dx: d[0],
+        dy: d[1],
+        speed: 145 + Math.random() * 140, // px/sec (refresh-rate independent!)
+        life: 1.4 + Math.random() * 1.8, // seconds
+        trail: [{ x, y }],
+        nodes: [{ x, y }],
+        stepLeft: CELL * (2 + Math.floor(Math.random() * 4)),
+      };
+    }
+
+    const runnerCount = W < 768 ? 8 : 14;
+    const runners = Array.from({ length: runnerCount }, spawnPerimeterRunner);
+
+    function easeOutExpo(x) {
+      return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+    }
+
+    let prevNow = performance.now();
+
+    function draw(now) {
+      if (paused) {
+        prevNow = now;
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+
+      // Fast native GPU clear (zero translucent full-screen overdraw)
+      ctx.clearRect(0, 0, W, H);
+
+      const ar = isDoppel ? 192 : 52;
+      const ag = isDoppel ? 132 : 211;
+      const ab = isDoppel ? 252 : 153;
+      const bright = isDoppel ? '#f3e8ff' : '#d1fae5';
+
+      // --- B LAYER: Perimeter flowing circuit traces (ZERO shadowBlur!) ---
+      for (let i = 0; i < runners.length; i++) {
+        const r = runners[i];
+        if (!reducedMotion) {
+          const step = r.speed * dt;
+          r.x += r.dx * step;
+          r.y += r.dy * step;
+          r.stepLeft -= step;
+          r.life -= dt;
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 26) r.trail.shift();
+
+          if (r.stepLeft <= 0) {
+            r.nodes.push({ x: r.x, y: r.y });
+            if (r.nodes.length > 3) r.nodes.shift();
+            const inCenterX = r.x > W * 0.25 && r.x < W * 0.75;
+            const inCenterY = r.y > H * 0.18 && r.y < H * 0.82;
+            if (inCenterX && inCenterY && Math.random() < 0.78) {
+              r.dx = r.x < W * 0.5 ? -1 : 1;
+              r.dy = Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? 1 : -1;
+            } else {
+              const d = DIRS[Math.floor(Math.random() * DIRS.length)];
+              r.dx = d[0];
+              r.dy = d[1];
+            }
+            r.stepLeft = CELL * (1 + Math.floor(Math.random() * 4));
+          }
+        }
+
+        const distFromCenterX = Math.abs(r.x - W * 0.5) / (W * 0.5);
+        const edgeBoost = Math.min(1, Math.max(0.14, (distFromCenterX - 0.18) * 1.25));
+        const lifeAlpha = Math.min(1, Math.max(0, r.life / 0.55)) * edgeBoost;
+
+        if (r.trail.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(r.trail[0].x, r.trail[0].y);
+          for (let j = 1; j < r.trail.length; j++) {
+            ctx.lineTo(r.trail[j].x, r.trail[j].y);
+          }
+          // Soft outer phosphor glow (pure GPU stroke, 10x faster than shadowBlur)
+          ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.14 * lifeAlpha).toFixed(3)})`;
+          ctx.lineWidth = 4.2;
+          ctx.stroke();
+          // Crisp inner trace
+          ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.58 * lifeAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+
+        // Solder pad rings
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.62 * lifeAlpha).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        for (let n = 0; n < r.nodes.length; n++) {
+          ctx.beginPath();
+          ctx.arc(r.nodes[n].x, r.nodes[n].y, 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Dual-layer spark head
+        ctx.fillStyle = `rgba(${ar},${ag},${ab},${(0.32 * lifeAlpha).toFixed(3)})`;
+        ctx.fillRect(r.x - 4.5, r.y - 4.5, 9, 9);
+        ctx.fillStyle = bright;
+        ctx.globalAlpha = Math.min(1, lifeAlpha * 1.15);
+        ctx.fillRect(r.x - 1.6, r.y - 1.6, 3.2, 3.2);
+        ctx.globalAlpha = 1;
+
+        if (r.life <= 0 || r.x < -30 || r.x > W + 30 || r.y < -30 || r.y > H + 30) {
+          runners[i] = spawnPerimeterRunner();
+        }
+      }
+
+      // --- A LAYER: Center Vector Glyph Morphing ---
+      if (anchorBox && anchorBox.visible) {
+        const cx = anchorBox.cx;
+        const cy = anchorBox.cy;
+        const scale = anchorBox.scale;
+
+        if (!reducedMotion && now - lastAutoMorph > 3600) {
+          triggerNextShape();
+        }
+
+        const elapsed = now - morphStart;
+        const breath = reducedMotion ? 1 : 1 + Math.sin(now * 0.0022) * 0.015;
+
+        // Lock pulse ring
+        if (elapsed > 480 && elapsed < 1050) {
+          const lp = (elapsed - 480) / 570;
+          ctx.strokeStyle = `rgba(${ar},${ag},${ab},${((1 - lp) * 0.5).toFixed(3)})`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(cx, cy, scale * (0.72 + lp * 0.58), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Batch outer glow pass + crisp core pass (2 draw calls instead of 64!)
+        const segCoords = [];
+        for (let i = 0; i < SEG_COUNT; i++) {
+          const p0 = prevSegs[i];
+          const p1 = currSegs[i];
+          const localT = reducedMotion ? 1 : Math.max(0, Math.min(1, (elapsed - segDelays[i]) / 400));
+          const k = easeOutExpo(localT);
+          const inFlight = localT > 0.01 && localT < 0.96;
+
+          const jx = inFlight && Math.random() < 0.32 ? (Math.random() - 0.5) * 7 : 0;
+          const jy = inFlight && Math.random() < 0.32 ? (Math.random() - 0.5) * 7 : 0;
+
+          const x1 = cx + (p0[0] + (p1[0] - p0[0]) * k) * scale * breath + jx;
+          const y1 = cy + (p0[1] + (p1[1] - p0[1]) * k) * scale * breath + jy;
+          const x2 = cx + (p0[2] + (p1[2] - p0[2]) * k) * scale * breath + jx;
+          const y2 = cy + (p0[3] + (p1[3] - p0[3]) * k) * scale * breath + jy;
+          segCoords.push({ x1, y1, x2, y2, inFlight, flash: inFlight && Math.random() < 0.22 });
+        }
+
+        // Pass 1: Soft phosphor outer glow (single batched path!)
+        ctx.beginPath();
+        for (let i = 0; i < SEG_COUNT; i++) {
+          const s = segCoords[i];
+          ctx.moveTo(s.x1, s.y1);
+          ctx.lineTo(s.x2, s.y2);
+        }
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.16)`;
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+
+        // Pass 2: Crisp core lines (single batched path!)
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.84)`;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // Pass 3: Bright flash segments & tracer sparks
+        ctx.beginPath();
+        for (let i = 0; i < SEG_COUNT; i++) {
+          const s = segCoords[i];
+          if (s.flash) {
+            ctx.moveTo(s.x1, s.y1);
+            ctx.lineTo(s.x2, s.y2);
+          }
+        }
+        ctx.strokeStyle = bright;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        if (!reducedMotion) {
+          ctx.fillStyle = bright;
+          for (let i = 0; i < SEG_COUNT; i += 4) {
+            const s = segCoords[i];
+            if (!s.inFlight) {
+              const sp = (now * 0.0014 + i * 0.27) % 1;
+              ctx.fillRect(s.x1 + (s.x2 - s.x1) * sp - 1.5, s.y1 + (s.y2 - s.y1) * sp - 1.5, 3, 3);
+            }
+          }
+        }
+      }
+
+      if (!reducedMotion) {
+        requestAnimationFrame(draw);
+      }
+    }
+
+    requestAnimationFrame(draw);
+  })();
+</script>

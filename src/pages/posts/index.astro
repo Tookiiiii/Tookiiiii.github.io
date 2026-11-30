@@ -1,0 +1,171 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags))).sort();
+
+const fmtDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title="文章与笔记" description="Tooki 的 CTF 密码学、逆向工程与开发折腾文章索引">
+  <section class="space-y-6">
+    <div id="search" class="term-panel-accent rounded-md p-6 space-y-4 scroll-mt-24">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-term text-xs text-[var(--accent)]">INDEX://POSTS</div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">文章与技术笔记</h1>
+        </div>
+        <span class="font-term text-xs text-[var(--text-muted)]">
+          TOTAL: <strong id="posts-count" class="text-[var(--accent-bright)]">{posts.length}</strong>
+        </span>
+      </div>
+
+      <!-- Instant client-side search -->
+      <div class="flex items-center gap-2 px-3 py-2 rounded border border-[var(--border-mid)] bg-black/45 focus-within:border-[var(--border-bright)] transition-colors">
+        <span class="font-term text-xs text-[var(--accent)]">&gt;_</span>
+        <input
+          id="post-search-input"
+          type="search"
+          placeholder="搜索标题、关键词、算法名（如 AES / RC4 / SM4 / TEA）..."
+          class="w-full bg-transparent border-none outline-none text-sm text-[var(--text-main)] placeholder-[var(--text-muted)]/70"
+        />
+      </div>
+
+      <!-- Tag Filter Bar -->
+      <div class="flex flex-wrap gap-1.5" id="post-tag-bar">
+        <button
+          type="button"
+          data-tag="ALL"
+          class="tag-filter-btn px-2.5 py-1 rounded font-term text-xs border border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] cursor-pointer transition-colors"
+        >
+          ALL ({posts.length})
+        </button>
+        {allTags.map((tag) => (
+          <button
+            type="button"
+            data-tag={tag}
+            class="tag-filter-btn px-2.5 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-soft)] cursor-pointer transition-colors"
+          >
+            #{tag}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Posts Grid -->
+    <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {posts.map((post) => {
+        const searchBlob = `${post.data.title} ${post.data.description} ${post.data.category} ${post.data.tags.join(' ')}`.toLowerCase();
+        return (
+          <a
+            href={`/posts/${post.id}`}
+            data-search={searchBlob}
+            data-tags={post.data.tags.join(',')}
+            class="post-card group term-panel rounded-md overflow-hidden flex flex-col hover:shadow-[0_0_24px_rgba(var(--accent-rgb),0.09)]"
+          >
+            {post.data.cover && (
+              <div class="relative h-44 overflow-hidden border-b border-[var(--border-dim)] bg-black/50">
+                <img
+                  src={post.data.cover}
+                  alt={post.data.title}
+                  loading="lazy"
+                  style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
+                  class="w-full h-full object-cover anime-observe-img"
+                />
+                <span class="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 border border-[var(--border-dim)] font-term text-[10px] text-[var(--accent-soft)]">
+                  {post.data.category}
+                </span>
+              </div>
+            )}
+
+            <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div class="font-term text-[11px] text-[var(--text-muted)] mb-1.5 flex items-center justify-between">
+                  <span>{fmtDate(post.data.date)}</span>
+                  {post.data.pinned && <span class="text-[var(--accent-bright)]">★ PINNED</span>}
+                </div>
+                <h2 class="text-lg font-bold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors">
+                  {post.data.title}
+                </h2>
+                {post.data.description && (
+                  <p class="mt-2 text-xs sm:text-sm text-[var(--text-body)] line-clamp-2 leading-relaxed">
+                    {post.data.description}
+                  </p>
+                )}
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-dim)]/60">
+                {post.data.tags.map((t) => (
+                  <span class="font-term text-[10px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <div id="posts-empty" class="hidden term-panel rounded-md p-10 text-center font-term text-sm text-[var(--text-muted)]">
+      NO_MATCH // 没有找到符合条件的文章，试试换个关键词？
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    const input = document.getElementById('post-search-input');
+    const cards = Array.from(document.querySelectorAll('.post-card'));
+    const tagBtns = Array.from(document.querySelectorAll('.tag-filter-btn'));
+    const countEl = document.getElementById('posts-count');
+    const emptyEl = document.getElementById('posts-empty');
+    if (!input || !cards.length) return;
+
+    // When navigated from header SEARCH button (/posts#search), scroll cleanly to top and focus input!
+    if (window.location.hash === '#search') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        input.focus({ preventScroll: true });
+      });
+    }
+
+    let activeTag = 'ALL';
+
+    function applyFilter() {
+      const q = (input.value || '').trim().toLowerCase();
+      let visible = 0;
+      for (const card of cards) {
+        const blob = card.dataset.search || '';
+        const tags = (card.dataset.tags || '').split(',');
+        const matchQ = !q || blob.includes(q);
+        const matchTag = activeTag === 'ALL' || tags.includes(activeTag);
+        const show = matchQ && matchTag;
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
+      }
+      if (countEl) countEl.textContent = String(visible);
+      if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+    }
+
+    input.addEventListener('input', applyFilter);
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.dataset.tag || 'ALL';
+        tagBtns.forEach((b) => {
+          const isAct = b.dataset.tag === activeTag;
+          b.style.borderColor = isAct ? 'var(--border-mid)' : 'var(--border-dim)';
+          b.style.background = isAct ? 'rgba(var(--accent-rgb), 0.16)' : 'transparent';
+          b.style.color = isAct ? 'var(--accent-bright)' : 'var(--text-muted)';
+        });
+        applyFilter();
+      });
+    });
+  });
+</script>

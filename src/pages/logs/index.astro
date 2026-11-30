@@ -1,0 +1,247 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GiscusComments from '@/components/GiscusComments.astro';
+
+const rawLogs = (await getCollection('logs')).sort(
+  (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const logs = await Promise.all(
+  rawLogs.map(async (entry) => ({
+    entry,
+    rendered: await render(entry),
+  })),
+);
+
+const fmtDateTime = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+const kindMeta: Record<string, { label: string; code: string }> = {
+  rant: { label: '碎碎念', code: 'RANT' },
+  diary: { label: '日记', code: 'DIARY' },
+  album: { label: '相册', code: 'ALBUM' },
+};
+---
+
+<BaseLayout title="T的发癫纪录" description="Tooki 的碎碎念、日常日记、发癫实录与二次元相册展柜">
+  <section class="space-y-6">
+    <!-- Header Panel -->
+    <div class="term-panel-accent rounded-md p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-term text-xs text-[var(--accent)]">STREAM://TOOKI_CHAOS_LOG</div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">T的发癫纪录</h1>
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5">
+            碎碎念 · 日记 · 二次元藏图相册三合一观测流（在 <code class="font-term text-[var(--accent-soft)]">src/content/logs/</code> 新建 Markdown 即可发一条）
+          </p>
+        </div>
+        <span class="font-term text-xs text-[var(--text-muted)]">
+          ENTRIES: <strong id="logs-count" class="text-[var(--accent-bright)]">{logs.length}</strong>
+        </span>
+      </div>
+
+      <!-- Kind Filter -->
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-kind="all"
+          class="log-kind-btn px-3 py-1 rounded font-term text-xs border border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] cursor-pointer transition-colors"
+        >
+          ALL ({logs.length})
+        </button>
+        <button
+          type="button"
+          data-kind="rant"
+          class="log-kind-btn px-3 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] cursor-pointer transition-colors"
+        >
+          ⚡ 碎碎念
+        </button>
+        <button
+          type="button"
+          data-kind="diary"
+          class="log-kind-btn px-3 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] cursor-pointer transition-colors"
+        >
+          📓 日记
+        </button>
+        <button
+          type="button"
+          data-kind="album"
+          class="log-kind-btn px-3 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] cursor-pointer transition-colors"
+        >
+          🖼️ 相册
+        </button>
+      </div>
+    </div>
+
+    <!-- Timeline Feed -->
+    <div class="relative space-y-6 before:hidden sm:before:block before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-[var(--border-dim)]">
+      {logs.map(({ entry, rendered }) => {
+        const { Content } = rendered;
+        const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' };
+        return (
+          <article
+            id={entry.id}
+            data-kind={entry.data.kind}
+            class="log-entry relative sm:pl-10 scroll-mt-24"
+          >
+            <!-- Timeline node dot -->
+            <span class="hidden sm:block absolute left-[11px] top-6 w-[9px] h-[9px] rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)] ring-4 ring-[#050907]"></span>
+
+            <div class="term-panel rounded-md p-5 sm:p-6 space-y-4">
+              <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border-dim)]/80">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2 font-term text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.14)] border border-[var(--border-mid)] text-[var(--accent-bright)]">
+                      [{meta.code} · {meta.label}]
+                    </span>
+                    <span class="text-[var(--text-muted)]">{fmtDateTime(entry.data.date)}</span>
+                    {entry.data.pinned && (
+                      <span class="text-[var(--accent-soft)]">★ PINNED</span>
+                    )}
+                  </div>
+                  <h2 class="text-lg sm:text-xl font-bold text-white">{entry.data.title}</h2>
+                </div>
+
+                <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35 text-xs text-[var(--accent-soft)] shrink-0">
+                  {entry.data.mood}
+                </span>
+              </header>
+
+              <!-- Markdown content -->
+              <div class="prose-cyber text-sm">
+                <Content />
+              </div>
+
+              <!-- Optional Photo Album Grid (Hover to unlock full color, click for Lightbox) -->
+              {entry.data.photos.length > 0 && (
+                <div
+                  class:list={[
+                    'grid gap-3 pt-1',
+                    entry.data.photos.length === 1
+                      ? 'grid-cols-1 max-w-xl'
+                      : entry.data.photos.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+                  ]}
+                >
+                  {entry.data.photos.map((photo, pIdx) => (
+                    <button
+                      type="button"
+                      data-lightbox-src={photo.src}
+                      data-lightbox-caption={photo.caption || entry.data.title}
+                      class="lightbox-trigger group relative rounded overflow-hidden border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-black/50 text-left cursor-zoom-in transition-colors"
+                    >
+                      <div class="aspect-[4/3] overflow-hidden">
+                        <img
+                          src={photo.src}
+                          alt={photo.caption || entry.data.title}
+                          loading="lazy"
+                          style={`object-position: ${photo.position || '50% 25%'};`}
+                          class="w-full h-full object-cover anime-observe-img"
+                        />
+                      </div>
+                      <span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 font-term text-[10px] text-[var(--accent-soft)]">
+                        IMG_{String(pIdx + 1).padStart(2, '0')}
+                      </span>
+                      {photo.caption && (
+                        <div class="px-2.5 py-1.5 bg-black/65 border-t border-[var(--border-dim)]/70 text-[11px] text-[var(--text-body)] truncate">
+                          {photo.caption}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {entry.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  {entry.data.tags.map((tag) => (
+                    <span class="font-term text-[10px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <GiscusComments />
+  </section>
+
+  <!-- Native Lightweight Full-Color Image Lightbox -->
+  <div
+    id="log-lightbox"
+    class="hidden fixed inset-0 z-[10001] bg-black/88 backdrop-blur-md p-4 sm:p-8 flex flex-col items-center justify-center gap-3 cursor-zoom-out"
+    role="dialog"
+    aria-modal="true"
+    aria-label="原图预览"
+  >
+    <div class="max-w-5xl max-h-[82vh] rounded-md overflow-hidden border border-[var(--border-mid)] bg-[#060c09] shadow-2xl">
+      <img id="lightbox-img" src="" alt="" class="max-h-[78vh] max-w-full object-contain block" />
+    </div>
+    <div class="flex items-center gap-4 font-term text-xs text-[var(--accent-soft)]">
+      <span id="lightbox-caption"></span>
+      <span class="text-[var(--text-muted)]">[CLICK OR ESC TO CLOSE]</span>
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    const btns = Array.from(document.querySelectorAll('.log-kind-btn'));
+    const entries = Array.from(document.querySelectorAll('.log-entry'));
+    const countEl = document.getElementById('logs-count');
+
+    btns.forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.kind || 'all';
+        btns.forEach((b) => {
+          const act = b.dataset.kind === kind;
+          b.style.borderColor = act ? 'var(--border-mid)' : 'var(--border-dim)';
+          b.style.background = act ? 'rgba(var(--accent-rgb), 0.16)' : 'transparent';
+          b.style.color = act ? 'var(--accent-bright)' : 'var(--text-muted)';
+        });
+        let visible = 0;
+        entries.forEach((el) => {
+          const show = kind === 'all' || el.dataset.kind === kind;
+          el.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+        if (countEl) countEl.textContent = String(visible);
+      });
+    });
+
+    const lb = document.getElementById('log-lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-caption');
+    const triggers = document.querySelectorAll('.lightbox-trigger');
+
+    if (lb && lbImg && lbCap) {
+      triggers.forEach((t) => {
+        if (t.dataset.bound) return;
+        t.dataset.bound = '1';
+        t.addEventListener('click', () => {
+          lbImg.src = t.dataset.lightboxSrc || '';
+          lbImg.alt = t.dataset.lightboxCaption || '';
+          lbCap.textContent = t.dataset.lightboxCaption || '';
+          lb.classList.remove('hidden');
+        });
+      });
+
+      if (!lb.dataset.bound) {
+        lb.dataset.bound = '1';
+        const close = () => lb.classList.add('hidden');
+        lb.addEventListener('click', close);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') close();
+        });
+      }
+    }
+  });
+</script>

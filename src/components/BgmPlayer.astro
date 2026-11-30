@@ -1,0 +1,339 @@
+---
+import { siteConfig } from '@/config/site';
+
+const tracksJson = JSON.stringify(siteConfig.bgmTracks);
+---
+
+<aside
+  id="bgm-terminal-dock"
+  transition:persist="bgm-terminal-dock"
+  data-tracks={tracksJson}
+  aria-label="背景音乐播放器"
+  class="fixed bottom-4 left-4 z-50 select-none max-w-[calc(100vw-2rem)]"
+>
+  <audio id="bgm-audio" preload="none" crossorigin="anonymous"></audio>
+
+  <!-- Compact HUD Bar -->
+  <div class="term-panel-accent rounded-md overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,0.55)]">
+    <!-- Expandable Drawer: Playlist + Progress + Lyrics -->
+    <div id="bgm-drawer" class="hidden border-b border-[var(--border-dim)] px-3 py-2.5 w-[290px] sm:w-[320px] space-y-2.5">
+      <div class="flex items-center justify-between font-term text-[10px] text-[var(--text-muted)]">
+        <span class="text-[var(--accent)]">AUDIO://LOCAL_DECK</span>
+        <span id="bgm-time-readout">00:00 / 00:00</span>
+      </div>
+
+      <!-- Synced Lyric Line -->
+      <div class="px-2 py-1.5 rounded bg-black/45 border border-[var(--border-dim)] min-h-[2.25rem] flex items-center">
+        <p id="bgm-lyric-line" class="font-sans text-[11px] text-[var(--accent-soft)] truncate w-full">
+          ♪ 点击播放开启千里山中 BGM...
+        </p>
+      </div>
+
+      <!-- Seek bar -->
+      <div class="flex items-center gap-2">
+        <input
+          id="bgm-seek"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          step="0.1"
+          aria-label="播放进度"
+          class="w-full h-1 accent-[var(--accent)] cursor-pointer bg-[var(--border-dim)] rounded"
+        />
+      </div>
+
+      <!-- Track List + Volume -->
+      <div class="space-y-1">
+        {siteConfig.bgmTracks.map((t, i) => (
+          <button
+            type="button"
+            data-track-index={i}
+            class="bgm-track-item w-full text-left px-2 py-1 rounded text-xs flex items-center justify-between border border-transparent hover:border-[var(--border-dim)] hover:bg-[rgba(var(--accent-rgb),0.08)] transition-colors cursor-pointer text-[var(--text-body)]"
+          >
+            <span class="truncate">
+              <span class="font-term text-[10px] text-[var(--accent)] mr-1.5">0{i + 1}</span>
+              {t.title}
+            </span>
+            <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0 ml-2">{t.artist}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="flex items-center justify-between pt-1 border-t border-[var(--border-dim)]/60 text-[10px] font-term text-[var(--text-muted)]">
+        <label class="flex items-center gap-1.5">
+          <span>VOL</span>
+          <input
+            id="bgm-vol"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value="0.65"
+            aria-label="音量"
+            class="w-20 h-1 accent-[var(--accent)] cursor-pointer"
+          />
+        </label>
+        <span class="opacity-75">LAZY_STREAM · 0KB 首屏</span>
+      </div>
+    </div>
+
+    <!-- Always-Visible Mini Strip -->
+    <div class="flex items-center gap-2 px-2.5 py-2">
+      <button
+        type="button"
+        id="bgm-prev"
+        aria-label="上一首"
+        title="上一首"
+        class="p-1 text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer font-term text-xs"
+      >
+        «
+      </button>
+
+      <button
+        type="button"
+        id="bgm-play-btn"
+        aria-label="播放或暂停 BGM"
+        title="播放 / 暂停 BGM"
+        class="w-7 h-7 rounded border border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.14)] hover:bg-[rgba(var(--accent-rgb),0.24)] text-[var(--accent-bright)] flex items-center justify-center font-term text-xs cursor-pointer transition-colors shrink-0"
+      >
+        ▶
+      </button>
+
+      <button
+        type="button"
+        id="bgm-next"
+        aria-label="下一首"
+        title="下一首"
+        class="p-1 text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer font-term text-xs"
+      >
+        »
+      </button>
+
+      <button
+        type="button"
+        id="bgm-expand-btn"
+        class="text-left min-w-0 max-w-[165px] sm:max-w-[210px] px-1 cursor-pointer group"
+        title="展开歌词与歌单"
+      >
+        <div id="bgm-mini-title" class="font-term text-[11px] font-semibold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] truncate transition-colors">
+          {siteConfig.bgmTracks[0]?.title}
+        </div>
+        <div id="bgm-mini-sub" class="text-[10px] text-[var(--text-muted)] truncate">
+          {siteConfig.bgmTracks[0]?.artist} · 点击展开歌词
+        </div>
+      </button>
+
+      <!-- Live EQ Bars -->
+      <div id="bgm-eq-bars" class="bgm-eq-paused flex items-end gap-[2px] h-3.5 px-1 shrink-0" aria-hidden="true">
+        <span class="bgm-eq-bar w-[2px] h-full rounded-sm bg-[var(--accent)]" style="animation-delay:0s"></span>
+        <span class="bgm-eq-bar w-[2px] h-full rounded-sm bg-[var(--accent-bright)]" style="animation-delay:0.18s"></span>
+        <span class="bgm-eq-bar w-[2px] h-full rounded-sm bg-[var(--accent)]" style="animation-delay:0.35s"></span>
+        <span class="bgm-eq-bar w-[2px] h-full rounded-sm bg-[var(--accent-soft)]" style="animation-delay:0.12s"></span>
+      </div>
+
+      <button
+        type="button"
+        id="bgm-drawer-chevron"
+        aria-label="展开或收起歌单面板"
+        class="p-1 text-[var(--text-muted)] hover:text-[var(--accent-bright)] font-term text-[11px] cursor-pointer"
+      >
+        ▲
+      </button>
+    </div>
+  </div>
+</aside>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_BGM_BOOTED__) return;
+    window.__SENRIZAN_BGM_BOOTED__ = true;
+
+    const dock = document.getElementById('bgm-terminal-dock');
+    const audio = document.getElementById('bgm-audio');
+    if (!dock || !audio) return;
+
+    let tracks = [];
+    try {
+      tracks = JSON.parse(dock.dataset.tracks || '[]');
+    } catch {}
+    if (!tracks.length) return;
+
+    const playBtn = document.getElementById('bgm-play-btn');
+    const prevBtn = document.getElementById('bgm-prev');
+    const nextBtn = document.getElementById('bgm-next');
+    const expandBtn = document.getElementById('bgm-expand-btn');
+    const chevronBtn = document.getElementById('bgm-drawer-chevron');
+    const drawer = document.getElementById('bgm-drawer');
+    const miniTitle = document.getElementById('bgm-mini-title');
+    const miniSub = document.getElementById('bgm-mini-sub');
+    const lyricLine = document.getElementById('bgm-lyric-line');
+    const seek = document.getElementById('bgm-seek');
+    const vol = document.getElementById('bgm-vol');
+    const timeReadout = document.getElementById('bgm-time-readout');
+    const eqBars = document.getElementById('bgm-eq-bars');
+    const trackItems = Array.from(dock.querySelectorAll('.bgm-track-item'));
+
+    let idx = 0;
+    let loadedSrc = '';
+    let lyrics = [];
+    let isDraggingSeek = false;
+    const lrcCache = new Map();
+
+    audio.volume = 0.65;
+
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function parseLrc(text) {
+      const parsed = [];
+      const re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
+      for (const line of text.split(/\r?\n/)) {
+        const m = line.match(re);
+        if (!m) continue;
+        const min = parseInt(m[1], 10);
+        const sec = parseInt(m[2], 10);
+        const ms = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) : 0;
+        const content = m[4].trim();
+        if (content) {
+          parsed.push({ time: min * 60 + sec + ms / 1000, text: content });
+        }
+      }
+      parsed.sort((a, b) => a.time - b.time);
+      return parsed;
+    }
+
+    async function loadLyrics(track) {
+      lyrics = [];
+      if (!track.lrcUrl) return;
+      if (lrcCache.has(track.lrcUrl)) {
+        lyrics = lrcCache.get(track.lrcUrl);
+        return;
+      }
+      try {
+        const res = await fetch(track.lrcUrl);
+        if (!res.ok) return;
+        const txt = await res.text();
+        lyrics = parseLrc(txt);
+        lrcCache.set(track.lrcUrl, lyrics);
+      } catch {}
+    }
+
+    function highlightActiveTrack() {
+      const t = tracks[idx];
+      miniTitle.textContent = t.title;
+      if (audio.paused) {
+        miniSub.textContent = `${t.artist} · 点击展开歌词`;
+      }
+      trackItems.forEach((btn, i) => {
+        if (i === idx) {
+          btn.style.borderColor = 'var(--border-mid)';
+          btn.style.background = 'rgba(var(--accent-rgb), 0.14)';
+          btn.style.color = 'var(--accent-bright)';
+        } else {
+          btn.style.borderColor = 'transparent';
+          btn.style.background = 'transparent';
+          btn.style.color = 'var(--text-body)';
+        }
+      });
+    }
+
+    async function selectTrack(nextIdx, autoplay) {
+      idx = (nextIdx + tracks.length) % tracks.length;
+      const t = tracks[idx];
+      highlightActiveTrack();
+      if (loadedSrc !== t.src) {
+        audio.src = t.src;
+        loadedSrc = t.src;
+      }
+      lyricLine.textContent = `♪ ${t.title} — ${t.artist}`;
+      await loadLyrics(t);
+      if (autoplay) {
+        try {
+          await audio.play();
+        } catch {}
+      }
+    }
+
+    function syncPlayState() {
+      const playing = !audio.paused;
+      playBtn.textContent = playing ? '❚❚' : '▶';
+      eqBars.classList.toggle('bgm-eq-paused', !playing);
+      window.dispatchEvent(
+        new CustomEvent('bgm:state', { detail: { playing, track: tracks[idx] } }),
+      );
+    }
+
+    playBtn.addEventListener('click', async () => {
+      if (!loadedSrc) {
+        await selectTrack(idx, true);
+        return;
+      }
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch {}
+      } else {
+        audio.pause();
+      }
+    });
+
+    prevBtn.addEventListener('click', () => selectTrack(idx - 1, true));
+    nextBtn.addEventListener('click', () => selectTrack(idx + 1, true));
+
+    function toggleDrawer() {
+      const hidden = drawer.classList.toggle('hidden');
+      chevronBtn.textContent = hidden ? '▲' : '▼';
+    }
+    expandBtn.addEventListener('click', toggleDrawer);
+    chevronBtn.addEventListener('click', toggleDrawer);
+
+    trackItems.forEach((btn, i) => {
+      btn.addEventListener('click', () => selectTrack(i, true));
+    });
+
+    vol.addEventListener('input', () => {
+      audio.volume = Number(vol.value);
+    });
+
+    seek.addEventListener('pointerdown', () => {
+      isDraggingSeek = true;
+    });
+    seek.addEventListener('change', () => {
+      if (audio.duration) {
+        audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      }
+      isDraggingSeek = false;
+    });
+
+    audio.addEventListener('play', syncPlayState);
+    audio.addEventListener('pause', syncPlayState);
+    audio.addEventListener('ended', () => selectTrack(idx + 1, true));
+
+    audio.addEventListener('timeupdate', () => {
+      const cur = audio.currentTime;
+      const dur = audio.duration || 0;
+      timeReadout.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      if (!isDraggingSeek && dur > 0) {
+        seek.value = ((cur / dur) * 100).toFixed(2);
+      }
+      if (lyrics.length) {
+        let active = lyrics[0].text;
+        for (let i = 0; i < lyrics.length; i++) {
+          if (cur >= lyrics[i].time) active = lyrics[i].text;
+          else break;
+        }
+        if (lyricLine.textContent !== active) {
+          lyricLine.textContent = active;
+          miniSub.textContent = active;
+        }
+      }
+    });
+
+    highlightActiveTrack();
+  })();
+</script>

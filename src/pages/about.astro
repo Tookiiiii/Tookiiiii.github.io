@@ -1,0 +1,159 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { siteConfig } from '@/config/site';
+import { projectsData } from '@/data/projects';
+---
+
+<BaseLayout title="关于我" description="关于 Tooki 与千里山中博客终端">
+  <section class="space-y-6">
+    <!-- Profile Header -->
+    <div class="term-panel-accent rounded-md p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+      <div class="anime-observe-wrap w-24 h-24 rounded-md overflow-hidden border border-[var(--border-mid)] shrink-0 shadow-[0_0_24px_rgba(var(--accent-rgb),0.15)]">
+        <img
+          src={siteConfig.avatar}
+          alt={siteConfig.author}
+          class="w-full h-full object-cover anime-observe-img"
+        />
+      </div>
+
+      <div class="space-y-2.5 flex-1">
+        <div class="font-term text-xs text-[var(--accent)]">WHOAMI // {siteConfig.location}</div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white">
+          你好，我是 {siteConfig.author}
+        </h1>
+        <p class="text-sm text-[var(--text-body)] leading-relaxed max-w-2xl">
+          {siteConfig.bio}。这里既是记录 CTF 密码学与逆向笔记的终端，也是安放五十铃怜、虹咲与结束乐队 BGM、以及日常发癫碎碎念的小窝。
+        </p>
+      </div>
+    </div>
+
+    <!-- Two Columns: Contact + ACG Profile -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Contact & Entrypoints -->
+      <div class="term-panel rounded-md p-6 space-y-4">
+        <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
+          // CONTACT_CHANNELS
+        </h2>
+        <ul class="space-y-2.5 text-sm">
+          <li class="flex items-center justify-between gap-2">
+            <span class="font-term text-xs text-[var(--text-muted)]">GITHUB</span>
+            <a
+              href={siteConfig.social.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-term text-xs text-[var(--accent-soft)] hover:text-white underline underline-offset-4"
+            >
+              github.com/tookiiiii
+            </a>
+          </li>
+          <li class="flex items-center justify-between gap-2">
+            <span class="font-term text-xs text-[var(--text-muted)]">GMAIL</span>
+            <a
+              href={`mailto:${siteConfig.social.gmail}`}
+              class="font-term text-xs text-[var(--accent-soft)] hover:text-white"
+            >
+              {siteConfig.social.gmail}
+            </a>
+          </li>
+          <li class="flex items-center justify-between gap-2">
+            <span class="font-term text-xs text-[var(--text-muted)]">QQ / MAIL</span>
+            <button
+              type="button"
+              data-copy={siteConfig.social.qq}
+              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-white cursor-pointer"
+              title="点击复制 QQ"
+            >
+              {siteConfig.social.qq} [COPY]
+            </button>
+          </li>
+          <li class="flex items-center justify-between gap-2">
+            <span class="font-term text-xs text-[var(--text-muted)]">WECHAT</span>
+            <button
+              type="button"
+              data-copy={siteConfig.social.wechat}
+              class="copy-btn font-term text-xs text-[var(--accent-soft)] hover:text-white cursor-pointer"
+              title="点击复制微信号"
+            >
+              {siteConfig.social.wechat} [COPY]
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ACG & BGM Identity Card -->
+      <div class="term-panel rounded-md p-6 space-y-4">
+        <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
+          // ACG_MANIFEST · 二次元成分表
+        </h2>
+        <div class="space-y-2.5 text-xs text-[var(--text-body)] leading-relaxed">
+          <p>
+            <span class="font-term text-[var(--accent)]">MASCOT:</span>
+            《魔法纪录》<strong>五十铃怜</strong>（含常服 / 战斗 / 暗影 / Doppel 魔女化身，常驻右下角陪读）
+          </p>
+          <p>
+            <span class="font-term text-[var(--accent)]">BGM_LOOP:</span>
+            QU4RTZ《ENJOY IT！》 · 結束バンド《星座になれたら》 · 虹ヶ咲学园偶像同好会
+          </p>
+          <p>
+            <span class="font-term text-[var(--accent)]">FOCUS:</span>
+            CTF Crypto / Reverse · 对称与国密算法分析 · 折腾轻量极客小工具
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projects -->
+    <div class="term-panel rounded-md p-6 space-y-4">
+      <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
+        // PROJECTS · 折腾记录
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {projectsData.map((p) => (
+          <a
+            href={p.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group p-4 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-black/35 space-y-2.5 transition-colors"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-white group-hover:text-[var(--accent-bright)] transition-colors">
+                {p.name}
+              </h3>
+              <span class="font-term text-[10px] px-1.5 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)]">
+                {p.status}
+              </span>
+            </div>
+            <p class="text-xs text-[var(--text-body)] leading-relaxed">{p.description}</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              {p.tags.map((t) => (
+                <span class="font-term text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', async () => {
+        const val = btn.dataset.copy || '';
+        const orig = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(val);
+          btn.textContent = `${val} [COPIED ✓]`;
+          setTimeout(() => {
+            btn.textContent = orig;
+          }, 1500);
+        } catch {}
+      });
+    });
+  });
+</script>

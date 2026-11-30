@@ -1,0 +1,176 @@
+---
+import { siteConfig } from '@/config/site';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const isActive = (href: string) => {
+  if (href === '/') return currentPath === '/';
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+};
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--border-dim)] bg-[#050907]/95">
+  <!-- Top compact signal ticker (carries Tooki's favorite ACG / CTF mottos cleanly) -->
+  <div class="border-b border-[var(--border-dim)]/70 bg-[#040705]/90 overflow-hidden">
+    <div class="max-w-6xl mx-auto px-4 h-6 flex items-center gap-3 text-[11px] font-term text-[var(--text-muted)]">
+      <span class="shrink-0 flex items-center gap-1.5 text-[var(--accent)]">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] shadow-[0_0_8px_var(--accent)] animate-pulse"></span>
+        SIGNAL
+      </span>
+      <div class="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+        <div class="ticker-track gap-8">
+          {[...siteConfig.signalLines, ...siteConfig.signalLines].map((line) => (
+            <span class="whitespace-nowrap opacity-80">
+              <span class="text-[var(--accent)]/60 mr-2">//</span>
+              {line}
+            </span>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        id="replay-boot-btn"
+        class="hidden sm:inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-[10px] text-[var(--accent-soft)] hover:text-white transition-colors cursor-pointer"
+        title="重播 ASCII 噪点解码开屏"
+      >
+        [BOOT]
+      </button>
+    </div>
+  </div>
+
+  <!-- Main navigation row -->
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+    <a
+      href="/"
+      class="group flex items-center gap-2.5 text-sm font-term tracking-wider text-[var(--text-main)] hover:text-white transition-colors"
+    >
+      <img
+        src={siteConfig.avatar}
+        alt={siteConfig.author}
+        width="28"
+        height="28"
+        class="w-7 h-7 rounded-sm object-cover border border-[var(--border-mid)] anime-observe-img"
+      />
+      <span class="font-bold text-[var(--accent-bright)]">{siteConfig.handle}</span>
+      <span class="text-[var(--text-muted)]">//</span>
+      <span class="font-sans font-semibold text-sm tracking-normal">{siteConfig.title}</span>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav aria-label="主导航" class="hidden md:flex items-center gap-1">
+      {siteConfig.nav.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            class:list={[
+              'px-3 py-1.5 rounded text-xs transition-all flex items-center gap-1.5 border',
+              active
+                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] shadow-[0_0_12px_rgba(var(--accent-rgb),0.12)]'
+                : 'border-transparent text-[var(--text-body)] hover:text-white hover:border-[var(--border-dim)] hover:bg-[rgba(var(--accent-rgb),0.05)]',
+            ]}
+          >
+            <span class="font-term text-[10px] opacity-60">{item.label}</span>
+            <span>{item.zh}</span>
+          </a>
+        );
+      })}
+    </nav>
+
+    <!-- Right tools + mobile toggle -->
+    <div class="flex items-center gap-2">
+      <a
+        id="header-search-link"
+        href="/posts#search"
+        class="px-2.5 py-1 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-xs font-term text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
+        title="搜索文章"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <span class="hidden sm:inline">SEARCH</span>
+      </a>
+
+      <button
+        type="button"
+        id="mobile-nav-toggle"
+        aria-label="展开导航菜单"
+        aria-expanded="false"
+        class="md:hidden p-1.5 rounded border border-[var(--border-dim)] text-[var(--accent-soft)] hover:border-[var(--border-mid)] cursor-pointer"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Nav Drawer -->
+  <nav
+    id="mobile-nav-drawer"
+    aria-label="移动端导航"
+    class="hidden md:hidden border-t border-[var(--border-dim)] bg-[#060b08]/95 px-4 py-3"
+  >
+    <div class="grid grid-cols-2 gap-2">
+      {siteConfig.nav.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            class:list={[
+              'px-3 py-2 rounded border text-xs flex items-center justify-between',
+              active
+                ? 'border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)]'
+                : 'border-[var(--border-dim)] text-[var(--text-body)]',
+            ]}
+          >
+            <span>{item.zh}</span>
+            <span class="font-term text-[10px] opacity-60">{item.label}</span>
+          </a>
+        );
+      })}
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    const bootBtn = document.getElementById('replay-boot-btn');
+    if (bootBtn && !bootBtn.dataset.bound) {
+      bootBtn.dataset.bound = '1';
+      bootBtn.addEventListener('click', () => {
+        if (typeof window.replaySenrizanLoader === 'function') {
+          window.replaySenrizanLoader();
+        }
+      });
+    }
+
+    const toggle = document.getElementById('mobile-nav-toggle');
+    const drawer = document.getElementById('mobile-nav-drawer');
+    if (toggle && drawer && !toggle.dataset.bound) {
+      toggle.dataset.bound = '1';
+      toggle.addEventListener('click', () => {
+        const open = drawer.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+      });
+    }
+
+    const searchLink = document.getElementById('header-search-link');
+    if (searchLink && !searchLink.dataset.bound) {
+      searchLink.dataset.bound = '1';
+      searchLink.addEventListener('click', (e) => {
+        const input = document.getElementById('post-search-input');
+        if (input) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(() => input.focus({ preventScroll: true }), 120);
+        }
+      });
+    }
+  });
+</script>

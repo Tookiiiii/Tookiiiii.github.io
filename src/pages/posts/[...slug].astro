@@ -1,0 +1,185 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GiscusComments from '@/components/GiscusComments.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
+  return posts.map((post, idx) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prev: posts[idx + 1] ?? null,
+      next: posts[idx - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prev, next } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+const words = (post.body || '').replace(/\s+/g, '').length;
+const readMins = Math.max(1, Math.round(words / 420));
+
+const fmtDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Main Article Column -->
+    <article class="lg:col-span-9 min-w-0">
+      <div class="mb-4">
+        <a
+          href="/posts"
+          class="inline-flex items-center gap-1.5 font-term text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors"
+        >
+          ← BACK TO POSTS
+        </a>
+      </div>
+
+      <div class="term-panel-accent rounded-md overflow-hidden">
+        {post.data.cover && (
+          <div class="anime-observe-wrap relative h-52 sm:h-64 overflow-hidden border-b border-[var(--border-dim)] bg-black/60">
+            <img
+              src={post.data.cover}
+              alt={post.data.title}
+              style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
+              class="w-full h-full object-cover anime-observe-img"
+            />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08100c] via-transparent to-transparent"></div>
+            <span class="pointer-events-none absolute top-3 left-3 px-2 py-0.5 rounded bg-black/75 border border-[var(--border-mid)] font-term text-[11px] text-[var(--accent-bright)]">
+              [{post.data.category}] · HOVER FULL COLOR
+            </span>
+          </div>
+        )}
+
+        <div class="p-6 sm:p-9">
+          <!-- Meta Header -->
+          <header class="pb-6 mb-7 border-b border-[var(--border-dim)] space-y-3">
+            <div class="flex flex-wrap items-center gap-3 font-term text-xs text-[var(--text-muted)]">
+              <span class="text-[var(--accent)]">DATE: {fmtDate(post.data.date)}</span>
+              <span>·</span>
+              <span>~{readMins} MIN READ ({words} 字)</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-bold text-white leading-tight">
+              {post.data.title}
+            </h1>
+
+            {post.data.description && (
+              <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                {post.data.description}
+              </p>
+            )}
+
+            {post.data.tags.length > 0 && (
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                {post.data.tags.map((tag) => (
+                  <span class="font-term text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] bg-[rgba(var(--accent-rgb),0.08)] text-[var(--accent-soft)]">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </header>
+
+          <!-- Markdown Body -->
+          <div id="article-prose" class="prose-cyber">
+            <Content />
+          </div>
+
+          <!-- Prev / Next Navigation -->
+          {(prev || next) && (
+            <nav
+              aria-label="上下篇文章"
+              class="mt-12 pt-6 border-t border-[var(--border-dim)] grid grid-cols-1 sm:grid-cols-2 gap-3"
+            >
+              {prev ? (
+                <a
+                  href={`/posts/${prev.id}`}
+                  class="p-3.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-black/30 transition-colors"
+                >
+                  <div class="font-term text-[10px] text-[var(--text-muted)]">← PREV</div>
+                  <div class="text-xs font-semibold text-[var(--text-main)] mt-1 line-clamp-1">
+                    {prev.data.title}
+                  </div>
+                </a>
+              ) : (
+                <div />
+              )}
+              {next && (
+                <a
+                  href={`/posts/${next.id}`}
+                  class="p-3.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-black/30 transition-colors sm:text-right"
+                >
+                  <div class="font-term text-[10px] text-[var(--text-muted)]">NEXT →</div>
+                  <div class="text-xs font-semibold text-[var(--text-main)] mt-1 line-clamp-1">
+                    {next.data.title}
+                  </div>
+                </a>
+              )}
+            </nav>
+          )}
+
+          <GiscusComments />
+        </div>
+      </div>
+    </article>
+
+    <!-- Desktop Sticky TOC -->
+    {tocHeadings.length > 0 && (
+      <aside class="hidden lg:block lg:col-span-3 sticky top-24">
+        <div class="term-panel rounded-md p-4 space-y-3 max-h-[calc(100vh-8rem)] overflow-y-auto">
+          <div class="font-term text-[11px] tracking-wider text-[var(--accent)] pb-2 border-b border-[var(--border-dim)]">
+            TOC // 目录索引
+          </div>
+          <ul class="space-y-1.5 text-xs">
+            {tocHeadings.map((h) => (
+              <li class={h.depth === 3 ? 'pl-3' : ''}>
+                <a
+                  href={`#${h.slug}`}
+                  class="block py-0.5 text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors leading-snug"
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    )}
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  // Inject clean one-click copy buttons into every code block
+  document.addEventListener('astro:page-load', () => {
+    const blocks = document.querySelectorAll('#article-prose pre');
+    blocks.forEach((pre) => {
+      if (pre.dataset.copyBound) return;
+      pre.dataset.copyBound = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'COPY';
+      btn.className =
+        'absolute top-2 right-2 px-2 py-0.5 rounded font-term text-[10px] border border-[var(--border-dim)] bg-[#060c09]/90 text-[var(--accent-soft)] hover:border-[var(--border-mid)] hover:text-white cursor-pointer transition-colors';
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = 'COPIED ✓';
+          setTimeout(() => {
+            btn.textContent = 'COPY';
+          }, 1500);
+        } catch {
+          btn.textContent = 'ERR';
+        }
+      });
+      pre.appendChild(btn);
+    });
+  });
+</script>

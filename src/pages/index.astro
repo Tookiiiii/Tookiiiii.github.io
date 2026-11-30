@@ -1,0 +1,300 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { siteConfig } from '@/config/site';
+
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const allLogs = (await getCollection('logs')).sort(
+  (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const recentPosts = allPosts.slice(0, 6);
+const recentLogs = allLogs.slice(0, 3);
+
+const fmtDate = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+
+const kindLabels: Record<string, string> = {
+  rant: '碎碎念',
+  diary: '日记',
+  album: '相册',
+};
+---
+
+<BaseLayout>
+  <!-- HERO: Left Terminal Identity + Right Live A-Layer Vector Morph Stage -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-12">
+    <!-- Left Identity Console -->
+    <div class="lg:col-span-7 term-panel-accent rounded-md p-6 sm:p-8 flex flex-col justify-between gap-6">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2 font-term text-xs text-[var(--accent)]">
+          <span>&gt;_ {siteConfig.handle}@SENRIZAN:~$</span>
+          <span class="px-2 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.12)] border border-[var(--border-dim)] text-[10px]">
+            ONLINE · ASTRO 7
+          </span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          {siteConfig.title}
+          <span class="block sm:inline sm:ml-3 font-term text-base sm:text-lg font-normal text-[var(--accent-bright)]">
+            // Tooki&apos;s Terminal
+          </span>
+        </h1>
+
+        <p class="text-sm sm:text-base text-[var(--text-body)] leading-relaxed max-w-2xl">
+          {siteConfig.bio}
+        </p>
+
+        <!-- Quick Stats -->
+        <div class="flex flex-wrap gap-3 pt-1 font-term text-xs text-[var(--text-muted)]">
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+            POSTS: <strong class="text-[var(--accent-soft)]">{allPosts.length}</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+            发癫纪录: <strong class="text-[var(--accent-soft)]">{allLogs.length}</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-black/35">
+            BGM: <strong class="text-[var(--accent-soft)]">{siteConfig.bgmTracks.length} TRACKS</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-dim)]/70">
+        <a
+          href="/posts"
+          class="px-4 py-2 rounded font-term text-xs font-semibold bg-[var(--accent)] text-[#04100a] hover:bg-[var(--accent-bright)] transition-colors"
+        >
+          READ POSTS →
+        </a>
+        <a
+          href="/logs"
+          class="px-4 py-2 rounded font-term text-xs border border-[var(--border-mid)] text-[var(--accent-soft)] hover:bg-[rgba(var(--accent-rgb),0.12)] transition-colors"
+        >
+          T的发癫纪录
+        </a>
+        <button
+          type="button"
+          id="hero-morph-btn"
+          class="px-3.5 py-2 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-body)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
+        >
+          ⚡ 切换绿线图案
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Interactive Vector Morph Viewport (Anchored to Global Canvas A-Layer) -->
+    <div
+      id="hero-morph-anchor"
+      role="button"
+      tabindex="0"
+      title="点击立即触发绿线快闪重组"
+      class="lg:col-span-5 relative min-h-[260px] lg:min-h-[300px] rounded-md border border-[var(--border-mid)] bg-[#040806]/55 cursor-pointer group overflow-hidden flex flex-col justify-between p-4"
+    >
+      <!-- Corner HUD brackets -->
+      <span class="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[var(--accent)]"></span>
+      <span class="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[var(--accent)]"></span>
+      <span class="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[var(--accent)]"></span>
+      <span class="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[var(--accent)]"></span>
+
+      <div class="flex items-center justify-between font-term text-[11px] text-[var(--accent-soft)]">
+        <span id="hero-morph-readout">VEC://[01/04] HEX_CIPHER · 密码六边形阵列</span>
+        <span class="opacity-70 group-hover:opacity-100 transition-opacity">[CLICK]</span>
+      </div>
+
+      <div class="flex items-center justify-between font-term text-[10px] text-[var(--text-muted)]">
+        <span>EDGE://PCB_TRACE ACTIVE</span>
+        <span>SYNC://REN_HUD</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN FEED: Left Posts + Right "T的发癫纪录" & Operator Card -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <!-- Left Column: Latest Technical Posts -->
+    <div class="lg:col-span-8 space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
+        <h2 class="font-term text-sm tracking-wider text-[var(--accent-bright)] flex items-center gap-2">
+          <span>// LATEST_POSTS</span>
+          <span class="font-sans text-xs text-[var(--text-muted)] font-normal">最新技术与 CTF 笔记</span>
+        </h2>
+        <a href="/posts" class="font-term text-xs text-[var(--text-muted)] hover:text-[var(--accent-bright)]">
+          ALL ({allPosts.length}) →
+        </a>
+      </div>
+
+      <div class="space-y-4">
+        {recentPosts.map((post, idx) => (
+          <a
+            href={`/posts/${post.id}`}
+            class="group term-panel rounded-md p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-stretch hover:shadow-[0_0_24px_rgba(var(--accent-rgb),0.08)]"
+          >
+            {post.data.cover && (
+              <div class="relative sm:w-44 h-36 sm:h-auto shrink-0 rounded overflow-hidden border border-[var(--border-dim)] bg-black/50">
+                <img
+                  src={post.data.cover}
+                  alt={post.data.title}
+                  loading="lazy"
+                  style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
+                  class="w-full h-full object-cover anime-observe-img"
+                />
+                <span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 font-term text-[10px] text-[var(--accent-soft)]">
+                  #{String(idx + 1).padStart(2, '0')}
+                </span>
+              </div>
+            )}
+
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 font-term text-[11px] text-[var(--text-muted)] mb-1.5">
+                  <span class="text-[var(--accent)]">[{post.data.category}]</span>
+                  <span>{fmtDate(post.data.date)}</span>
+                  {post.data.pinned && (
+                    <span class="px-1.5 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.15)] text-[var(--accent-bright)] text-[10px]">
+                      PINNED
+                    </span>
+                  )}
+                </div>
+
+                <h3 class="text-base sm:text-lg font-bold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug">
+                  {post.data.title}
+                </h3>
+
+                {post.data.description && (
+                  <p class="mt-1.5 text-xs sm:text-sm text-[var(--text-body)] line-clamp-2 leading-relaxed">
+                    {post.data.description}
+                  </p>
+                )}
+              </div>
+
+              {post.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  {post.data.tags.map((tag) => (
+                    <span class="font-term text-[10px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] group-hover:border-[var(--border-mid)] group-hover:text-[var(--accent-soft)] transition-colors">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Operator Card + "T的发癫纪录" Feed -->
+    <aside class="lg:col-span-4 space-y-6">
+      <!-- Operator Profile Card -->
+      <div class="term-panel rounded-md p-5 space-y-4">
+        <div class="flex items-center gap-3.5">
+          <div class="anime-observe-wrap w-14 h-14 rounded overflow-hidden border border-[var(--border-mid)] shrink-0">
+            <img
+              src={siteConfig.avatar}
+              alt={siteConfig.author}
+              class="w-full h-full object-cover anime-observe-img"
+            />
+          </div>
+          <div class="min-w-0">
+            <div class="font-term text-xs text-[var(--accent)]">OPERATOR // 01</div>
+            <div class="text-base font-bold text-white">{siteConfig.author}</div>
+            <div class="font-term text-[11px] text-[var(--text-muted)] truncate">{siteConfig.location}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-term text-[11px]">
+          <a
+            href={siteConfig.social.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-2.5 py-1.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-[var(--text-body)] hover:text-[var(--accent-bright)] text-center transition-colors"
+          >
+            GitHub
+          </a>
+          <a
+            href={`mailto:${siteConfig.social.gmail}`}
+            class="px-2.5 py-1.5 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] text-[var(--text-body)] hover:text-[var(--accent-bright)] text-center transition-colors"
+          >
+            Gmail
+          </a>
+        </div>
+
+        <div class="text-[11px] text-[var(--text-muted)] leading-relaxed border-t border-[var(--border-dim)]/70 pt-3">
+          🎧 左下角可开启本地 BGM 歌词播放器；🍀 右下角五十铃怜支持摸头、聊天、小剧场，问她超难的题还会触发全站
+          <span class="text-purple-300">Doppel 魔女紫</span> 联动。
+        </div>
+      </div>
+
+      <!-- Recent "T的发癫纪录" -->
+      <div class="term-panel rounded-md p-5 space-y-4">
+        <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
+          <h2 class="font-term text-xs tracking-wider text-[var(--accent-bright)]">
+            // T的发癫纪录
+          </h2>
+          <a href="/logs" class="font-term text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-bright)]">
+            MORE →
+          </a>
+        </div>
+
+        <div class="space-y-3.5">
+          {recentLogs.map((log) => (
+            <a
+              href={`/logs#${log.id}`}
+              class="block group p-3 rounded border border-[var(--border-dim)]/80 hover:border-[var(--border-mid)] bg-black/30 transition-colors"
+            >
+              <div class="flex items-center justify-between font-term text-[10px] text-[var(--text-muted)] mb-1">
+                <span class="text-[var(--accent)]">[{kindLabels[log.data.kind] ?? log.data.kind}]</span>
+                <span>{fmtDate(log.data.date)}</span>
+              </div>
+              <div class="text-xs font-semibold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors">
+                {log.data.title}
+              </div>
+              {log.data.summary && (
+                <p class="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+                  {log.data.summary}
+                </p>
+              )}
+              {log.data.photos.length > 0 && (
+                <div class="mt-2 grid grid-cols-3 gap-1.5">
+                  {log.data.photos.slice(0, 3).map((p) => (
+                    <div class="aspect-square rounded overflow-hidden border border-[var(--border-dim)]">
+                      <img src={p.src} alt={p.caption || log.data.title} loading="lazy" class="w-full h-full object-cover anime-observe-img" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </a>
+          ))}
+        </div>
+      </div>
+    </aside>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    const trigger = () => {
+      if (typeof window.triggerSenrizanMorph === 'function') {
+        window.triggerSenrizanMorph();
+      }
+    };
+    const anchor = document.getElementById('hero-morph-anchor');
+    const btn = document.getElementById('hero-morph-btn');
+    if (anchor && !anchor.dataset.bound) {
+      anchor.dataset.bound = '1';
+      anchor.addEventListener('click', trigger);
+      anchor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          trigger();
+        }
+      });
+    }
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', trigger);
+    }
+  });
+</script>

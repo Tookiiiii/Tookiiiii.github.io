@@ -1,0 +1,334 @@
+{
+  "standingAnchor": {
+    "width": 328,
+    "height": 300,
+    "originX": 159.12,
+    "originY": 262.08
+  },
+  "sprites": {
+    "wait": {
+      "file": "/ren/wait.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 34,
+      "durationMs": 1700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 307.3,
+      "loop": true,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "app": {
+      "file": "/ren/app.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 50,
+      "durationMs": 2500,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 454.0,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "stance": {
+      "file": "/ren/stance.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 34,
+      "durationMs": 1700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 345.3,
+      "loop": true,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "stance_con": {
+      "file": "/ren/stance_con.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 34,
+      "durationMs": 1700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 321.9,
+      "loop": true,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "reaction": {
+      "file": "/ren/reaction.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 40,
+      "durationMs": 2000,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 394.6,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "flatline": {
+      "file": "/ren/flatline.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 34,
+      "durationMs": 1700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 308.8,
+      "loop": true,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "shadow_wait": {
+      "file": "/ren/shadow_wait.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 34,
+      "durationMs": 1700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 196.2,
+      "loop": true,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "idle_look": {
+      "file": "/ren/idle_look.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 44,
+      "durationMs": 2200,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 399.5,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "pet_blush": {
+      "file": "/ren/pet_blush.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 44,
+      "durationMs": 2200,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 430.3,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "clover_blessing": {
+      "file": "/ren/clover_blessing.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 60,
+      "durationMs": 3000,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 696.0,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "activate_cheer": {
+      "file": "/ren/activate_cheer.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 48,
+      "durationMs": 2400,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 488.3,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "dizzy": {
+      "file": "/ren/dizzy.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 66,
+      "durationMs": 3300,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 705.5,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "music_vibe": {
+      "file": "/ren/music_vibe.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 60,
+      "durationMs": 3000,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 580.0,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "shy_peek": {
+      "file": "/ren/shy_peek.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 54,
+      "durationMs": 2700,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 512.6,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "twirl_happy": {
+      "file": "/ren/twirl_happy.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 56,
+      "durationMs": 2800,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 607.5,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "sleepy_yawn": {
+      "file": "/ren/sleepy_yawn.webp",
+      "width": 328,
+      "height": 300,
+      "frames": 66,
+      "durationMs": 3300,
+      "frameStepMs": 50,
+      "originX": 159.12,
+      "originY": 262.08,
+      "sizeKB": 609.9,
+      "loop": false,
+      "anchorOffsetPx": [
+        0.0,
+        0.0
+      ]
+    },
+    "attackv_full": {
+      "file": "/ren/attackv_full.webp",
+      "width": 465,
+      "height": 522,
+      "frames": 107,
+      "durationMs": 4066,
+      "frameStepMs": 38,
+      "originX": 276.9,
+      "originY": 347.88,
+      "sizeKB": 1544.3,
+      "loop": false,
+      "anchorOffsetPx": [
+        -117.78,
+        -85.8
+      ]
+    },
+    "doppel_intro": {
+      "file": "/ren/doppel_intro.webp",
+      "width": 396,
+      "height": 456,
+      "frames": 48,
+      "durationMs": 2880,
+      "frameStepMs": 60,
+      "originX": 56.78,
+      "originY": 205.02,
+      "sizeKB": 819.1,
+      "loop": false,
+      "anchorOffsetPx": [
+        102.34,
+        57.06
+      ],
+      "hoverPasteOffsetPx": [
+        92,
+        6
+      ]
+    },
+    "doppel_hover": {
+      "file": "/ren/doppel_hover.webp",
+      "width": 239,
+      "height": 399,
+      "frames": 40,
+      "durationMs": 2880,
+      "frameStepMs": 72,
+      "originX": -35.22,
+      "originY": 199.02,
+      "sizeKB": 1247.8,
+      "loop": true,
+      "anchorOffsetPx": [
+        194.34,
+        63.06
+      ]
+    },
+    "doppel_shock": {
+      "file": "/ren/doppel_shock.webp",
+      "width": 311,
+      "height": 625,
+      "frames": 28,
+      "durationMs": 1540,
+      "frameStepMs": 55,
+      "originX": 136.26,
+      "originY": 247.77,
+      "sizeKB": 841.3,
+      "loop": false,
+      "anchorOffsetPx": [
+        22.86,
+        14.31
+      ]
+    }
+  }
+}

@@ -1,0 +1,730 @@
+---
+/**
+ * 终极艺术版「T00k1」四面八方字节流开屏 -> 拆解拼装真实页面主体（纯单 Canvas + GPU 合成，零回流高帧率）
+ * Act 1 (0.00s - 0.88s): 四面八方字节洪流 + 收束准星狂飙汇入中央
+ * Act 2 (0.88s - 1.38s): 轰然锁死巨幅「T00k1」+ 双重全屏冲击波 + 激光横斩 + 微震屏
+ * Act 3 (1.38s - 2.38s): 暗幕退去，「T00k1」全部 400+ 字节精准分流飞往页面每个真实模块坐标，
+ *                         先高速勾勒出卡片荧光绿线框，闭合瞬间闪光实体化拼装出整个博客！
+ * - 任意页面点击顶栏 [BOOT] 都会实时采样当前页真实卡片并现场拼装
+ * - 点击任意处 / 按 Esc / Space 立刻秒跳并确保所有面板 100% 恢复可见
+ */
+---
+
+<script is:inline>
+  (function () {
+    const STORAGE_KEY = 'senrizan_t00k1_assemble_v4';
+
+    const GLYPHS = {
+      T: [
+        '#########',
+        '#########',
+        '###...###',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+      ],
+      '0': [
+        '.#######.',
+        '#########',
+        '###..####',
+        '###.###.#',
+        '###.##.##',
+        '##.###.##',
+        '##.##.###',
+        '#.###.###',
+        '####..###',
+        '#########',
+        '.#######.',
+      ],
+      k: [
+        '###......',
+        '###......',
+        '###...###',
+        '###..###.',
+        '###.###..',
+        '######...',
+        '#####....',
+        '######...',
+        '###.###..',
+        '###..###.',
+        '###...###',
+      ],
+      '1': [
+        '...####..',
+        '..#####..',
+        '.######..',
+        '###.###..',
+        '....###..',
+        '....###..',
+        '....###..',
+        '....###..',
+        '....###..',
+        '#########',
+        '#########',
+      ],
+    };
+
+    const WORD = ['T', '0', '0', 'k', '1'];
+    const HEX = '0123456789ABCDEF#$%&@<>/\\=+*?!';
+
+    let activeCleanup = null;
+
+    function collectAssembleTargets(H) {
+      const selectors = [
+        'header',
+        'main .term-panel-accent',
+        '#hero-morph-anchor',
+        'main .term-panel',
+        '#bgm-terminal-dock',
+      ];
+      const seen = new Set();
+      const targets = [];
+
+      for (const sel of selectors) {
+        document.querySelectorAll(sel).forEach((el) => {
+          if (seen.has(el)) return;
+          // Skip nested panels inside another collected panel so we don't double-hide
+          for (const parent of seen) {
+            if (parent.contains(el)) return;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.width < 24 || r.height < 20) return;
+          if (r.bottom < -40 || r.top > H + 120) return;
+          seen.add(el);
+          targets.push({
+            el,
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height,
+            revealAt: 0,
+            revealed: false,
+            wireAlpha: 0,
+          });
+        });
+      }
+
+      // Sort top-to-bottom, left-to-right so page materializes in a crisp cascading wave
+      targets.sort((a, b) => a.top - b.top || a.left - b.left);
+      targets.forEach((t, idx) => {
+        t.revealAt = idx * 62; // staggered 62ms per module
+      });
+      return targets;
+    }
+
+    function launchBoot(force) {
+      if (
+        !force &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+
+      let seen = false;
+      try {
+        seen = !!sessionStorage.getItem(STORAGE_KEY);
+      } catch {}
+      if (seen && !force) return;
+
+      if (activeCleanup) {
+        activeCleanup();
+        activeCleanup = null;
+      }
+
+      const old = document.getElementById('senrizan-t00k1-boot');
+      if (old) old.remove();
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isDoppel = document.documentElement.dataset.renDoppel === 'true';
+      const ar = isDoppel ? 192 : 52;
+      const ag = isDoppel ? 132 : 211;
+      const ab = isDoppel ? 252 : 153;
+      const brightRgb = isDoppel ? '243, 232, 255' : '236, 253, 245';
+      const softHex = isDoppel ? '#f3e8ff' : '#a7f3d0';
+
+      // Snapshot real visible UI modules BEFORE hiding them so T00k1 bytes fly to exact live rects
+      const targets = collectAssembleTargets(H);
+      for (const t of targets) {
+        t.el.setAttribute('data-boot-assemble', 'hidden');
+      }
+
+      const overlay = document.createElement('div');
+      overlay.id = 'senrizan-t00k1-boot';
+      overlay.style.cssText =
+        'position:fixed;inset:0;z-index:10000;pointer-events:auto;cursor:pointer;overflow:hidden;';
+
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'display:block;width:100%;height:100%;';
+      overlay.appendChild(canvas);
+      document.body.appendChild(overlay);
+
+      const ctx = canvas.getContext('2d', { alpha: true });
+      if (!ctx) {
+        targets.forEach((t) => t.el.removeAttribute('data-boot-assemble'));
+        overlay.remove();
+        return;
+      }
+
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      // Massive commanding "T00k1" geometry (~74% viewport width, generous gap for razor-sharp legibility)
+      const colsPerChar = 9;
+      const rowsPerChar = 11;
+      const charGap = 3.1;
+      const totalCols = WORD.length * colsPerChar + (WORD.length - 1) * charGap;
+      const cell = Math.max(7, Math.min((W * 0.78) / totalCols, (H * 0.44) / rowsPerChar));
+      const wordW = totalCols * cell;
+      const wordH = rowsPerChar * cell;
+      const originX = (W - wordW) * 0.5;
+      const originY = (H - wordH) * 0.46;
+
+      // Helper: sample a point right along the perimeter/corners of a real DOM card
+      function samplePointOnTarget(t, idx) {
+        const edge = idx % 4;
+        const frac = ((idx * 0.6180339887) % 1);
+        if (edge === 0) return [t.left + t.width * frac, t.top];
+        if (edge === 1) return [t.left + t.width, t.top + t.height * frac];
+        if (edge === 2) return [t.left + t.width * frac, t.top + t.height];
+        return [t.left, t.top + t.height * frac];
+      }
+
+      // Build ~420 T00k1 glyph bytes: spawn from 4 edges -> lock into T00k1 -> fly to real UI modules!
+      const particles = [];
+      let colOffset = 0;
+      for (let wi = 0; wi < WORD.length; wi++) {
+        const g = GLYPHS[WORD[wi]];
+        for (let r = 0; r < rowsPerChar; r++) {
+          const line = g[r];
+          for (let c = 0; c < colsPerChar; c++) {
+            if (line[c] !== '#') continue;
+            const tx = originX + (colOffset + c + 0.5) * cell;
+            const ty = originY + (r + 0.5) * cell;
+
+            // Spawn outside all 4 edges
+            const edge = (particles.length * 7 + wi * 3 + r) % 4;
+            let sx = 0;
+            let sy = 0;
+            const pad = 90 + Math.random() * 240;
+            if (edge === 0) {
+              sx = Math.random() * W;
+              sy = -pad;
+            } else if (edge === 1) {
+              sx = W + pad;
+              sy = Math.random() * H;
+            } else if (edge === 2) {
+              sx = Math.random() * W;
+              sy = H + pad;
+            } else {
+              sx = -pad;
+              sy = Math.random() * H;
+            }
+
+            const mx = (sx + tx) * 0.5 + (Math.random() - 0.5) * W * 0.28;
+            const my = (sy + ty) * 0.5 + (Math.random() - 0.5) * H * 0.28;
+
+            // Assign each T00k1 byte to a REAL page module's border so T00k1 literally assembles the blog!
+            let dstX = tx;
+            let dstY = ty;
+            let targetIdx = -1;
+            let assembleDelay = 0;
+            if (targets.length > 0) {
+              targetIdx = particles.length % targets.length;
+              const tgt = targets[targetIdx];
+              const pt = samplePointOnTarget(tgt, particles.length);
+              dstX = pt[0];
+              dstY = pt[1];
+              assembleDelay = tgt.revealAt + Math.random() * 110;
+            } else {
+              const ang = Math.atan2(ty - H * 0.5, tx - W * 0.5);
+              dstX = tx + Math.cos(ang) * 420;
+              dstY = ty + Math.sin(ang) * 420;
+            }
+
+            // Sweeping Bezier midpoint from T00k1 glyph to real UI card
+            const amx = (tx + dstX) * 0.5 + (Math.random() - 0.5) * 140;
+            const amy = (ty + dstY) * 0.5 + (Math.random() - 0.5) * 120;
+
+            particles.push({
+              sx,
+              sy,
+              mx,
+              my,
+              tx,
+              ty,
+              amx,
+              amy,
+              dstX,
+              dstY,
+              targetIdx,
+              delay: Math.random() * 210 + wi * 30,
+              dur: 520 + Math.random() * 170,
+              assembleDelay,
+              assembleDur: 440 + Math.random() * 150,
+              ch: HEX[Math.floor(Math.random() * HEX.length)],
+              nextFlip: Math.random() * 90,
+            });
+          }
+        }
+        colOffset += colsPerChar + charGap;
+      }
+
+      // Ambient converging 4-direction radial byte streams
+      const streams = [];
+      const streamCount = W < 768 ? 50 : 100;
+      for (let i = 0; i < streamCount; i++) {
+        const ang = (i / streamCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+        const maxR = Math.hypot(W, H) * 0.68;
+        streams.push({
+          ang,
+          r: maxR * (0.45 + Math.random() * 0.7),
+          speed: 980 + Math.random() * 1200,
+          len: 55 + Math.random() * 130,
+          ch: HEX[Math.floor(Math.random() * HEX.length)],
+        });
+      }
+
+      const LOCK_TIME = 900;
+      const ASSEMBLE_START = 3150; // Hold giant crisp T00k1 for ~2.25s so every character reads loud & clear!
+      const LAST_TARGET_DELAY = targets.length ? targets[targets.length - 1].revealAt : 0;
+      const TOTAL_END = ASSEMBLE_START + LAST_TARGET_DELAY + 780;
+
+      let start = performance.now();
+      let prevNow = start;
+      let rafId = 0;
+      let stopped = false;
+
+      function revealAllImmediate() {
+        for (const t of targets) {
+          t.el.setAttribute('data-boot-assemble', 'ready');
+          setTimeout(() => t.el.removeAttribute('data-boot-assemble'), 360);
+        }
+      }
+
+      function finish(immediate) {
+        if (stopped) return;
+        stopped = true;
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKey);
+        try {
+          sessionStorage.setItem(STORAGE_KEY, '1');
+        } catch {}
+        revealAllImmediate();
+        if (immediate) {
+          overlay.remove();
+        } else {
+          overlay.style.transition = 'opacity 0.24s ease';
+          overlay.style.opacity = '0';
+          overlay.style.pointerEvents = 'none';
+          setTimeout(() => overlay.remove(), 260);
+        }
+      }
+
+      function jumpToAssembleOrSkip() {
+        if (stopped) return;
+        const elapsed = performance.now() - start;
+        if (elapsed < ASSEMBLE_START) {
+          // Click during T00k1 hold -> fast-forward straight into Act 3 so T00k1 still assembles the UI!
+          start = performance.now() - ASSEMBLE_START;
+          return;
+        }
+        // Second click during Act 3 -> finish immediately
+        finish(true);
+      }
+
+      function onKey(e) {
+        if (e.key === 'Escape') {
+          finish(true);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          jumpToAssembleOrSkip();
+        }
+      }
+
+      activeCleanup = () => {
+        stopped = true;
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKey);
+        targets.forEach((t) => t.el.removeAttribute('data-boot-assemble'));
+        overlay.remove();
+      };
+
+      overlay.addEventListener('click', jumpToAssembleOrSkip);
+      window.addEventListener('keydown', onKey);
+
+      function easeOutQuint(x) {
+        return 1 - Math.pow(1 - x, 5);
+      }
+      function easeInOutCubic(x) {
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      }
+
+      const fontSize = Math.max(9, Math.round(cell * 0.92));
+      const subFontSize = Math.max(11, Math.min(14, Math.round(W * 0.011)));
+
+      function frame(now) {
+        if (stopped) return;
+        const t = now - start;
+        const dt = Math.min(0.05, (now - prevNow) / 1000);
+        prevNow = now;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Backdrop veil: solid obsidian during Acts 1 & 2, smoothly fades transparent during Act 3
+        // so the real page underneath is revealed as T00k1's bytes weld every panel into existence!
+        const veilAlpha =
+          t < ASSEMBLE_START
+            ? 1
+            : Math.max(0, 1 - (t - ASSEMBLE_START) / 340);
+        if (veilAlpha > 0.005) {
+          ctx.fillStyle = `rgba(3, 6, 4, ${veilAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Micro impact recoil right at LOCK_TIME
+        let shakeX = 0;
+        let shakeY = 0;
+        if (t >= LOCK_TIME && t < LOCK_TIME + 190) {
+          const decay = 1 - (t - LOCK_TIME) / 190;
+          shakeX = (Math.random() - 0.5) * 7 * decay;
+          shakeY = (Math.random() - 0.5) * 7 * decay;
+        }
+
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+
+        const cx = W * 0.5;
+        const cy = H * 0.46;
+
+        // 1. Ambient converging radial byte streams (Act 1)
+        const streamAlpha =
+          t < LOCK_TIME ? 0.85 : Math.max(0, 0.85 * (1 - (t - LOCK_TIME) / 300));
+        if (streamAlpha > 0.01) {
+          ctx.lineWidth = 1.3;
+          ctx.font = '600 11px ui-monospace, Consolas, monospace';
+          for (let i = 0; i < streams.length; i++) {
+            const s = streams[i];
+            s.r -= s.speed * dt;
+            if (s.r < 30) s.r = Math.hypot(W, H) * 0.68;
+            const cos = Math.cos(s.ang);
+            const sin = Math.sin(s.ang);
+            const x1 = cx + cos * s.r;
+            const y1 = cy + sin * s.r;
+            const x2 = cx + cos * (s.r + s.len);
+            const y2 = cy + sin * (s.r + s.len);
+
+            ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.28 * streamAlpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(${brightRgb},${(0.65 * streamAlpha).toFixed(3)})`;
+            ctx.fillText(s.ch, x1 - 3, y1 + 3);
+          }
+
+          const pLock = Math.min(1, t / LOCK_TIME);
+          const ringR = (1 - easeOutQuint(pLock)) * Math.max(W, H) * 0.58 + wordW * 0.42;
+          ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.24 * (1 - pLock * 0.4)).toFixed(3)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 2. Impact Dual Shockwaves + Horizontal Slash (Act 2)
+        if (t >= LOCK_TIME - 40 && t < ASSEMBLE_START + 220) {
+          const st = Math.max(0, t - (LOCK_TIME - 40));
+          const maxR = Math.hypot(W, H) * 0.65;
+
+          const p1 = Math.min(1, st / 520);
+          if (p1 < 1) {
+            const r1 = easeOutQuint(p1) * maxR;
+            ctx.strokeStyle = `rgba(${ar},${ag},${ab},${((1 - p1) * 0.72).toFixed(3)})`;
+            ctx.lineWidth = 3 * (1 - p1) + 0.8;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r1, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const p2 = Math.min(1, Math.max(0, (st - 85) / 560));
+          if (p2 > 0 && p2 < 1) {
+            const r2 = easeOutQuint(p2) * maxR * 0.92;
+            ctx.strokeStyle = `rgba(${brightRgb},${((1 - p2) * 0.42).toFixed(3)})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          if (st < 240) {
+            const sp = 1 - st / 240;
+            const slashH = 2 + sp * 14;
+            ctx.fillStyle = `rgba(${brightRgb},${(sp * 0.3).toFixed(3)})`;
+            ctx.fillRect(0, cy - slashH * 0.5, W, slashH);
+          }
+
+          const haloAlpha =
+            t < ASSEMBLE_START
+              ? Math.min(0.22, (st / 200) * 0.22)
+              : Math.max(0, 0.22 * (1 - (t - ASSEMBLE_START) / 220));
+          if (haloAlpha > 0.005) {
+            const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, wordW * 0.62);
+            grad.addColorStop(0, `rgba(${ar},${ag},${ab},${haloAlpha.toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
+
+        // 3. ACT 3: Wireframe Construction Overlays & Materialization Trigger for REAL UI Cards!
+        if (t >= ASSEMBLE_START) {
+          const at = t - ASSEMBLE_START;
+          for (let ti = 0; ti < targets.length; ti++) {
+            const tgt = targets[ti];
+            const localA = at - tgt.revealAt;
+            if (localA < 60) continue;
+
+            // Progress of wireframe drawing around this real card (0 -> 1 over 320ms)
+            const wireP = Math.min(1, (localA - 60) / 300);
+            const fadeOut = localA > 420 ? Math.max(0, 1 - (localA - 420) / 260) : 1;
+
+            // Materialize the real DOM element the moment bytes lock onto its border!
+            if (!tgt.revealed && localA >= 270) {
+              tgt.revealed = true;
+              tgt.el.setAttribute('data-boot-assemble', 'ready');
+            }
+
+            if (fadeOut > 0.01) {
+              const { left, top, width, height } = tgt;
+              // Crisp perimeter trace growing smoothly
+              ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.75 * fadeOut).toFixed(3)})`;
+              ctx.lineWidth = 1.4;
+              const perim = 2 * (width + height);
+              const drawLen = perim * easeOutQuint(wireP);
+
+              ctx.beginPath();
+              let rem = drawLen;
+              ctx.moveTo(left, top);
+              if (rem > 0) {
+                const seg = Math.min(width, rem);
+                ctx.lineTo(left + seg, top);
+                rem -= seg;
+              }
+              if (rem > 0) {
+                const seg = Math.min(height, rem);
+                ctx.lineTo(left + width, top + seg);
+                rem -= seg;
+              }
+              if (rem > 0) {
+                const seg = Math.min(width, rem);
+                ctx.lineTo(left + width - seg, top + height);
+                rem -= seg;
+              }
+              if (rem > 0) {
+                const seg = Math.min(height, rem);
+                ctx.lineTo(left, top + height - seg);
+              }
+              ctx.stroke();
+
+              // Materialization lock flash + vertical scan sheen across the newly welded card
+              if (localA >= 250 && localA < 520) {
+                const fp = (localA - 250) / 270;
+                const scanY = top + height * fp;
+                ctx.fillStyle = `rgba(${brightRgb},${((1 - fp) * 0.22).toFixed(3)})`;
+                ctx.fillRect(left, scanY - 2, width, 4);
+                ctx.fillStyle = `rgba(${ar},${ag},${ab},${((1 - fp) * 0.09).toFixed(3)})`;
+                ctx.fillRect(left, top, width, height);
+              }
+            }
+          }
+        }
+
+        // 4. Draw all "T00k1" particles (Act 1 converge -> Act 2 high-contrast monolith -> Act 3 fly to real UI!)
+        ctx.font = `700 ${fontSize}px ui-monospace, "Cascadia Code", Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Two crisp left-to-right metallic sheen sweeps during the 2.25s T00k1 hold
+        let sweepX = -9999;
+        if (t >= LOCK_TIME && t < ASSEMBLE_START) {
+          const holdPhase = ((t - LOCK_TIME) / (ASSEMBLE_START - LOCK_TIME)) * 2;
+          const subP = holdPhase % 1;
+          sweepX = originX - 90 + subP * (wordW + 180);
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (t < p.delay) continue;
+
+          if (t < ASSEMBLE_START) {
+            // ACT 1 & 2: Converge & Lock as giant high-contrast T00k1
+            const u = Math.min(1, (t - p.delay) / p.dur);
+            const k = easeOutQuint(u);
+            const inv = 1 - k;
+            const x = inv * inv * p.sx + 2 * inv * k * p.mx + k * k * p.tx;
+            const y = inv * inv * p.sy + 2 * inv * k * p.my + k * k * p.ty;
+
+            if (u < 0.99) {
+              const prevU = Math.max(0, u - 0.12);
+              const pk = easeOutQuint(prevU);
+              const pinv = 1 - pk;
+              const px = pinv * pinv * p.sx + 2 * pinv * pk * p.mx + pk * pk * p.tx;
+              const py = pinv * pinv * p.sy + 2 * pinv * pk * p.my + pk * pk * p.ty;
+
+              ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.44)`;
+              ctx.lineWidth = Math.max(1.2, cell * 0.22);
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(x, y);
+              ctx.stroke();
+
+              if (t >= p.nextFlip) {
+                p.ch = HEX[Math.floor(Math.random() * HEX.length)];
+                p.nextFlip = t + 45 + Math.random() * 55;
+              }
+              ctx.fillStyle = softHex;
+              ctx.fillText(p.ch, x, y);
+            } else {
+              const nearSweep = Math.abs(x - sweepX) < cell * 3.2;
+              const impactFlash = t >= LOCK_TIME && t < LOCK_TIME + 180;
+              const box = cell * 0.88;
+              const pulse = 0.72 + Math.sin(t * 0.006 + i * 0.04) * 0.1;
+
+              // Vivid high-contrast solid emerald tile so "T00k1" reads unmistakably clear!
+              ctx.fillStyle =
+                impactFlash || nearSweep
+                  ? `rgba(${brightRgb},0.98)`
+                  : `rgba(${ar},${ag},${ab},${pulse.toFixed(3)})`;
+              ctx.fillRect(x - box * 0.5, y - box * 0.5, box, box);
+
+              // Razor-sharp inner highlight edge
+              ctx.strokeStyle =
+                impactFlash || nearSweep ? '#ffffff' : softHex;
+              ctx.lineWidth = 1.1;
+              ctx.strokeRect(x - box * 0.5, y - box * 0.5, box, box);
+
+              // Subtle dark etched byte glyph inside the bright block (adds hacker texture without hurting readability)
+              ctx.fillStyle =
+                impactFlash || nearSweep ? '#03100a' : 'rgba(3, 14, 9, 0.72)';
+              ctx.fillText(p.ch, x, y + 0.5);
+            }
+          } else {
+            // ACT 3: T00k1 shatters & streams directly onto real DOM module borders!
+            const at = t - ASSEMBLE_START - p.assembleDelay;
+            if (at < 0) {
+              const box = cell * 0.88;
+              ctx.fillStyle = `rgba(${ar},${ag},${ab},0.76)`;
+              ctx.fillRect(p.tx - box * 0.5, p.ty - box * 0.5, box, box);
+              ctx.strokeStyle = softHex;
+              ctx.lineWidth = 1.1;
+              ctx.strokeRect(p.tx - box * 0.5, p.ty - box * 0.5, box, box);
+              ctx.fillStyle = 'rgba(3, 14, 9, 0.72)';
+              ctx.fillText(p.ch, p.tx, p.ty + 0.5);
+              continue;
+            }
+
+            const au = at / p.assembleDur;
+            if (au >= 1.18) continue; // welded & absorbed into the real card!
+
+            const clampedU = Math.min(1, au);
+            const k = easeInOutCubic(clampedU);
+            const inv = 1 - k;
+            const x = inv * inv * p.tx + 2 * inv * k * p.amx + k * k * p.dstX;
+            const y = inv * inv * p.ty + 2 * inv * k * p.amy + k * k * p.dstY;
+            const fade = au > 0.82 ? Math.max(0, 1 - (au - 0.82) / 0.36) : 1;
+
+            // Luminous velocity trail flying from T00k1 -> real UI card
+            const prevU = Math.max(0, clampedU - 0.14);
+            const pk = easeInOutCubic(prevU);
+            const pinv = 1 - pk;
+            const px = pinv * pinv * p.tx + 2 * pinv * pk * p.amx + pk * pk * p.dstX;
+            const py = pinv * pinv * p.ty + 2 * pinv * pk * p.amy + pk * pk * p.dstY;
+
+            ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.46 * fade).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.2, (1 - clampedU * 0.5) * 2.2);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+
+            // Bright welding spark head
+            ctx.fillStyle = `rgba(${brightRgb},${(0.95 * fade).toFixed(3)})`;
+            if (clampedU < 0.78) {
+              ctx.fillText(p.ch, x, y);
+            } else {
+              // On impact with the real card border, flash into a sharp welding pixel spark!
+              ctx.fillRect(x - 2, y - 2, 4, 4);
+            }
+          }
+        }
+
+        // 5. Framing HUD Brackets & Readout (Acts 1 & 2, cleanly dissolves as T00k1 disassembles)
+        if (t > LOCK_TIME * 0.5 && t < ASSEMBLE_START + 220) {
+          const uiAlpha =
+            t < ASSEMBLE_START
+              ? Math.min(1, (t - LOCK_TIME * 0.5) / 260)
+              : Math.max(0, 1 - (t - ASSEMBLE_START) / 200);
+
+          const padX = Math.max(24, cell * 2.4);
+          const padY = Math.max(20, cell * 2.0);
+          const bx1 = originX - padX;
+          const by1 = originY - padY;
+          const bx2 = originX + wordW + padX;
+          const by2 = originY + wordH + padY;
+          const brk = Math.max(16, cell * 1.8);
+
+          ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.75 * uiAlpha).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx1, by1 + brk); ctx.lineTo(bx1, by1); ctx.lineTo(bx1 + brk, by1);
+          ctx.moveTo(bx2 - brk, by1); ctx.lineTo(bx2, by1); ctx.lineTo(bx2, by1 + brk);
+          ctx.moveTo(bx1, by2 - brk); ctx.lineTo(bx1, by2); ctx.lineTo(bx1 + brk, by2);
+          ctx.moveTo(bx2 - brk, by2); ctx.lineTo(bx2, by2); ctx.lineTo(bx2, by2 - brk);
+          ctx.stroke();
+
+          ctx.font = `600 ${subFontSize}px ui-monospace, Consolas, monospace`;
+          ctx.fillStyle = `rgba(${brightRgb},${(0.92 * uiAlpha).toFixed(3)})`;
+          ctx.fillText(
+            t >= ASSEMBLE_START - 120
+              ? 'ASSEMBLING INTERFACE MODULES  //  TOOKIII.ME'
+              : t >= LOCK_TIME
+                ? 'ACCESS GRANTED  //  SENRIZAN · TOOKIII.ME  //  CLICK TO ASSEMBLE · ESC TO SKIP'
+                : 'CONVERGING BYTE STREAMS  //  DECODING T00k1...',
+            cx,
+            by2 + 26,
+          );
+        }
+
+        ctx.restore();
+
+        if (t < TOTAL_END) {
+          rafId = requestAnimationFrame(frame);
+        } else {
+          finish(false);
+        }
+      }
+
+      rafId = requestAnimationFrame(frame);
+    }
+
+    window.replaySenrizanLoader = function () {
+      launchBoot(true);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => launchBoot(false));
+    } else {
+      launchBoot(false);
+    }
+  })();
+</script>

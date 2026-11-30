@@ -1,0 +1,221 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteConfig } from '@/config/site';
+import '@/styles/global.css';
+import AsciiLoader from '@/components/AsciiLoader.astro';
+import CyberCanvas from '@/components/CyberCanvas.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import BgmPlayer from '@/components/BgmPlayer.astro';
+import RenAssistant from '@/components/ren/RenAssistant';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = siteConfig.bio } = Astro.props;
+const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="zh-CN" class="dark" transition:animate="none">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href={siteConfig.favicon} />
+    <link rel="shortcut icon" href={siteConfig.favicon} />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
+    <ClientRouter />
+  </head>
+  <body class="relative min-h-screen flex flex-col">
+    <!-- 4-Mode Rotating Terminal Route Transition HUD -->
+    <div id="route-progress-bar" transition:persist="route-progress-bar" aria-hidden="true"></div>
+    <div id="cyber-fx-stage" transition:persist="cyber-fx-stage" aria-hidden="true">
+      <div class="fx-scan-beam"></div>
+      <div class="fx-shutter-l"></div>
+      <div class="fx-shutter-r"></div>
+      <div class="fx-radar-beam"></div>
+      <div class="fx-iris-t"></div>
+      <div class="fx-iris-b"></div>
+    </div>
+    <div id="cyber-route-cmd" transition:persist="cyber-route-cmd" aria-hidden="true"></div>
+
+    <AsciiLoader />
+    <CyberCanvas />
+    <Header currentPath={currentPath} />
+
+    <main
+      transition:name="page-main"
+      class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 pt-8 pb-24"
+    >
+      <slot />
+    </main>
+
+    <Footer />
+
+    <!-- 跨页持久化双灵魂挂件：左下 BGM 播放器 + 右下五十铃怜 v3 AI 小人 -->
+    <BgmPlayer />
+    <div transition:persist="ren-assistant-island">
+      <RenAssistant client:idle />
+    </div>
+
+    <script is:inline>
+      (function () {
+        if (window.__SENRIZAN_ROUTER_HUD__) return;
+        window.__SENRIZAN_ROUTER_HUD__ = true;
+
+        const reducedMotion =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const HEX = '0123456789ABCDEF/#_:$';
+
+        // 4 rotating terminal transition styles — fresh vibe on every single navigation!
+        const FX_MODES = [
+          {
+            id: 'scan',
+            cls: 'run-scan',
+            prep: (p) => `>_ cd ${p}  [SCANNING...]`,
+            done: (p) => `>_ cd ${p}  [SCAN · 200 OK]`,
+          },
+          {
+            id: 'shutter',
+            cls: 'run-shutter',
+            prep: (p) => `>_ mount ${p} --rw  [LOCK]`,
+            done: (p) => `>_ mount ${p}  [GATE OPEN]`,
+          },
+          {
+            id: 'radar',
+            cls: 'run-radar',
+            prep: (p) => `>_ ssh tookiii.me${p}  [SYNC]`,
+            done: (p) => `>_ ssh tookiii.me${p}  [LINKED]`,
+          },
+          {
+            id: 'iris',
+            cls: 'run-iris',
+            prep: (p) => `>_ exec ./view ${p}  [INIT]`,
+            done: (p) => `>_ exec ./view ${p}  [READY]`,
+          },
+        ];
+
+        let fxCursor = 0;
+        let currentFx = FX_MODES[0];
+        let hideBarTimer = 0;
+        let hideCmdTimer = 0;
+        let pendingPath = '/';
+        let isClientNav = false;
+
+        function scrambleText(el, durationMs = 220) {
+          if (!el || reducedMotion) return;
+          const orig = el.dataset.decodeOrig || el.textContent || '';
+          if (!orig.trim() || orig.length > 64) return;
+          el.dataset.decodeOrig = orig;
+
+          const start = performance.now();
+          function step(now) {
+            const p = Math.min(1, (now - start) / durationMs);
+            const settled = Math.floor(p * orig.length);
+            let out = '';
+            for (let i = 0; i < orig.length; i++) {
+              const ch = orig[i];
+              if (i < settled || ch === ' ') out += ch;
+              else out += HEX[Math.floor(Math.random() * HEX.length)];
+            }
+            el.textContent = out;
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = orig;
+          }
+          requestAnimationFrame(step);
+        }
+
+        document.addEventListener('astro:before-preparation', (ev) => {
+          isClientNav = true;
+          currentFx = FX_MODES[fxCursor % FX_MODES.length];
+          fxCursor += 1;
+          document.documentElement.dataset.transitionFx = currentFx.id;
+
+          try {
+            pendingPath = ev?.to?.pathname || '/';
+          } catch {
+            pendingPath = '/';
+          }
+
+          const bar = document.getElementById('route-progress-bar');
+          if (bar) {
+            clearTimeout(hideBarTimer);
+            bar.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.1s ease';
+            bar.style.opacity = '1';
+            bar.style.transform = 'scaleX(0.66)';
+          }
+
+          const cmd = document.getElementById('cyber-route-cmd');
+          if (cmd && !reducedMotion) {
+            clearTimeout(hideCmdTimer);
+            cmd.textContent = currentFx.prep(pendingPath);
+            cmd.classList.add('active');
+          }
+        });
+
+        document.addEventListener('astro:before-swap', (ev) => {
+          const nextRoot = ev?.newDocument?.documentElement;
+          if (!nextRoot) return;
+          nextRoot.dataset.transitionFx = currentFx.id;
+          if (document.documentElement.dataset.renDoppel === 'true') {
+            nextRoot.dataset.renDoppel = 'true';
+          }
+        });
+
+        document.addEventListener('astro:after-swap', () => {
+          // Re-apply transitionFx on the newly swapped <html> element so ViewTransition CSS matches!
+          document.documentElement.dataset.transitionFx = currentFx.id;
+
+          const bar = document.getElementById('route-progress-bar');
+          if (bar) {
+            bar.style.transform = 'scaleX(1)';
+            hideBarTimer = setTimeout(() => {
+              bar.style.opacity = '0';
+              setTimeout(() => {
+                bar.style.transition = 'none';
+                bar.style.transform = 'scaleX(0)';
+              }, 210);
+            }, 110);
+          }
+
+          if (!reducedMotion && isClientNav) {
+            const stage = document.getElementById('cyber-fx-stage');
+            if (stage) {
+              stage.classList.remove('run-scan', 'run-shutter', 'run-radar', 'run-iris');
+              void stage.offsetWidth;
+              stage.classList.add(currentFx.cls);
+            }
+
+            const cmd = document.getElementById('cyber-route-cmd');
+            if (cmd) {
+              clearTimeout(hideCmdTimer);
+              cmd.textContent = currentFx.done(location.pathname);
+              cmd.classList.add('active');
+              hideCmdTimer = setTimeout(() => {
+                cmd.classList.remove('active');
+              }, 540);
+            }
+          }
+        });
+
+        document.addEventListener('astro:page-load', () => {
+          if (!isClientNav || reducedMotion) return;
+          const candidates = document.querySelectorAll(
+            'main .term-panel-accent .font-term, main .term-panel-accent .font-term > span',
+          );
+          for (const el of candidates) {
+            if (el.children.length === 0 && (el.textContent || '').trim().length > 2) {
+              scrambleText(el, 220);
+              break;
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
