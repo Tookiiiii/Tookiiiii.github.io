@@ -4,7 +4,7 @@ date: "2026-05-14 21:00:00"
 kind: "album"
 mood: "满意"
 tags: ["相册","二刺螈"]
-summary: "从旧博客照片墙完整搬运过来的私藏图集（已统一瘦身成轻量 WebP，鼠标放上去即可解锁全彩）。"
+summary: "从旧博客照片墙完整搬运过来的私藏图集"
 pinned: true
 photos:
   - src: "/media/20261130112005-image_1773279905938.webp"
