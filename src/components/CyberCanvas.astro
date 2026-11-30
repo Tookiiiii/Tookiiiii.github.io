@@ -242,8 +242,7 @@
     function updateMorphLabel() {
       const el = document.getElementById('hero-morph-readout');
       if (el) {
-        const s = shapes[shapeIdx];
-        el.textContent = `VEC://[0${shapeIdx + 1}/04] ${s.code} · ${s.zh}`;
+        el.textContent = shapes[shapeIdx].zh;
       }
     }
 

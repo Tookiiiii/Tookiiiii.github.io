@@ -14,24 +14,24 @@ const fmtDate = (d: Date) =>
 
 <BaseLayout title="文章与笔记" description="Tooki 的 CTF 密码学、逆向工程与开发折腾文章索引">
   <section class="space-y-6">
-    <div id="search" class="term-panel-accent rounded-md p-6 space-y-4 scroll-mt-24">
+    <div id="search" class="term-panel-accent rounded-lg p-6 space-y-4 scroll-mt-24">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="font-term text-xs text-[var(--accent)]">INDEX://POSTS</div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">文章与技术笔记</h1>
-        </div>
-        <span class="font-term text-xs text-[var(--text-muted)]">
-          TOTAL: <strong id="posts-count" class="text-[var(--accent-bright)]">{posts.length}</strong>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">文章与笔记</h1>
+        <span class="text-xs text-[var(--text-muted)]">
+          共 <strong id="posts-count" class="text-[var(--accent-bright)]">{posts.length}</strong> 篇
         </span>
       </div>
 
       <!-- Instant client-side search -->
       <div class="flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--border-mid)] bg-[var(--bg-subtle)] focus-within:border-[var(--border-bright)] transition-colors">
-        <span class="font-term text-xs text-[var(--accent)]">&gt;_</span>
+        <svg class="w-4 h-4 text-[var(--text-muted)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
         <input
           id="post-search-input"
           type="search"
-          placeholder="搜索标题、关键词、算法名（如 AES / RC4 / SM4 / TEA）..."
+          placeholder="搜索标题、关键词或标签…"
           class="w-full bg-transparent border-none outline-none text-sm text-[var(--text-main)] placeholder-[var(--text-muted)]/70"
         />
       </div>

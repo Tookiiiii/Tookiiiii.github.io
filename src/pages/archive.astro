@@ -33,23 +33,19 @@ const fmtMD = (d: Date) =>
 
 <BaseLayout title="归档时间线" description="千里山中全站文章与 T的发癫纪录时间线归档">
   <section class="space-y-6">
-    <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <div class="font-term text-xs text-[var(--accent)]">GIT_LOG://ARCHIVE</div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">归档时间线</h1>
-      </div>
-      <div class="font-term text-xs text-[var(--text-muted)]">
-        POSTS: <strong class="text-[var(--accent-bright)]">{posts.length}</strong> · LOGS:{' '}
-        <strong class="text-[var(--accent-bright)]">{logs.length}</strong>
+    <div class="term-panel-accent rounded-lg p-6 flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">归档</h1>
+      <div class="text-xs text-[var(--text-muted)]">
+        {posts.length} 篇文章 · {logs.length} 条纪录
       </div>
     </div>
 
     <div class="space-y-8">
       {Array.from(grouped.entries()).map(([year, items]) => (
-        <div class="term-panel rounded-md p-5 sm:p-6 space-y-3">
+        <div class="term-panel rounded-lg p-5 sm:p-6 space-y-3">
           <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
-            <h2 class="font-term text-lg font-bold text-[var(--accent-bright)]">// {year}</h2>
-            <span class="font-term text-xs text-[var(--text-muted)]">{items.length} RECORDS</span>
+            <h2 class="font-term text-lg font-bold text-[var(--accent-bright)]">{year}</h2>
+            <span class="text-xs text-[var(--text-muted)]">{items.length} 条</span>
           </div>
 
           <ul class="divide-y divide-[var(--border-dim)]/50">

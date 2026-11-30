@@ -5,35 +5,30 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="relative z-10 mt-20 border-t border-[var(--border-dim)] bg-[var(--bg-footer)] transition-colors">
-  <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-    <div class="space-y-1">
-      <div class="font-term text-[var(--text-main)] flex items-center gap-2">
-        <span class="text-[var(--accent)] font-bold">&gt;_</span>
-        <span>{siteConfig.title} // {siteConfig.author}</span>
-        <span class="text-[var(--text-muted)]">· SINCE {siteConfig.buildDate}</span>
-      </div>
-      <div class="font-term text-[11px]">
-        POWERED BY <span class="text-[var(--accent-soft)] font-semibold">ASTRO 7</span> · TAILWIND 4 · VERCEL EDGE ·
-        <a href="/rss.xml" class="hover:text-[var(--accent-bright)] underline underline-offset-4">RSS</a>
-      </div>
-    </div>
+  <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+    <span>© {year} {siteConfig.title} · {siteConfig.author}</span>
 
-    <div class="flex items-center gap-4 font-term text-[11px]">
+    <div class="flex items-center gap-4">
       <a
         href={siteConfig.social.github}
         target="_blank"
         rel="noopener noreferrer"
         class="hover:text-[var(--accent-bright)] transition-colors"
       >
-        GITHUB
+        GitHub
       </a>
       <a
         href={`mailto:${siteConfig.social.gmail}`}
         class="hover:text-[var(--accent-bright)] transition-colors"
       >
-        GMAIL
+        Gmail
       </a>
-      <span class="opacity-80">© {year} {siteConfig.author}</span>
+      <a
+        href="/rss.xml"
+        class="hover:text-[var(--accent-bright)] transition-colors"
+      >
+        RSS
+      </a>
     </div>
   </div>
 </footer>

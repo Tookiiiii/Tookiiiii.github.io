@@ -7,16 +7,15 @@ import { siteConfig } from '@/config/site';
 
 <BaseLayout title="友链" description="Tooki 的朋友们与常用安全/二次元传送门">
   <section class="space-y-6">
-    <div class="term-panel-accent rounded-md p-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="term-panel-accent rounded-lg p-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="font-term text-xs text-[var(--accent)]">NETWORK://PEERS</div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">友链与传送门</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">友链</h1>
         <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-          认识的师傅们和常逛的宝藏站点
+          认识的师傅们与常逛的站点
         </p>
       </div>
-      <span class="font-term text-xs text-[var(--accent-soft)]">
-        NODES: {friendsData.length}
+      <span class="text-xs text-[var(--text-muted)]">
+        共 {friendsData.length} 个
       </span>
     </div>
 

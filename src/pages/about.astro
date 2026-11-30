@@ -17,12 +17,11 @@ import { projectsData } from '@/data/projects';
       </div>
 
       <div class="space-y-2.5 flex-1">
-        <div class="font-term text-xs text-[var(--accent)]">WHOAMI // {siteConfig.location}</div>
         <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">
           你好，我是 {siteConfig.author}
         </h1>
         <p class="text-sm text-[var(--text-body)] leading-relaxed max-w-2xl">
-          {siteConfig.bio}。这里既是记录 CTF 密码学与逆向笔记的终端，也是安放五十铃怜、虹咲与结束乐队 BGM、以及日常发癫碎碎念的小窝。
+          {siteConfig.bio}。这里既是记录 CTF 密码学与逆向笔记的地方，也是安放五十铃怜、虹咲与结束乐队 BGM、以及日常发癫碎碎念的小窝。
         </p>
       </div>
     </div>
@@ -30,9 +29,9 @@ import { projectsData } from '@/data/projects';
     <!-- Two Columns: Contact + ACG Profile -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <!-- Contact & Entrypoints -->
-      <div class="term-panel rounded-md p-6 space-y-4">
-        <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
-          // CONTACT_CHANNELS
+      <div class="term-panel rounded-lg p-6 space-y-4">
+        <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
+          联系方式
         </h2>
         <ul class="space-y-2.5 text-sm">
           <li class="flex items-center justify-between gap-2">
@@ -81,31 +80,31 @@ import { projectsData } from '@/data/projects';
       </div>
 
       <!-- ACG & BGM Identity Card -->
-      <div class="term-panel rounded-md p-6 space-y-4">
-        <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
-          // ACG_MANIFEST · 二次元成分表
+      <div class="term-panel rounded-lg p-6 space-y-4">
+        <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
+          二次元成分
         </h2>
         <div class="space-y-2.5 text-xs text-[var(--text-body)] leading-relaxed">
           <p>
-            <span class="font-term text-[var(--accent)]">MASCOT:</span>
-            《魔法纪录》<strong>五十铃怜</strong>（含常服 / 战斗 / 暗影 / Doppel 魔女化身，常驻右下角陪读）
+            <span class="text-[var(--accent)] font-medium">看板娘：</span>
+            《魔法纪录》<strong>五十铃怜</strong>（常驻右下角陪读）
           </p>
           <p>
-            <span class="font-term text-[var(--accent)]">BGM_LOOP:</span>
+            <span class="text-[var(--accent)] font-medium">常听歌单：</span>
             QU4RTZ《ENJOY IT！》 · 結束バンド《星座になれたら》 · 虹ヶ咲学园偶像同好会
           </p>
           <p>
-            <span class="font-term text-[var(--accent)]">FOCUS:</span>
-            CTF Crypto / Reverse · 对称与国密算法分析 · 折腾轻量极客小工具
+            <span class="text-[var(--accent)] font-medium">折腾方向：</span>
+            CTF Crypto / Reverse · 对称与国密算法 · 轻量个人工具
           </p>
         </div>
       </div>
     </div>
 
     <!-- Projects -->
-    <div class="term-panel rounded-md p-6 space-y-4">
-      <h2 class="font-term text-sm text-[var(--accent-bright)] pb-2 border-b border-[var(--border-dim)]">
-        // PROJECTS · 折腾记录
+    <div class="term-panel rounded-lg p-6 space-y-4">
+      <h2 class="text-sm font-bold text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)]">
+        项目记录
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {projectsData.map((p) => (

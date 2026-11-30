@@ -27,17 +27,14 @@ const kindMeta: Record<string, { label: string; code: string }> = {
 <BaseLayout title="T的发癫纪录" description="Tooki 的碎碎念、日常日记、发癫实录与二次元相册展柜">
   <section class="space-y-6">
     <!-- Header Panel -->
-    <div class="term-panel-accent rounded-md p-6 space-y-4">
+    <div class="term-panel-accent rounded-lg p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="font-term text-xs text-[var(--accent)]">STREAM://TOOKI_CHAOS_LOG</div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] mt-1">T的发癫纪录</h1>
-          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5">
-            碎碎念 · 日记 · 二次元藏图相册三合一观测流（在 <code class="font-term text-[var(--accent-soft)]">src/content/logs/</code> 或本地控制台即可新增）
-          </p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)]">T的发癫纪录</h1>
+          <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">碎碎念 · 日记 · 藏图相册</p>
         </div>
-        <span class="font-term text-xs text-[var(--text-muted)]">
-          ENTRIES: <strong id="logs-count" class="text-[var(--accent-bright)]">{logs.length}</strong>
+        <span class="text-xs text-[var(--text-muted)]">
+          共 <strong id="logs-count" class="text-[var(--accent-bright)]">{logs.length}</strong> 条
         </span>
       </div>
 
@@ -46,9 +43,9 @@ const kindMeta: Record<string, { label: string; code: string }> = {
         <button
           type="button"
           data-kind="all"
-          class="log-kind-btn px-3 py-1 rounded font-term text-xs border border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] cursor-pointer transition-colors"
+          class="log-kind-btn px-3 py-1 rounded-md text-xs border border-[var(--border-mid)] bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] font-medium cursor-pointer transition-colors"
         >
-          ALL ({logs.length})
+          全部 ({logs.length})
         </button>
         <button
           type="button"
@@ -91,13 +88,13 @@ const kindMeta: Record<string, { label: string; code: string }> = {
             <div class="term-panel rounded-md p-5 sm:p-6 space-y-4">
               <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border-dim)]/80">
                 <div class="space-y-1">
-                  <div class="flex flex-wrap items-center gap-2 font-term text-[11px]">
-                    <span class="px-2 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.14)] border border-[var(--border-mid)] text-[var(--accent-bright)]">
-                      [{meta.code} · {meta.label}]
+                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-medium">
+                      {meta.label}
                     </span>
-                    <span class="text-[var(--text-muted)]">{fmtDateTime(entry.data.date)}</span>
+                    <span class="font-term text-[var(--text-muted)]">{fmtDateTime(entry.data.date)}</span>
                     {entry.data.pinned && (
-                      <span class="text-[var(--accent-soft)]">★ PINNED</span>
+                      <span class="text-[var(--accent-soft)]">置顶</span>
                     )}
                   </div>
                   <h2 class="text-lg sm:text-xl font-bold text-[var(--text-heading)]">{entry.data.title}</h2>
@@ -125,12 +122,12 @@ const kindMeta: Record<string, { label: string; code: string }> = {
                         : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
                   ]}
                 >
-                  {entry.data.photos.map((photo, pIdx) => (
+                  {entry.data.photos.map((photo) => (
                     <button
                       type="button"
                       data-lightbox-src={photo.src}
                       data-lightbox-caption={photo.caption || entry.data.title}
-                      class="lightbox-trigger group relative rounded overflow-hidden border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-left cursor-zoom-in transition-colors"
+                      class="lightbox-trigger group relative rounded-md overflow-hidden border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] text-left cursor-zoom-in transition-colors"
                     >
                       <div class="aspect-[4/3] overflow-hidden">
                         <img
@@ -141,9 +138,6 @@ const kindMeta: Record<string, { label: string; code: string }> = {
                           class="w-full h-full object-cover anime-observe-img"
                         />
                       </div>
-                      <span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-[10px] text-[var(--accent-soft)] font-semibold">
-                        IMG_{String(pIdx + 1).padStart(2, '0')}
-                      </span>
                       {photo.caption && (
                         <div class="px-2.5 py-1.5 bg-[var(--bg-panel)] border-t border-[var(--border-dim)]/70 text-[11px] text-[var(--text-body)] truncate">
                           {photo.caption}
