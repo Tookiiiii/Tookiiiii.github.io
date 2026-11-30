@@ -1,6 +1,6 @@
-# 千里山中 // Tooki Blog (Astro 7)
+# 千里山中 // Tooki Blog (Astro 7)  `tookiii.me`
 
-黑绿极客线条 × 二次元常驻个人博客：基于 **Astro 7 + Tailwind CSS 4 + React Island + Vercel**。
+黑绿迪客线条 × 二次元冷门小众作品搭建的个人博客：基于 **Astro 7 + Tailwind CSS 4 + React Island + Vercel**。
 
 ## 日常写作与一步上线（VS Code）
 
