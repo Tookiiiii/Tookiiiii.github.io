@@ -32,8 +32,10 @@ import {
   SLEEPY_WHISPERS,
   SLEEPY_YAWN_LINES,
   STAFF_SPIN_LINES,
-  STAGE_HEIGHT,
-  STAGE_WIDTH,
+  STAGE_CROP_X,
+  STAGE_CROP_Y,
+  STAGE_LAYOUT_HEIGHT,
+  STAGE_LAYOUT_WIDTH,
   STAR_WISH_LINES,
   STRETCH_REFRESH_LINES,
   TEA_SIP_LINES,
@@ -884,10 +886,10 @@ export default function RenAssistant() {
       onMouseLeave={() => setIsContainerHovered(false)}
       className="fixed bottom-4 right-3 z-[9999] flex flex-col items-end select-none"
     >
-      {/* Main row: [Left Speech Bubble + Double-Buffered Sprite Stage] + [Right Hover-Reveal Action Dock] */}
-      <div className="relative flex items-end gap-1">
+      {/* Main row: [Left Speech Bubble + Tight-Bounds Sprite Stage] + [Right Hover-Reveal Action Dock] */}
+      <div className="relative flex items-end gap-2">
         <div className="relative">
-          {/* Speech Bubble anchored cleanly to Ren's LEFT (zero collision with Right Action Dock) */}
+          {/* Speech Bubble anchored snugly to Ren's LEFT */}
           <AnimatePresence>
             {speech && (
               <motion.div
@@ -898,7 +900,7 @@ export default function RenAssistant() {
                 onPointerDown={(e) => e.stopPropagation()}
                 onMouseEnter={() => setIsBubbleHovered(true)}
                 onMouseLeave={() => setIsBubbleHovered(false)}
-                className="absolute right-full mr-1.5 bottom-[98px] w-[240px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5 z-30"
+                className="absolute right-full mr-2 bottom-[66px] w-[236px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5 z-30"
                 style={{ pointerEvents: "auto" }}
               >
                 <button
@@ -918,7 +920,7 @@ export default function RenAssistant() {
             )}
           </AnimatePresence>
 
-          {/* Double-Buffered Zero-Blink Sprite Stage (no native title tooltip blocking Ren) */}
+          {/* Double-Buffered Zero-Blink Sprite Stage (tight hitbox, overflow-visible keeps 0-clip VFX) */}
           <div
             onPointerDown={(e) => {
               pointerStartRef.current = { x: e.clientX, y: e.clientY };
@@ -950,12 +952,12 @@ export default function RenAssistant() {
                 setAnim(baseIdleAnim());
               }
             }}
-            style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT }}
+            style={{ width: STAGE_LAYOUT_WIDTH, height: STAGE_LAYOUT_HEIGHT }}
             className="relative cursor-pointer active:cursor-grabbing overflow-visible"
           >
             {isDarkAura && (
               <div
-                className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-32 h-6 rounded-full bg-purple-500/30 blur-md"
+                className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-purple-500/30 blur-md"
                 aria-hidden="true"
               />
             )}
@@ -976,8 +978,8 @@ export default function RenAssistant() {
                   style={{
                     width: slot.sprite.width,
                     height: slot.sprite.height,
-                    left: slot.sprite.offsetX,
-                    top: slot.sprite.offsetY,
+                    left: slot.sprite.offsetX + STAGE_CROP_X,
+                    top: slot.sprite.offsetY + STAGE_CROP_Y,
                     maxWidth: "none",
                     opacity: isCurrent ? 1 : 0,
                     visibility: isCurrent ? "visible" : "hidden",

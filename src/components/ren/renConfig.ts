@@ -53,6 +53,13 @@ export const STAND_DISPLAY_SCALE = 250 / 496;
 export const STAGE_WIDTH = Math.round(496 * STAND_DISPLAY_SCALE); // 250px
 export const STAGE_HEIGHT = Math.round(454 * STAND_DISPLAY_SCALE); // 229px
 
+/** Tight visual layout box around Ren's actual visible body (x=[64..157], y=[51..202] inside 250x229)
+ *  so left speech bubble & right action dock sit snugly beside her while overflow-visible keeps 0-clip VFX! */
+export const STAGE_LAYOUT_WIDTH = 120;
+export const STAGE_LAYOUT_HEIGHT = 172;
+export const STAGE_CROP_X = -52;
+export const STAGE_CROP_Y = -42;
+
 const STAND_SIZE = {
   width: STAGE_WIDTH,
   height: STAGE_HEIGHT,
@@ -72,7 +79,7 @@ const SLASH_SIZE = {
 const DOPPEL_DISPLAY_SCALE = 0.52;
 const DOPPEL_HOVER_W = Math.round(363 * DOPPEL_DISPLAY_SCALE); // 189px
 const DOPPEL_HOVER_H = Math.round(605 * DOPPEL_DISPLAY_SCALE); // 315px
-const DOPPEL_HOVER_OX = Math.round((STAGE_WIDTH - DOPPEL_HOVER_W) / 2); // 31px
+const DOPPEL_HOVER_OX = Math.round(112 - DOPPEL_HOVER_W / 2); // 18px (centered on Ren's true body center x=112)
 const DOPPEL_HOVER_OY = STAGE_HEIGHT - DOPPEL_HOVER_H; // -86px
 
 export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
@@ -262,7 +269,7 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     src: "/ren/doppel_shock.webp",
     width: 174,
     height: 350,
-    offsetX: Math.round((STAGE_WIDTH - 174) / 2),
+    offsetX: Math.round(112 - 174 / 2),
     offsetY: STAGE_HEIGHT - 350 + 10,
     durationMs: 1540,
     loop: false,
