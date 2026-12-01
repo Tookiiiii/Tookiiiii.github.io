@@ -3,16 +3,16 @@
     "id": "senrizan-blog",
     "name": "千里山中 · Tooki Blog v2",
     "repoUrl": "https://github.com/Tookiiiii/Tookiiiii.github.io",
-    "description": "基于 Astro 7 重构的黑绿极客 × 二次元个人博客：T00k1 字节流开屏、矢量快闪拼图 + 边缘电路脉冲、本地歌词 BGM 播放器与五十铃怜 AI 看板娘。",
+    "description": "基于 Astro 7 重构的极客终端 × 二次元个人博客：4 套随机 T00k1 开屏引擎、矢量快闪 + 边缘电路脉冲、明暗×魔女紫 4 套主题、本地歌词 BGM 与单仓直改控制台。",
     "status": "ACTIVE",
-    "tags": ["Astro 7", "Tailwind 4", "React Island", "Vercel"]
+    "tags": ["Astro 7", "Tailwind 4", "React 19", "Vercel"]
   },
   {
     "id": "ren-isuzu-mascot",
-    "name": "五十铃怜 v3 可复用 AI 看板娘",
+    "name": "五十铃怜 v5.1 实时骨骼 AI 看板娘",
     "repoUrl": "https://github.com/Tookiiiii/Tookiiiii.github.io",
-    "description": "从《魔法纪录》骨骼散件逆向还原 20 组高清动态 WebP，支持灵魂宝石清澈度、7 情绪协议、形态小剧场与 Doppel 魔女化联动。",
+    "description": "纯 TypeScript 60/120fps 实时超清骨骼引擎（4.17 MB 2× 无损图集），支持 185ms 跨动作插值、视线追踪、克制弹簧物理、自制落花接瓣散件与 Doppel 魔女紫全站联动。",
     "status": "ONLINE",
-    "tags": ["Magia Record", "WebP", "AI Chat", "HUD"]
+    "tags": ["Magia Record", "120fps Canvas", "Armature", "AI Chat"]
   }
 ]

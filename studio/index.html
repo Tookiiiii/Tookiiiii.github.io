@@ -7,19 +7,42 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <style>
     :root {
+      --bg: #f4fbf7;
+      --panel: #ffffff;
+      --panel2: #eef8f2;
+      --input-bg: #f9fdfa;
+      --console-bg: #0b1611;
+      --console-text: #a7f3d0;
+      --border: rgba(5, 150, 105, 0.22);
+      --border-hi: rgba(5, 150, 105, 0.58);
+      --accent: #059669;
+      --accent-hi: #047857;
+      --accent-soft: #065f46;
+      --accent-ink: #ffffff;
+      --text: #102a20;
+      --muted: #527366;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+      --sans: 'Inter', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+    }
+    html[data-theme="dark"] {
       --bg: #050907;
       --panel: #0a120e;
       --panel2: #0e1913;
+      --input-bg: #060b08;
+      --console-bg: #030604;
+      --console-text: #a7f3d0;
       --border: rgba(52, 211, 153, 0.22);
       --border-hi: rgba(74, 222, 128, 0.55);
       --accent: #34d399;
       --accent-hi: #4ade80;
       --accent-soft: #a7f3d0;
+      --accent-ink: #04100a;
       --text: #e6f4ed;
       --muted: #7aa391;
       --danger: #f87171;
-      --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
-      --sans: 'Inter', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+      --warn: #fbbf24;
     }
     * { box-sizing: border-box; }
     body {
@@ -40,28 +63,29 @@
       border: 1px solid var(--border);
       background: var(--panel2);
       color: var(--text);
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 5px;
       font-size: 12px;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
     }
-    button:hover { border-color: var(--border-hi); color: #fff; }
+    button:hover { border-color: var(--border-hi); color: var(--accent-hi); }
+    button.sm { padding: 3px 8px; font-size: 11px; }
     button.primary {
       background: var(--accent);
       border-color: var(--accent-hi);
-      color: #04100a;
+      color: var(--accent-ink);
       font-weight: 700;
     }
-    button.primary:hover { background: var(--accent-hi); color: #020805; }
+    button.primary:hover { background: var(--accent-hi); color: var(--accent-ink); }
     button.danger {
-      border-color: rgba(248, 113, 113, 0.4);
+      border-color: rgba(220, 38, 38, 0.35);
       color: var(--danger);
-      background: rgba(248, 113, 113, 0.08);
+      background: rgba(220, 38, 38, 0.08);
     }
-    button.danger:hover { background: rgba(248, 113, 113, 0.2); }
+    button.danger:hover { background: rgba(220, 38, 38, 0.18); color: var(--danger); }
     input, textarea, select {
       width: 100%;
-      background: #060b08;
+      background: var(--input-bg);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 7px 10px;
@@ -84,7 +108,7 @@
       height: 54px;
       padding: 0 18px;
       border-bottom: 1px solid var(--border);
-      background: #060c09;
+      background: var(--panel);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -93,24 +117,30 @@
       top: 0;
       z-index: 50;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
     .brand img { width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--border-hi); }
-    .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--accent-hi); box-shadow: 0 0 8px var(--accent); }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dirty-pill {
+      display: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(217, 119, 6, 0.14);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+    }
+    .dirty-pill.show { display: inline-flex; align-items: center; gap: 4px; }
     /* Main Shell */
     .shell {
       flex: 1;
       display: grid;
-      grid-template-columns: 210px 1fr;
+      grid-template-columns: 215px 1fr;
       min-height: calc(100vh - 54px);
     }
     aside.sidebar {
       border-right: 1px solid var(--border);
-      background: #070d0a;
+      background: var(--panel);
       padding: 14px 10px;
       display: flex;
       flex-direction: column;
@@ -129,22 +159,25 @@
       font-size: 13px;
     }
     .nav-btn.active {
-      background: rgba(52, 211, 153, 0.13);
+      background: rgba(5, 150, 105, 0.12);
       border-color: var(--border-hi);
       color: var(--accent-hi);
       font-weight: 600;
     }
-    main {
-      padding: 20px 24px 60px;
-      max-width: 1240px;
-      width: 100%;
-    }
+    main { padding: 20px 24px 60px; max-width: 1320px; width: 100%; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 16px;
       margin-bottom: 16px;
+    }
+    .subcard {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
     .card-title {
       font-family: var(--mono);
@@ -156,6 +189,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -165,36 +200,67 @@
       border: 1px solid var(--border);
       border-radius: 5px;
       margin-bottom: 8px;
-      background: #070d0a;
+      background: var(--input-bg);
       cursor: pointer;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, background 0.15s;
     }
     .list-item:hover, .list-item.selected {
       border-color: var(--accent-hi);
-      background: rgba(52, 211, 153, 0.08);
+      background: rgba(5, 150, 105, 0.09);
     }
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .spacer { flex: 1; }
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .md-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+    }
+    .md-toolbar button { padding: 3px 7px; font-size: 11px; font-family: var(--mono); }
+    .md-wrap { display: grid; grid-template-columns: 1fr; gap: 0; }
+    .md-wrap.split { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .md-preview {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px 14px;
+      background: var(--input-bg);
+      min-height: 320px;
+      max-height: 520px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .md-preview h1, .md-preview h2, .md-preview h3 { color: var(--accent-hi); margin: 12px 0 6px; }
+    .md-preview pre { background: var(--console-bg); color: var(--console-text); padding: 10px; border-radius: 5px; overflow: auto; font-family: var(--mono); font-size: 12px; }
+    .md-preview code { background: var(--panel2); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); font-size: 12px; }
+    .md-preview pre code { background: transparent; padding: 0; }
+    .md-preview blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--panel2); color: var(--muted); }
+    .md-preview img { max-width: 100%; border-radius: 5px; border: 1px solid var(--border); margin: 6px 0; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin-top: 10px; }
     .photo-box {
       border: 1px solid var(--border);
       border-radius: 5px;
       overflow: hidden;
-      background: #060b08;
+      background: var(--input-bg);
       padding: 6px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .photo-box img { width: 100%; height: 96px; object-fit: cover; border-radius: 3px; }
+    .photo-box img { width: 100%; height: 104px; object-fit: cover; border-radius: 3px; }
     pre.console {
-      background: #030604;
+      background: var(--console-bg);
       border: 1px solid var(--border);
       padding: 12px;
       border-radius: 5px;
       font-family: var(--mono);
       font-size: 12px;
-      color: var(--accent-soft);
+      color: var(--console-text);
       white-space: pre-wrap;
       max-height: 300px;
       overflow: auto;
@@ -204,14 +270,14 @@
       right: 20px;
       bottom: 20px;
       z-index: 999;
-      background: #091711;
-      border: 1px solid var(--accent-hi);
-      color: var(--accent-soft);
+      background: var(--console-bg);
+      border: 1px solid var(--accent);
+      color: var(--console-text);
       padding: 10px 16px;
       border-radius: 6px;
       font-family: var(--mono);
       font-size: 12px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
       opacity: 0;
       transform: translateY(10px);
       pointer-events: none;
@@ -225,10 +291,13 @@
       border-radius: 4px;
       border: 1px solid var(--border);
       color: var(--accent-soft);
+      background: var(--panel2);
     }
-    @media (max-width: 900px) {
+    .badge.warn { border-color: var(--warn); color: var(--warn); }
+    .badge.muted { color: var(--muted); }
+    @media (max-width: 960px) {
       .shell { grid-template-columns: 1fr; }
-      .split-editor, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .split-editor, .grid-2, .grid-3, .md-wrap.split { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -237,12 +306,14 @@
     <div class="brand">
       <img src="/favicon.png" alt="favicon" />
       <span class="dot"></span>
-      <span class="mono" style="color:var(--accent-hi)">T00k1 // STUDIO</span>
-      <span style="color:var(--muted);font-weight:400;font-size:12px">单仓直改控制台 · 修改即落盘</span>
+      <span class="mono" style="color:var(--accent-hi)">T00k1 // STUDIO v2</span>
+      <span style="color:var(--muted);font-weight:400;font-size:12px">单仓直改控制台 · Ctrl+S 保存 · Ctrl+V 粘图</span>
+      <span id="dirty-pill" class="dirty-pill">● 未保存</span>
     </div>
     <div class="row">
+      <button type="button" id="theme-toggle-btn" onclick="toggleStudioTheme()" title="切换浅色薄荷 / 暗夜黑绿">🌙 暗夜</button>
       <a href="http://127.0.0.1:4321" target="_blank" style="text-decoration:none">
-        <button type="button">👁️ 打开博客预览 (4321)</button>
+        <button type="button">👁️ 本地预览 (4321)</button>
       </a>
       <button type="button" id="top-git-btn" class="primary" onclick="switchTab('publish')">
         🚀 推送到 GitHub (tookiii.me)
@@ -254,7 +325,8 @@
     <aside class="sidebar">
       <button class="nav-btn active" data-tab="posts" onclick="switchTab('posts')"><span>📝 文章管理</span><span class="badge" id="cnt-posts">0</span></button>
       <button class="nav-btn" data-tab="logs" onclick="switchTab('logs')"><span>⚡ T的发癫纪录</span><span class="badge" id="cnt-logs">0</span></button>
-      <button class="nav-btn" data-tab="site" onclick="switchTab('site')"><span>⚙️ 站点与小注释</span></button>
+      <button class="nav-btn" data-tab="media" onclick="switchTab('media')"><span>🖼️ 媒体库</span><span class="badge" id="cnt-media">0</span></button>
+      <button class="nav-btn" data-tab="site" onclick="switchTab('site')"><span>⚙️ 站点与小人 AI</span></button>
       <button class="nav-btn" data-tab="bgm" onclick="switchTab('bgm')"><span>🎧 BGM 歌单</span><span class="badge" id="cnt-bgm">0</span></button>
       <button class="nav-btn" data-tab="friends" onclick="switchTab('friends')"><span>🔗 友链与项目</span></button>
       <button class="nav-btn" data-tab="publish" onclick="switchTab('publish')"><span>🚀 推送 GitHub</span><span class="badge" id="cnt-git">0</span></button>
@@ -275,6 +347,45 @@
     let TAB = 'posts';
     let selectedPostSlug = null;
     let selectedLogSlug = null;
+    let postQuery = '';
+    let logQuery = '';
+    let logKindFilter = 'all';
+    let mediaFilter = 'all';
+    let postSplitPreview = false;
+    let isDirty = false;
+
+    function applyStudioTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('studio_theme', theme);
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.textContent = theme === 'dark' ? '☀️ 薄荷' : '🌙 暗夜';
+    }
+    function toggleStudioTheme() {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyStudioTheme(next);
+    }
+    applyStudioTheme(localStorage.getItem('studio_theme') || 'light');
+
+    function setDirty(flag) {
+      isDirty = !!flag;
+      const el = document.getElementById('dirty-pill');
+      if (el) el.classList.toggle('show', isDirty);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (TAB === 'posts') {
+          const btn = document.getElementById('btn-save-post');
+          if (btn) btn.click();
+        } else if (TAB === 'logs') {
+          const btn = document.getElementById('btn-save-log');
+          if (btn) btn.click();
+        } else if (TAB === 'site') saveSite();
+        else if (TAB === 'bgm') saveBgm();
+        else if (TAB === 'friends') { saveFriends(); saveProjects(); }
+      }
+    });
 
     function toast(msg, isErr = false) {
       const el = document.getElementById('toast');
@@ -317,6 +428,7 @@
       STATE = await api('/api/state');
       document.getElementById('cnt-posts').textContent = STATE.posts.length;
       document.getElementById('cnt-logs').textContent = STATE.logs.length;
+      document.getElementById('cnt-media').textContent = (STATE.media || []).length;
       document.getElementById('cnt-bgm').textContent = STATE.site.bgmTracks.length;
       const dirty = STATE.git?.files?.length || 0;
       document.getElementById('cnt-git').textContent = dirty;
@@ -324,6 +436,7 @@
         dirty > 0 ? `🚀 推送到 GitHub (${dirty} 项改动)` : '🚀 推送到 GitHub (tookiii.me)';
       if (!selectedPostSlug && STATE.posts[0]) selectedPostSlug = STATE.posts[0].slug;
       if (!selectedLogSlug && STATE.logs[0]) selectedLogSlug = STATE.logs[0].slug;
+      setDirty(false);
       render();
     }
 
@@ -349,11 +462,83 @@
         .replace(/"/g, '&quot;');
     }
 
+    function countWords(md) {
+      const text = String(md || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#>*`_\-\[\]()]/g, ' ');
+      const zh = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+      const en = (text.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[a-zA-Z0-9_]+/g) || []).length;
+      const total = zh + en;
+      const mins = Math.max(1, Math.round(total / 320));
+      return `${total} 字 · 约 ${mins} 分钟`;
+    }
+
+    function renderMiniMarkdown(md) {
+      let src = esc(md || '');
+      const blocks = [];
+      src = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        blocks.push(`<pre><code>${code}</code></pre>`);
+        return `@@CODE_${blocks.length - 1}@@`;
+      });
+      src = src
+        .replace(/^###\s+(.*)$/gm, '<h3>$1</h3>')
+        .replace(/^##\s+(.*)$/gm, '<h2>$1</h2>')
+        .replace(/^#\s+(.*)$/gm, '<h1>$1</h1>')
+        .replace(/^&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>')
+        .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent-hi)">$1</a>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/^\s*[-*]\s+(.*)$/gm, '<li>$1</li>')
+        .replace(/\n{2,}/g, '</p><p>')
+        .replace(/\n/g, '<br/>');
+      src = `<p>${src}</p>`.replace(/@@CODE_(\d+)@@/g, (_, i) => blocks[Number(i)]);
+      return src;
+    }
+
+    function mdInsert(taId, before, after = '', placeholder = '') {
+      const ta = document.getElementById(taId);
+      if (!ta) return;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const sel = ta.value.slice(start, end) || placeholder;
+      const next = ta.value.slice(0, start) + before + sel + after + ta.value.slice(end);
+      ta.value = next;
+      ta.focus();
+      ta.setSelectionRange(start + before.length, start + before.length + sel.length);
+      setDirty(true);
+      syncPostLivePreview();
+    }
+
+    async function handleTextareaPaste(ev, taId) {
+      const items = Array.from(ev.clipboardData?.items || []);
+      const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+      if (!imgItem) return;
+      ev.preventDefault();
+      const file = imgItem.getAsFile();
+      if (!file) return;
+      try {
+        toast('⏳ 正在把剪贴板图片压成轻量 WebP...');
+        const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+        const named = new File([file], `paste.${ext}`, { type: file.type });
+        const res = await uploadAsset(named, 'media');
+        mdInsert(taId, `\n![截图](${res.url})\n`, '', '');
+        toast(`🖼️ 剪贴板截图已压缩插入 (${res.sizeKb} KB WebP)`);
+      } catch (e) { toast(e.message, true); }
+    }
+
+    function syncPostLivePreview() {
+      const ta = document.getElementById('p-body');
+      const wc = document.getElementById('p-wordcount');
+      const pv = document.getElementById('p-md-preview');
+      if (ta && wc) wc.textContent = countWords(ta.value);
+      if (ta && pv && postSplitPreview) pv.innerHTML = renderMiniMarkdown(ta.value);
+    }
+
     function render() {
       const root = document.getElementById('workspace');
       if (!STATE) return;
       if (TAB === 'posts') renderPosts(root);
       else if (TAB === 'logs') renderLogs(root);
+      else if (TAB === 'media') renderMedia(root);
       else if (TAB === 'site') renderSite(root);
       else if (TAB === 'bgm') renderBgm(root);
       else if (TAB === 'friends') renderFriends(root);
@@ -362,6 +547,16 @@
 
     // ==================== 1. POSTS ====================
     function renderPosts(root) {
+      const filtered = STATE.posts.filter((p) => {
+        if (!postQuery.trim()) return true;
+        const q = postQuery.trim().toLowerCase();
+        return (
+          String(p.data.title || '').toLowerCase().includes(q) ||
+          String(p.data.category || '').toLowerCase().includes(q) ||
+          (p.data.tags || []).join(',').toLowerCase().includes(q) ||
+          p.slug.toLowerCase().includes(q)
+        );
+      });
       const cur = STATE.posts.find((p) => p.slug === selectedPostSlug) || {
         slug: '',
         data: { title: '', date: nowStr(), category: 'CTF / Crypto', tags: [], description: '', cover: '', coverPosition: '50% 20%', pinned: false, draft: false },
@@ -373,26 +568,30 @@
         <div class="split-editor">
           <div class="card">
             <div class="card-title">
-              <span>POSTS (${STATE.posts.length})</span>
-              <button class="primary" onclick="newPost()">+ 新文章</button>
+              <span>POSTS (${filtered.length}/${STATE.posts.length})</span>
+              <button class="primary sm" onclick="newPost()">+ 新文章</button>
             </div>
-            ${STATE.posts
+            <input placeholder="🔍 搜索标题 / 分类 / 标签..." value="${esc(postQuery)}" oninput="postQuery=this.value;renderPosts(document.getElementById('workspace'))" style="margin-bottom:10px" />
+            ${filtered
               .map(
                 (p) => `
               <div class="list-item ${p.slug === cur.slug ? 'selected' : ''}" onclick="selectPost('${esc(p.slug)}')">
-                <div style="font-weight:600;margin-bottom:3px">${esc(p.data.title || p.slug)}</div>
-                <div class="mono" style="font-size:10px;color:var(--muted)">${esc(p.data.date || '')} · ${esc(p.data.category || '')}</div>
+                <div style="font-weight:600;margin-bottom:3px">
+                  ${p.data.pinned ? '📌 ' : ''}${p.data.draft ? '[草稿] ' : ''}${esc(p.data.title || p.slug)}
+                </div>
+                <div class="mono" style="font-size:10px;color:var(--muted)">${esc(String(p.data.date || '').slice(0, 10))} · ${esc(p.data.category || '')}</div>
               </div>`,
               )
-              .join('')}
+              .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的文章</div>'}
           </div>
 
-          <div class="card">
+          <div class="card" oninput="setDirty(true)">
             <div class="card-title">
               <span>${cur.isNew ? 'NEW_POST // 新建文章' : `EDIT // ${esc(cur.slug)}.md`}</span>
               <div class="row">
-                ${!cur.isNew ? `<button class="danger" onclick="deletePost('${esc(cur.slug)}')">删除</button>` : ''}
-                <button class="primary" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存到本地</button>
+                ${!cur.isNew ? `<a href="http://127.0.0.1:4321/posts/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 预览此文</button></a>` : ''}
+                ${!cur.isNew ? `<button class="danger sm" onclick="deletePost('${esc(cur.slug)}')">删除</button>` : ''}
+                <button id="btn-save-post" class="primary" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
               </div>
             </div>
             <div class="grid-2" style="margin-bottom:10px">
@@ -412,9 +611,9 @@
             </div>
 
             <!-- Interactive Cover Focal-Point Cropper (Click/Drag crosshair + X/Y sliders) -->
-            <div id="cover-focal-box" style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:#060b08;display:${cur.data.cover ? 'block' : 'none'}">
+            <div id="cover-focal-box" style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--panel2);display:${cur.data.cover ? 'block' : 'none'}">
               <div class="row" style="margin-bottom:8px">
-                <label style="margin:0;color:var(--accent-hi)">🎯 封面展示焦点（在预览图上点击或拖动，实时调整文章页展示哪一部分）</label>
+                <label style="margin:0;color:var(--accent-hi)">🎯 封面展示焦点（点击或拖动，调整列表/文章页展示部位）</label>
                 <div class="spacer"></div>
                 <span class="mono" style="font-size:11px;color:var(--accent-soft)" id="p-pos-label">${fxInit}% ${fyInit}%</span>
                 <input type="hidden" id="p-cover-pos" value="${fxInit}% ${fyInit}%" />
@@ -422,7 +621,7 @@
               <div class="grid-2" style="align-items:center">
                 <div id="cover-picker-stage" style="position:relative;height:150px;border:1px solid var(--border-hi);border-radius:5px;overflow:hidden;cursor:crosshair;user-select:none" onpointerdown="startPickCover(event)">
                   <img id="cover-preview-img" src="${esc(cur.data.cover || '')}" style="width:100%;height:100%;object-fit:cover;object-position:${fxInit}% ${fyInit}%;pointer-events:none;display:block" />
-                  <div id="cover-crosshair" style="position:absolute;left:${fxInit}%;top:${fyInit}%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #4ade80;border-radius:99px;box-shadow:0 0 10px #4ade80,inset 0 0 4px #000;pointer-events:none"></div>
+                  <div id="cover-crosshair" style="position:absolute;left:${fxInit}%;top:${fyInit}%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #10b981;border-radius:99px;box-shadow:0 0 10px #10b981,inset 0 0 4px #000;pointer-events:none"></div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px">
                   <div>
@@ -434,15 +633,15 @@
                     <input id="p-fy" type="range" min="0" max="100" value="${fyInit}" oninput="updateCoverFocal()" />
                   </div>
                   <div class="row">
-                    <button type="button" onclick="setCoverPreset(50,15)">偏上 (保人物脸)</button>
-                    <button type="button" onclick="setCoverPreset(50,50)">居中</button>
-                    <button type="button" onclick="setCoverPreset(50,82)">偏下</button>
+                    <button type="button" class="sm" onclick="setCoverPreset(50,15)">偏上 (保脸)</button>
+                    <button type="button" class="sm" onclick="setCoverPreset(50,50)">居中</button>
+                    <button type="button" class="sm" onclick="setCoverPreset(50,82)">偏下</button>
                   </div>
                 </div>
               </div>
             </div>
             <div style="margin-bottom:10px"><label>简介（列表页展示）</label><input id="p-desc" value="${esc(cur.data.description || '')}" /></div>
-            <div class="row" style="margin-bottom:12px">
+            <div class="row" style="margin-bottom:10px">
               <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
                 <input type="checkbox" id="p-pinned" style="width:auto" ${cur.data.pinned ? 'checked' : ''} /> 置顶文章
               </label>
@@ -450,12 +649,26 @@
                 <input type="checkbox" id="p-draft" style="width:auto" ${cur.data.draft ? 'checked' : ''} /> 草稿（暂不公开）
               </label>
               <div class="spacer"></div>
-              <input type="file" id="p-inline-img" accept="image/*" style="display:none" onchange="insertMarkdownImage(this, 'p-body')" />
-              <button type="button" onclick="document.getElementById('p-inline-img').click()">🖼️ 插入压缩图片到正文</button>
+              <span id="p-wordcount" class="mono" style="font-size:11px;color:var(--muted)">${countWords(cur.body)}</span>
+              <button type="button" class="sm ${postSplitPreview ? 'primary' : ''}" onclick="postSplitPreview=!postSplitPreview;render()">${postSplitPreview ? '📐 关闭分屏预览' : '📐 开启分屏预览'}</button>
             </div>
             <div>
-              <label>Markdown 正文（支持 $LaTeX$ 公式、表格、代码块）</label>
-              <textarea id="p-body" rows="18" class="mono">${esc(cur.body)}</textarea>
+              <div class="md-toolbar">
+                <button type="button" onclick="mdInsert('p-body','\\n## ','','小节标题')">H2</button>
+                <button type="button" onclick="mdInsert('p-body','**','**','加粗文字')">B</button>
+                <button type="button" onclick="mdInsert('p-body','\`','\`','code')">\`code\`</button>
+                <button type="button" onclick="mdInsert('p-body','\\n\`\`\`python\\n','\\n\`\`\`\\n','# code')">代码块</button>
+                <button type="button" onclick="mdInsert('p-body','$','$','x^2 + y^2 = r^2')">$公式$</button>
+                <button type="button" onclick="mdInsert('p-body','\\n> ','','引用笔记')">引用</button>
+                <button type="button" onclick="mdInsert('p-body','\\n| 列1 | 列2 |\\n| --- | --- |\\n| 值1 | 值2 |\\n','','')">表格</button>
+                <div class="spacer"></div>
+                <input type="file" id="p-inline-img" accept="image/*" style="display:none" onchange="insertMarkdownImage(this, 'p-body')" />
+                <button type="button" onclick="document.getElementById('p-inline-img').click()">🖼️ 传图插正文 (也支持 Ctrl+V 粘截图)</button>
+              </div>
+              <div class="md-wrap ${postSplitPreview ? 'split' : ''}">
+                <textarea id="p-body" rows="20" class="mono" style="border-radius:0 0 5px 5px" oninput="syncPostLivePreview()" onpaste="handleTextareaPaste(event,'p-body')">${esc(cur.body)}</textarea>
+                ${postSplitPreview ? `<div id="p-md-preview" class="md-preview">${renderMiniMarkdown(cur.body)}</div>` : ''}
+              </div>
             </div>
           </div>
         </div>`;
@@ -564,6 +777,16 @@
     // ==================== 2. LOGS (T的发癫纪录) ====================
     let draftLogPhotos = [];
     function renderLogs(root) {
+      const filtered = STATE.logs.filter((l) => {
+        if (logKindFilter !== 'all' && l.data.kind !== logKindFilter) return false;
+        if (!logQuery.trim()) return true;
+        const q = logQuery.trim().toLowerCase();
+        return (
+          String(l.data.title || '').toLowerCase().includes(q) ||
+          String(l.data.mood || '').toLowerCase().includes(q) ||
+          (l.data.tags || []).join(',').toLowerCase().includes(q)
+        );
+      });
       const cur = STATE.logs.find((l) => l.slug === selectedLogSlug) || {
         slug: '',
         data: { title: '', date: nowStr(), kind: 'rant', mood: '⚡ 发癫中', tags: [], summary: '', photos: [], pinned: false },
@@ -576,26 +799,36 @@
         <div class="split-editor">
           <div class="card">
             <div class="card-title">
-              <span>T的发癫纪录 (${STATE.logs.length})</span>
-              <button class="primary" onclick="newLog()">+ 发一条</button>
+              <span>T的发癫纪录 (${filtered.length}/${STATE.logs.length})</span>
+              <button class="primary sm" onclick="newLog()">+ 发一条</button>
             </div>
-            ${STATE.logs
+            <div class="row" style="margin-bottom:8px">
+              <input placeholder="🔍 搜索..." value="${esc(logQuery)}" oninput="logQuery=this.value;renderLogs(document.getElementById('workspace'))" style="flex:1" />
+              <select style="width:90px" onchange="logKindFilter=this.value;renderLogs(document.getElementById('workspace'))">
+                <option value="all" ${logKindFilter === 'all' ? 'selected' : ''}>全部</option>
+                <option value="rant" ${logKindFilter === 'rant' ? 'selected' : ''}>碎碎念</option>
+                <option value="diary" ${logKindFilter === 'diary' ? 'selected' : ''}>日记</option>
+                <option value="album" ${logKindFilter === 'album' ? 'selected' : ''}>相册</option>
+              </select>
+            </div>
+            ${filtered
               .map(
                 (l) => `
               <div class="list-item ${l.slug === cur.slug ? 'selected' : ''}" onclick="selectLog('${esc(l.slug)}')">
-                <div style="font-weight:600;margin-bottom:3px">${esc(l.data.title || l.slug)}</div>
-                <div class="mono" style="font-size:10px;color:var(--muted)">[${esc(l.data.kind)}] ${esc(l.data.mood || '')} · ${esc(l.data.date || '')}</div>
+                <div style="font-weight:600;margin-bottom:3px">${l.data.pinned ? '📌 ' : ''}${esc(l.data.title || l.slug)}</div>
+                <div class="mono" style="font-size:10px;color:var(--muted)">[${esc(l.data.kind)}] ${esc(l.data.mood || '')} · ${esc(String(l.data.date || '').slice(0, 10))}</div>
               </div>`,
               )
-              .join('')}
+              .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的纪录</div>'}
           </div>
 
-          <div class="card">
+          <div class="card" oninput="setDirty(true)">
             <div class="card-title">
               <span>${cur.isNew ? 'NEW_LOG // 新建发癫/相册/日记' : `EDIT // ${esc(cur.slug)}.md`}</span>
               <div class="row">
-                ${!cur.isNew ? `<button class="danger" onclick="deleteLog('${esc(cur.slug)}')">删除</button>` : ''}
-                <button class="primary" onclick="saveLog('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存到本地</button>
+                ${!cur.isNew ? `<a href="http://127.0.0.1:4321/logs/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 独立页预览</button></a>` : ''}
+                ${!cur.isNew ? `<button class="danger sm" onclick="deleteLog('${esc(cur.slug)}')">删除</button>` : ''}
+                <button id="btn-save-log" class="primary" onclick="saveLog('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
               </div>
             </div>
             <div class="grid-3" style="margin-bottom:10px">
@@ -619,21 +852,31 @@
               </label>
             </div>
             <div style="margin-bottom:12px">
-              <label>正文内容（支持 Markdown）</label>
-              <textarea id="l-body" rows="8">${esc(cur.body)}</textarea>
+              <label>正文内容（支持 Markdown，支持 Ctrl+V 粘贴截图）</label>
+              <textarea id="l-body" rows="8" onpaste="handleTextareaPaste(event,'l-body')">${esc(cur.body)}</textarea>
             </div>
 
             <div style="border-top:1px solid var(--border);padding-top:12px">
               <div class="row">
-                <strong class="mono" style="color:var(--accent-hi);font-size:12px">🖼️ 附带相册图片（支持一次选多张，自动压 WebP）</strong>
+                <strong class="mono" style="color:var(--accent-hi);font-size:12px">🖼️ 附带相册图片（支持一次选多张、左右调序、自动压 WebP）</strong>
                 <div class="spacer"></div>
                 <input type="file" id="l-photo-upload" accept="image/*" multiple style="display:none" onchange="uploadLogPhotos(this)" />
-                <button type="button" class="primary" onclick="document.getElementById('l-photo-upload').click()">+ 上传图片到这条纪录</button>
+                <button type="button" class="primary sm" onclick="document.getElementById('l-photo-upload').click()">+ 上传图片到这条纪录</button>
               </div>
               <div id="log-photos-grid" class="photo-grid"></div>
             </div>
           </div>
         </div>`;
+      renderLogPhotosGrid();
+    }
+
+    function moveLogPhoto(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= draftLogPhotos.length) return;
+      const tmp = draftLogPhotos[idx];
+      draftLogPhotos[idx] = draftLogPhotos[target];
+      draftLogPhotos[target] = tmp;
+      setDirty(true);
       renderLogPhotosGrid();
     }
 
@@ -649,17 +892,106 @@
           (p, i) => `
         <div class="photo-box">
           <img src="${esc(p.src)}" style="object-position:${esc(p.position || '50% 25%')}" alt="" />
-          <input value="${esc(p.caption || '')}" placeholder="图片说明..." oninput="draftLogPhotos[${i}].caption=this.value" />
-          <select style="padding:3px 6px;font-size:11px" onchange="draftLogPhotos[${i}].position=this.value;renderLogPhotosGrid()">
+          <input value="${esc(p.caption || '')}" placeholder="图片说明..." oninput="draftLogPhotos[${i}].caption=this.value;setDirty(true)" />
+          <select style="padding:3px 6px;font-size:11px" onchange="draftLogPhotos[${i}].position=this.value;setDirty(true);renderLogPhotosGrid()">
             <option value="50% 15%" ${(p.position || '50% 25%') === '50% 15%' ? 'selected' : ''}>焦点：偏上(保头部)</option>
             <option value="50% 25%" ${(p.position || '50% 25%') === '50% 25%' ? 'selected' : ''}>焦点：中上(默认)</option>
             <option value="50% 50%" ${p.position === '50% 50%' ? 'selected' : ''}>焦点：居中</option>
             <option value="50% 82%" ${p.position === '50% 82%' ? 'selected' : ''}>焦点：偏下</option>
           </select>
-          <button type="button" class="danger" onclick="draftLogPhotos.splice(${i},1);renderLogPhotosGrid()">移除</button>
+          <div class="row" style="justify-content:space-between">
+            <div class="row" style="gap:4px">
+              <button type="button" class="sm" onclick="moveLogPhoto(${i},-1)" ${i === 0 ? 'disabled' : ''}>←</button>
+              <button type="button" class="sm" onclick="moveLogPhoto(${i},1)" ${i === draftLogPhotos.length - 1 ? 'disabled' : ''}>→</button>
+            </div>
+            <button type="button" class="danger sm" onclick="draftLogPhotos.splice(${i},1);setDirty(true);renderLogPhotosGrid()">移除</button>
+          </div>
         </div>`,
         )
         .join('');
+    }
+
+    // ==================== 2B. MEDIA LIBRARY ====================
+    function renderMedia(root) {
+      const all = STATE.media || [];
+      const unused = all.filter((m) => !m.refs || m.refs.length === 0);
+      const list = mediaFilter === 'unused' ? unused : all;
+      const totalKb = all.reduce((acc, m) => acc + (m.sizeKb || 0), 0);
+      const unusedKb = unused.reduce((acc, m) => acc + (m.sizeKb || 0), 0);
+
+      root.innerHTML = `
+        <div class="card">
+          <div class="card-title">
+            <span>MEDIA_LIBRARY // public/media (${all.length} 张 · ${(totalKb / 1024).toFixed(2)} MB)</span>
+            <div class="row">
+              <button type="button" class="sm ${mediaFilter === 'all' ? 'primary' : ''}" onclick="mediaFilter='all';render()">全部 (${all.length})</button>
+              <button type="button" class="sm ${mediaFilter === 'unused' ? 'primary' : ''}" onclick="mediaFilter='unused';render()">未引用冗余 (${unused.length} · ${unusedKb.toFixed(0)} KB)</button>
+              ${unused.length ? `<button type="button" class="danger sm" onclick="cleanUnusedMedia()">🧹 清理全部未引用图</button>` : ''}
+              <input type="file" id="media-bulk-up" accept="image/*" multiple style="display:none" onchange="uploadMediaDirect(this)" />
+              <button type="button" class="primary sm" onclick="document.getElementById('media-bulk-up').click()">+ 上传新图 (自动压 WebP)</button>
+            </div>
+          </div>
+          <div class="photo-grid" style="grid-template-columns:repeat(auto-fill,minmax(195px,1fr))">
+            ${list
+              .map(
+                (m) => `
+              <div class="photo-box">
+                <a href="${esc(m.url)}" target="_blank"><img src="${esc(m.url)}" style="height:118px" alt="" /></a>
+                <div class="mono" style="font-size:10px;word-break:break-all;color:var(--text)">${esc(m.file)}</div>
+                <div class="row" style="justify-content:space-between">
+                  <span class="badge muted">${m.sizeKb} KB</span>
+                  ${
+                    m.refs.length
+                      ? `<span class="badge" title="${esc(m.refs.join(' / '))}">✓ 引用 ×${m.refs.length}</span>`
+                      : `<span class="badge warn">⚠ 未引用</span>`
+                  }
+                </div>
+                <div class="row" style="justify-content:space-between;margin-top:2px">
+                  <button type="button" class="sm" onclick="copyText('![配图](${esc(m.url)})','已复制 Markdown 语法')">复制 MD</button>
+                  <button type="button" class="sm" onclick="copyText('${esc(m.url)}','已复制图片路径')">路径</button>
+                  <button type="button" class="danger sm" onclick="deleteMediaFile('${esc(m.file)}',${m.refs.length})">删</button>
+                </div>
+              </div>`,
+              )
+              .join('') || '<div style="color:var(--muted);padding:14px 0">当前筛选下没有图片～</div>'}
+          </div>
+        </div>`;
+    }
+
+    async function copyText(str, msg) {
+      try {
+        await navigator.clipboard.writeText(str);
+        toast(`📋 ${msg}`);
+      } catch {
+        prompt('请手动复制：', str);
+      }
+    }
+    async function uploadMediaDirect(input) {
+      for (const f of Array.from(input.files || [])) {
+        try {
+          const res = await uploadAsset(f, 'media');
+          toast(`🖼️ ${f.name} -> ${res.sizeKb} KB WebP`);
+        } catch (e) { toast(e.message, true); }
+      }
+      input.value = '';
+      await loadState();
+    }
+    async function deleteMediaFile(file, refCount) {
+      const tip = refCount > 0 ? `⚠️ 这张图片仍被 ${refCount} 处内容引用！确定仍要删除 ${file} 吗？` : `确认删除未引用图片 ${file} 吗？`;
+      if (!confirm(tip)) return;
+      await api(`/api/media/${encodeURIComponent(file)}`, { method: 'DELETE' });
+      toast(`🗑️ 已删除 ${file}`);
+      await loadState();
+    }
+    async function cleanUnusedMedia() {
+      const unused = (STATE.media || []).filter((m) => !m.refs || m.refs.length === 0);
+      if (!unused.length) return;
+      if (!confirm(`确认批量删除全部 ${unused.length} 张未引用图片以释放仓库空间吗？`)) return;
+      for (const m of unused) {
+        await api(`/api/media/${encodeURIComponent(m.file)}`, { method: 'DELETE' });
+      }
+      toast(`🧹 已清理 ${unused.length} 张冗余图片`);
+      await loadState();
     }
     function selectLog(slug) { selectedLogSlug = slug; render(); }
     function newLog() { selectedLogSlug = '__NEW__'; render(); }
@@ -706,11 +1038,12 @@
     // ==================== 3. SITE SETTINGS ====================
     function renderSite(root) {
       const s = STATE.site;
+      const ren = STATE.renLive || { totalKb: 0, files: [] };
       root.innerHTML = `
-        <div class="card">
+        <div class="card" oninput="setDirty(true)">
           <div class="card-title">
             <span>SITE_CONFIG // 基础信息、头像与图标（直接写入 src/data/site.json）</span>
-            <button class="primary" onclick="saveSite()">💾 保存全部设置</button>
+            <button class="primary" onclick="saveSite()">💾 保存全部设置 (Ctrl+S)</button>
           </div>
           <div class="grid-3" style="margin-bottom:12px">
             <div><label>站点名称</label><input id="s-title" value="${esc(s.title)}" /></div>
@@ -720,24 +1053,27 @@
             <div><label>位置标识</label><input id="s-loc" value="${esc(s.location)}" /></div>
             <div><label>建站日期</label><input id="s-date" value="${esc(s.buildDate)}" /></div>
           </div>
-          <div style="margin-bottom:12px"><label>个人简介 (Bio)</label><input id="s-bio" value="${esc(s.bio)}" /></div>
+          <div class="grid-2" style="margin-bottom:12px">
+            <div><label>站点副标题 (Subtitle / SEO 描述)</label><input id="s-subtitle" value="${esc(s.subtitle || '')}" /></div>
+            <div><label>个人简介 (Bio)</label><input id="s-bio" value="${esc(s.bio)}" /></div>
+          </div>
 
           <div class="grid-2" style="margin-bottom:12px">
             <div>
               <label>博主头像</label>
               <div class="row">
-                <img src="${esc(s.avatar)}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid var(--border)" />
+                <img id="s-avatar-prev" src="${esc(s.avatar)}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid var(--border)" />
                 <input id="s-avatar" value="${esc(s.avatar)}" style="flex:1" />
-                <input type="file" id="s-avatar-file" accept="image/*" style="display:none" onchange="uploadSiteImg(this,'avatar','s-avatar')" />
+                <input type="file" id="s-avatar-file" accept="image/*" style="display:none" onchange="uploadSiteImg(this,'avatar','s-avatar','s-avatar-prev')" />
                 <button type="button" onclick="document.getElementById('s-avatar-file').click()">换头像</button>
               </div>
             </div>
             <div>
               <label>网站标签页图标 (Favicon)</label>
               <div class="row">
-                <img src="${esc(s.favicon)}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid var(--border)" />
+                <img id="s-fav-prev" src="${esc(s.favicon)}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid var(--border)" />
                 <input id="s-favicon" value="${esc(s.favicon)}" style="flex:1" />
-                <input type="file" id="s-fav-file" accept="image/*" style="display:none" onchange="uploadSiteImg(this,'favicon','s-favicon')" />
+                <input type="file" id="s-fav-file" accept="image/*" style="display:none" onchange="uploadSiteImg(this,'favicon','s-favicon','s-fav-prev')" />
                 <button type="button" onclick="document.getElementById('s-fav-file').click()">换图标</button>
               </div>
             </div>
@@ -751,7 +1087,7 @@
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" oninput="setDirty(true)">
           <div class="card">
             <div class="card-title"><span>SIGNAL_TICKER // 顶部滚动信号条（每行一条梗）</span></div>
             <textarea id="s-signals" rows="7" class="mono">${esc((s.signalLines || []).join('\n'))}</textarea>
@@ -770,29 +1106,39 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span>REN_AI // 五十铃怜聊天设定（API Key 仍安全存在 Vercel 环境变量中）</span></div>
+        <div class="card" oninput="setDirty(true)">
+          <div class="card-title">
+            <span>REN_AI // 五十铃怜 v5.1 实时骨骼 & AI 设定（API Key 安全存在 Vercel 环境变量）</span>
+            <span class="badge">public/ren-live · ${(ren.totalKb / 1024).toFixed(2)} MB (${ren.files.length} 文件)</span>
+          </div>
           <div class="grid-3" style="margin-bottom:10px">
             <div><label>默认模型 ID</label><input id="s-ai-model" value="${esc(s.aiConfig.modelId)}" /></div>
             <div><label>Temperature</label><input id="s-ai-temp" type="number" step="0.05" value="${esc(s.aiConfig.temperature)}" /></div>
             <div><label>Max Output Tokens</label><input id="s-ai-tokens" type="number" value="${esc(s.aiConfig.maxOutputTokens)}" /></div>
           </div>
           <div><label>五十铃怜人设 System Prompt</label><textarea id="s-ai-prompt" rows="4">${esc(s.aiConfig.systemPrompt)}</textarea></div>
+          <div class="row" style="margin-top:10px;gap:6px">
+            ${ren.files.map((f) => `<span class="badge muted">${esc(f.file)} (${f.sizeKb} KB)</span>`).join('')}
+          </div>
         </div>`;
     }
 
-    async function uploadSiteImg(input, kind, targetId) {
+    async function uploadSiteImg(input, kind, targetId, prevId) {
       if (!input.files[0]) return;
       try {
         const res = await uploadAsset(input.files[0], kind);
         document.getElementById(targetId).value = res.url;
-        toast('✅ 图片已更新，记得点右上角保存设置');
+        const prev = prevId && document.getElementById(prevId);
+        if (prev) prev.src = res.url;
+        setDirty(true);
+        toast('✅ 图片已更新，记得按 Ctrl+S 或点右上角保存');
       } catch (e) { toast(e.message, true); }
     }
 
     async function saveSite() {
       const next = JSON.parse(JSON.stringify(STATE.site));
       next.title = document.getElementById('s-title').value.trim();
+      next.subtitle = document.getElementById('s-subtitle').value.trim();
       next.handle = document.getElementById('s-handle').value.trim();
       next.author = document.getElementById('s-author').value.trim();
       next.siteUrl = document.getElementById('s-url').value.trim();
@@ -823,6 +1169,14 @@
       await loadState();
     }
 
+    function swapArr(arr, i, d) {
+      const j = i + d;
+      if (j < 0 || j >= arr.length) return;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      setDirty(true);
+      render();
+    }
+
     // ==================== 4. BGM ====================
     function renderBgm(root) {
       const tracks = STATE.site.bgmTracks;
@@ -832,38 +1186,41 @@
             <span>BGM_DECK // 精髓歌单管理（直接读写 public/audio/ 与 site.json）</span>
             <div class="row">
               <button onclick="addTrack()">+ 新增曲目</button>
-              <button class="primary" onclick="saveBgm()">💾 保存歌单</button>
+              <button class="primary" onclick="saveBgm()">💾 保存歌单 (Ctrl+S)</button>
             </div>
           </div>
           <div id="bgm-list">
             ${tracks
               .map(
                 (t, i) => `
-              <div class="card" style="background:#070d0a;margin-bottom:10px">
+              <div class="subcard">
                 <div class="grid-2" style="margin-bottom:8px">
-                  <div><label>歌名</label><input value="${esc(t.title)}" oninput="STATE.site.bgmTracks[${i}].title=this.value" /></div>
-                  <div><label>歌手 / 乐队</label><input value="${esc(t.artist)}" oninput="STATE.site.bgmTracks[${i}].artist=this.value" /></div>
+                  <div><label>歌名</label><input value="${esc(t.title)}" oninput="STATE.site.bgmTracks[${i}].title=this.value;setDirty(true)" /></div>
+                  <div><label>歌手 / 乐队</label><input value="${esc(t.artist)}" oninput="STATE.site.bgmTracks[${i}].artist=this.value;setDirty(true)" /></div>
                   <div>
                     <label>音频文件路径 (.mp3)</label>
                     <div class="row">
-                      <input value="${esc(t.src)}" oninput="STATE.site.bgmTracks[${i}].src=this.value" style="flex:1" />
+                      <input value="${esc(t.src)}" oninput="STATE.site.bgmTracks[${i}].src=this.value;setDirty(true)" style="flex:1" />
                       <input type="file" id="bgm-mp3-${i}" accept="audio/*" style="display:none" onchange="uploadBgmFile(this,${i},'src')" />
-                      <button type="button" onclick="document.getElementById('bgm-mp3-${i}').click()">上传 MP3</button>
+                      <button type="button" class="sm" onclick="document.getElementById('bgm-mp3-${i}').click()">上传 MP3</button>
                     </div>
                   </div>
                   <div>
                     <label>歌词文件路径 (.lrc)</label>
                     <div class="row">
-                      <input value="${esc(t.lrcUrl)}" oninput="STATE.site.bgmTracks[${i}].lrcUrl=this.value" style="flex:1" />
+                      <input value="${esc(t.lrcUrl)}" oninput="STATE.site.bgmTracks[${i}].lrcUrl=this.value;setDirty(true)" style="flex:1" />
                       <input type="file" id="bgm-lrc-${i}" accept=".lrc,.txt" style="display:none" onchange="uploadBgmFile(this,${i},'lrcUrl')" />
-                      <button type="button" onclick="document.getElementById('bgm-lrc-${i}').click()">上传 LRC</button>
+                      <button type="button" class="sm" onclick="document.getElementById('bgm-lrc-${i}').click()">上传 LRC</button>
                     </div>
                   </div>
                 </div>
                 <div class="row">
                   <span class="mono" style="font-size:11px;color:var(--muted)">TRACK #0${i + 1}</span>
+                  ${t.src && t.src !== '/audio/' ? `<audio controls preload="none" src="${esc(t.src)}" style="height:28px;max-width:260px"></audio>` : ''}
                   <div class="spacer"></div>
-                  <button class="danger" onclick="STATE.site.bgmTracks.splice(${i},1);render()">删除此曲</button>
+                  <button class="sm" onclick="swapArr(STATE.site.bgmTracks,${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+                  <button class="sm" onclick="swapArr(STATE.site.bgmTracks,${i},1)" ${i === tracks.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button class="danger sm" onclick="STATE.site.bgmTracks.splice(${i},1);setDirty(true);render()">删除此曲</button>
                 </div>
               </div>`,
               )
@@ -873,6 +1230,7 @@
     }
     function addTrack() {
       STATE.site.bgmTracks.push({ id: `track-${Date.now()}`, title: '新曲目', artist: '', src: '/audio/', lrcUrl: '' });
+      setDirty(true);
       render();
     }
     async function uploadBgmFile(input, i, field) {
@@ -880,6 +1238,7 @@
       try {
         const res = await uploadAsset(input.files[0], 'audio');
         STATE.site.bgmTracks[i][field] = res.url;
+        setDirty(true);
         toast(`🎵 已上传至 ${res.url}`);
         render();
       } catch (e) { toast(e.message, true); }
@@ -897,24 +1256,32 @@
           <div class="card-title">
             <span>FRIENDS // 友链列表 (${STATE.friends.length})</span>
             <div class="row">
-              <button onclick="STATE.friends.push({id:'f-'+Date.now(),name:'',url:'https://',avatar:'',description:'',tag:'PEER'});render()">+ 加友链</button>
+              <button onclick="STATE.friends.push({id:'f-'+Date.now(),name:'',url:'https://',avatar:'',description:'',tag:'PEER'});setDirty(true);render()">+ 加友链</button>
               <button class="primary" onclick="saveFriends()">💾 保存友链</button>
             </div>
           </div>
           ${STATE.friends
             .map(
               (f, i) => `
-            <div class="card" style="background:#070d0a;margin-bottom:10px">
-              <div class="grid-3" style="margin-bottom:8px">
-                <div><label>名称</label><input value="${esc(f.name)}" oninput="STATE.friends[${i}].name=this.value" /></div>
-                <div><label>主页 URL</label><input value="${esc(f.url)}" oninput="STATE.friends[${i}].url=this.value" /></div>
-                <div><label>标签 (WEB/SEC/ACG)</label><input value="${esc(f.tag)}" oninput="STATE.friends[${i}].tag=this.value" /></div>
+            <div class="subcard">
+              <div class="row" style="margin-bottom:8px;align-items:flex-end">
+                <img src="${esc(f.avatar || '/favicon.png')}" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid var(--border)" onerror="this.src='/favicon.png'" />
+                <div style="flex:1" class="grid-3">
+                  <div><label>名称</label><input value="${esc(f.name)}" oninput="STATE.friends[${i}].name=this.value;setDirty(true)" /></div>
+                  <div><label>主页 URL</label><input value="${esc(f.url)}" oninput="STATE.friends[${i}].url=this.value;setDirty(true)" /></div>
+                  <div><label>标签 (WEB/SEC/ACG)</label><input value="${esc(f.tag)}" oninput="STATE.friends[${i}].tag=this.value;setDirty(true)" /></div>
+                </div>
               </div>
               <div class="grid-2">
-                <div><label>头像 URL</label><input value="${esc(f.avatar)}" oninput="STATE.friends[${i}].avatar=this.value" /></div>
-                <div><label>一句话介绍</label><input value="${esc(f.description)}" oninput="STATE.friends[${i}].description=this.value" /></div>
+                <div><label>头像 URL</label><input value="${esc(f.avatar)}" oninput="STATE.friends[${i}].avatar=this.value;setDirty(true)" /></div>
+                <div><label>一句话介绍</label><input value="${esc(f.description)}" oninput="STATE.friends[${i}].description=this.value;setDirty(true)" /></div>
               </div>
-              <div class="row" style="margin-top:8px"><div class="spacer"></div><button class="danger" onclick="STATE.friends.splice(${i},1);render()">移除</button></div>
+              <div class="row" style="margin-top:8px">
+                <div class="spacer"></div>
+                <button class="sm" onclick="swapArr(STATE.friends,${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button class="sm" onclick="swapArr(STATE.friends,${i},1)" ${i === STATE.friends.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="danger sm" onclick="STATE.friends.splice(${i},1);setDirty(true);render()">移除</button>
+              </div>
             </div>`,
             )
             .join('')}
@@ -924,24 +1291,29 @@
           <div class="card-title">
             <span>PROJECTS // 关于页项目展示 (${STATE.projects.length})</span>
             <div class="row">
-              <button onclick="STATE.projects.push({id:'p-'+Date.now(),name:'',repoUrl:'https://github.com/tookiiiii',description:'',status:'ACTIVE',tags:[]});render()">+ 加项目</button>
+              <button onclick="STATE.projects.push({id:'p-'+Date.now(),name:'',repoUrl:'https://github.com/tookiiiii',description:'',status:'ACTIVE',tags:[]});setDirty(true);render()">+ 加项目</button>
               <button class="primary" onclick="saveProjects()">💾 保存项目</button>
             </div>
           </div>
           ${STATE.projects
             .map(
               (p, i) => `
-            <div class="card" style="background:#070d0a;margin-bottom:10px">
+            <div class="subcard">
               <div class="grid-3" style="margin-bottom:8px">
-                <div><label>项目名称</label><input value="${esc(p.name)}" oninput="STATE.projects[${i}].name=this.value" /></div>
-                <div><label>仓库 URL</label><input value="${esc(p.repoUrl)}" oninput="STATE.projects[${i}].repoUrl=this.value" /></div>
-                <div><label>状态</label><input value="${esc(p.status)}" oninput="STATE.projects[${i}].status=this.value" /></div>
+                <div><label>项目名称</label><input value="${esc(p.name)}" oninput="STATE.projects[${i}].name=this.value;setDirty(true)" /></div>
+                <div><label>仓库 URL</label><input value="${esc(p.repoUrl)}" oninput="STATE.projects[${i}].repoUrl=this.value;setDirty(true)" /></div>
+                <div><label>状态</label><input value="${esc(p.status)}" oninput="STATE.projects[${i}].status=this.value;setDirty(true)" /></div>
               </div>
               <div class="grid-2">
-                <div><label>项目简介</label><input value="${esc(p.description)}" oninput="STATE.projects[${i}].description=this.value" /></div>
-                <div><label>标签（逗号分隔）</label><input value="${esc((p.tags || []).join(', '))}" oninput="STATE.projects[${i}].tags=this.value.split(',').map(x=>x.trim()).filter(Boolean)" /></div>
+                <div><label>项目简介</label><input value="${esc(p.description)}" oninput="STATE.projects[${i}].description=this.value;setDirty(true)" /></div>
+                <div><label>标签（逗号分隔）</label><input value="${esc((p.tags || []).join(', '))}" oninput="STATE.projects[${i}].tags=this.value.split(',').map(x=>x.trim()).filter(Boolean);setDirty(true)" /></div>
               </div>
-              <div class="row" style="margin-top:8px"><div class="spacer"></div><button class="danger" onclick="STATE.projects.splice(${i},1);render()">移除</button></div>
+              <div class="row" style="margin-top:8px">
+                <div class="spacer"></div>
+                <button class="sm" onclick="swapArr(STATE.projects,${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button class="sm" onclick="swapArr(STATE.projects,${i},1)" ${i === STATE.projects.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="danger sm" onclick="STATE.projects.splice(${i},1);setDirty(true);render()">移除</button>
+              </div>
             </div>`,
             )
             .join('')}
@@ -968,28 +1340,36 @@
             <button onclick="loadState()">↻ 刷新状态</button>
           </div>
           <div class="grid-2" style="margin-bottom:14px">
-            <div><label>当前分支 / 远程仓库</label><div class="mono" style="color:var(--accent-soft)">${esc(g.branch || '未绑定 Git')} · ${esc(g.remote || '—')}</div></div>
+            <div><label>当前分支 / 远程仓库</label><div class="mono" style="color:var(--accent-hi)">${esc(g.branch || '未绑定 Git')} · ${esc(g.remote || '—')}</div></div>
             <div><label>最近一次提交</label><div class="mono" style="color:var(--muted)">${esc(g.lastCommit || '—')}</div></div>
           </div>
 
-          <div style="margin-bottom:14px">
-            <label>本地待推送改动 (${(g.files || []).length} 个文件)</label>
-            <pre class="console" style="max-height:160px">${esc((g.files || []).length ? g.files.join('\n') : '✓ 工作区干净，暂无未提交改动')}</pre>
+          <div class="grid-2" style="margin-bottom:14px">
+            <div>
+              <label>本地待推送改动 (${(g.files || []).length} 个文件)</label>
+              <pre class="console" style="max-height:170px">${esc((g.files || []).length ? g.files.join('\n') : '✓ 工作区干净，暂无未提交改动')}</pre>
+            </div>
+            <div>
+              <label>最近 8 次提交记录</label>
+              <pre class="console" style="max-height:170px">${esc((g.recentCommits || []).join('\n') || '—')}</pre>
+            </div>
           </div>
+
+          ${g.diffStat ? `<div style="margin-bottom:14px"><label>改动行数统计 (git diff --stat)</label><pre class="console" style="max-height:110px">${esc(g.diffStat)}</pre></div>` : ''}
 
           <div style="margin-bottom:14px">
             <label>Commit 提交说明（可留空自动按时间生成）</label>
-            <input id="git-msg" placeholder="例如：新增一篇密码学笔记 & 更新 T的发癫纪录" />
+            <input id="git-msg" placeholder="例如：新增一篇建站实录文章 & 更新发癫纪录" />
           </div>
 
           <div class="row" style="margin-bottom:14px">
-            <button type="button" id="btn-build-check" onclick="runBuildCheck()">🔍 先做一次本地构建预检 (2秒)</button>
+            <button type="button" id="btn-build-check" onclick="runBuildCheck()">🔍 本地预检 (astro check + build 并自动清理临时目录)</button>
             <button type="button" id="btn-git-push" class="primary" onclick="runGitPush()">🚀 一键推送到 GitHub (同步 tookiii.me)</button>
           </div>
 
           <div>
             <label>执行日志输出</label>
-            <pre id="git-output" class="console">就绪：点击上方按钮即可直接推送至 GitHub，无需多余中间层。</pre>
+            <pre id="git-output" class="console">就绪：点击上方按钮即可预检并直接推送至 GitHub，无需多余中间层。</pre>
           </div>
         </div>`;
     }

@@ -28,6 +28,7 @@ const PATHS = {
   media: path.join(ROOT, 'public/media'),
   audio: path.join(ROOT, 'public/audio'),
   img: path.join(ROOT, 'public/img'),
+  renLive: path.join(ROOT, 'public/ren-live'),
   publicDir: path.join(ROOT, 'public'),
   ui: path.join(__dirname, 'index.html'),
 };
@@ -223,10 +224,17 @@ function getGitInfo() {
     const statusRaw = runCmd('git status --porcelain');
     const files = statusRaw ? statusRaw.split(/\r?\n/).filter(Boolean) : [];
     let lastCommit = '';
+    let recentCommits = [];
+    let diffStat = '';
     try {
       lastCommit = runCmd('git log -1 --pretty=format:"%h · %s (%cr)"');
+      const hist = runCmd('git log -8 --date=format:"%m-%d %H:%M" --pretty=format:"%h | %ad | %s"');
+      recentCommits = hist ? hist.split(/\r?\n/).filter(Boolean) : [];
     } catch {}
-    return { isRepo: true, branch, remote, files, lastCommit };
+    try {
+      diffStat = runCmd('git diff --stat');
+    } catch {}
+    return { isRepo: true, branch, remote, files, lastCommit, recentCommits, diffStat };
   } catch {
     return {
       isRepo: false,
@@ -234,8 +242,54 @@ function getGitInfo() {
       remote: '',
       files: [],
       lastCommit: '当前目录尚未初始化 Git（替换进 Tookiiiii.github.io 仓库后即可一键推送！）',
+      recentCommits: [],
+      diffStat: '',
     };
   }
+}
+
+function listMediaWithRefs(posts, logs, site) {
+  if (!fs.existsSync(PATHS.media)) return [];
+  // Build searchable reference table across all posts, logs, and site.json
+  const sources = [];
+  for (const p of posts) {
+    sources.push({ label: `文章: ${p.data.title || p.slug}`, text: JSON.stringify(p.data) + '\n' + p.body });
+  }
+  for (const l of logs) {
+    sources.push({ label: `纪录: ${l.data.title || l.slug}`, text: JSON.stringify(l.data) + '\n' + l.body });
+  }
+  sources.push({ label: '站点配置', text: JSON.stringify(site) });
+
+  return fs
+    .readdirSync(PATHS.media)
+    .filter((f) => /\.(webp|png|jpe?g|gif|svg|avif)$/i.test(f))
+    .map((file) => {
+      const full = path.join(PATHS.media, file);
+      const st = fs.statSync(full);
+      const url = `/media/${file}`;
+      const refs = sources.filter((s) => s.text.includes(url)).map((s) => s.label);
+      return {
+        file,
+        url,
+        sizeKb: Number((st.size / 1024).toFixed(1)),
+        mtime: st.mtimeMs,
+        refs,
+      };
+    })
+    .sort((a, b) => b.mtime - a.mtime);
+}
+
+function getRenLiveStats() {
+  if (!fs.existsSync(PATHS.renLive)) return { totalKb: 0, files: [] };
+  const files = fs
+    .readdirSync(PATHS.renLive)
+    .sort()
+    .map((f) => {
+      const kb = Number((fs.statSync(path.join(PATHS.renLive, f)).size / 1024).toFixed(1));
+      return { file: f, sizeKb: kb };
+    });
+  const totalKb = Number(files.reduce((acc, x) => acc + x.sizeKb, 0).toFixed(1));
+  return { totalKb, files };
 }
 
 const MIME = {
@@ -281,11 +335,24 @@ const server = http.createServer(async (req, res) => {
       const projects = JSON.parse(fs.readFileSync(PATHS.projects, 'utf8'));
       const posts = listCollection(PATHS.posts);
       const logs = listCollection(PATHS.logs);
-      const media = fs.existsSync(PATHS.media)
-        ? fs.readdirSync(PATHS.media).map((f) => `/media/${f}`)
-        : [];
+      const media = listMediaWithRefs(posts, logs, site);
+      const renLive = getRenLiveStats();
       const git = getGitInfo();
-      return sendJson(res, { site, friends, projects, posts, logs, media, git });
+      return sendJson(res, { site, friends, projects, posts, logs, media, renLive, git });
+    }
+
+    // 3b. Delete an unused/selected media file safely inside public/media/
+    if (req.method === 'DELETE' && pathname.startsWith('/api/media/')) {
+      const file = path.basename(pathname.slice('/api/media/'.length));
+      if (!file || file.includes('..') || file.includes('/') || file.includes('\\')) {
+        return sendJson(res, { error: 'Invalid media filename' }, 400);
+      }
+      const target = path.resolve(PATHS.media, file);
+      if (!target.startsWith(PATHS.media) || !fs.existsSync(target)) {
+        return sendJson(res, { error: 'Media file not found' }, 404);
+      }
+      fs.unlinkSync(target);
+      return sendJson(res, { ok: true, file });
     }
 
     // 4. Save site.json / friends.json / projects.json
@@ -369,11 +436,22 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/git/build-check') {
+      const logs = [];
       try {
-        const out = runCmd('npm run build');
-        return sendJson(res, { ok: true, output: out });
+        logs.push('$ npx astro check');
+        logs.push(runCmd('npx astro check'));
+        logs.push('\n$ npm run build');
+        logs.push(runCmd('npm run build'));
+        // Clean only dist/ and .vercel/ (NEVER touch .astro/ content cache!)
+        for (const tmp of ['dist', '.vercel']) {
+          const p = path.join(ROOT, tmp);
+          if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
+        }
+        logs.push('\n✓ 预检通过，已自动清理临时 dist/ 与 .vercel/ 目录（保留 .astro/ 缓存）');
+        return sendJson(res, { ok: true, output: logs.join('\n') });
       } catch (e) {
-        return sendJson(res, { ok: false, output: e.stdout || e.stderr || e.message }, 500);
+        logs.push(`\n❌ 预检失败:\n${e.stdout || ''}\n${e.stderr || e.message}`);
+        return sendJson(res, { ok: false, output: logs.join('\n') }, 500);
       }
     }
 
