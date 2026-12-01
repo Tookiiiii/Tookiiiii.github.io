@@ -17,7 +17,6 @@ import {
   isMusicPrompt,
   isNightHours,
   MUSIC_VIBE_LINES,
-  PEEK_WAVE_LINES,
   PET_BLUSH_LINES,
   PET_HOP_LINES,
   pickRandom,
@@ -217,32 +216,29 @@ export default function RenAssistant() {
       // ignore
     }
 
-    const startTimer = setTimeout(() => {
-      if (!isMountedRef.current) return;
-      setAnim("app");
-      setAnimNonce((n) => n + 1);
-      setSpeech(getGreetingLine());
-      speechTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) setSpeech(null);
-      }, 4800);
-      animTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) {
-          setAnim(
-            isBgmPlayingRef.current
-              ? "music_vibe"
-              : isHoveredRef.current
-                ? "stance"
-                : isNightHours()
-                  ? "sleep_nap"
-                  : "wait"
-          );
-        }
-      }, REN_SPRITES.app.durationMs);
-    }, 350);
+    // Enter immediately on mount (no artificial 350ms blank wait)
+    setAnim("app");
+    setAnimNonce((n) => n + 1);
+    setSpeech(getGreetingLine());
+    speechTimerRef.current = setTimeout(() => {
+      if (isMountedRef.current) setSpeech(null);
+    }, 4800);
+    animTimerRef.current = setTimeout(() => {
+      if (isMountedRef.current) {
+        setAnim(
+          isBgmPlayingRef.current
+            ? "music_vibe"
+            : isHoveredRef.current
+              ? "stance"
+              : isNightHours()
+                ? "sleep_nap"
+                : "wait"
+        );
+      }
+    }, REN_SPRITES.app.durationMs);
 
     return () => {
       isMountedRef.current = false;
-      clearTimeout(startTimer);
       clearTimer(speechTimerRef);
       clearTimer(animTimerRef);
       clearTimer(shadowChainRef);
@@ -514,8 +510,8 @@ export default function RenAssistant() {
     setPurity((p) => Math.min(100, p + 10));
     const petRotation: { anim: RenAnimKey; lines: string[] }[] = [
       { anim: "pet_blush", lines: PET_BLUSH_LINES },
-      { anim: "peek_wave", lines: PEEK_WAVE_LINES },
       { anim: "reaction", lines: PET_HOP_LINES },
+      { anim: "twirl_happy", lines: TWIRL_HAPPY_LINES },
     ];
     const picked = petRotation[petIdxRef.current % petRotation.length];
     petIdxRef.current += 1;
@@ -629,7 +625,7 @@ export default function RenAssistant() {
       }
       if (mood === "shy") {
         setPurity((p) => Math.min(100, p + 8));
-        const shyPool: RenAnimKey[] = ["shy_peek", "peek_wave", "tea_sip"];
+        const shyPool: RenAnimKey[] = ["shy_peek", "tea_sip", "pet_blush"];
         const chosen = shyPool[shyIdxRef.current % shyPool.length];
         shyIdxRef.current += 1;
         playOneShot(chosen);
@@ -747,7 +743,6 @@ export default function RenAssistant() {
       tea_sip: TEA_SIP_LINES,
       stretch_refresh: STRETCH_REFRESH_LINES,
       read_notes: READ_NOTES_LINES,
-      peek_wave: PEEK_WAVE_LINES,
       star_wish: STAR_WISH_LINES,
       shy_peek: SHY_PEEK_LINES,
       twirl_happy: TWIRL_HAPPY_LINES,

@@ -6,18 +6,18 @@
 import type { BoneOverride } from "./armatureEngine";
 import { smoothstep } from "./armatureEngine";
 import {
-  drawBlossom,
   drawExclaim,
+  drawFallingPetal,
   drawHeart,
   drawMagicArc,
   drawMusicNote,
   drawNotebookBulb,
   drawSparkle,
-  drawStar,
   drawSweatdrop,
   drawTeacup,
   drawZzz,
   VFX_HCX,
+  VFX_OX,
   VFX_OY,
 } from "./liveVfx";
 
@@ -43,14 +43,14 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       const tiltR = Math.sin(Math.max(0, Math.min(1, (p - 0.45) / 0.5)) * Math.PI);
       const hAng = 0.14 * tiltL - 0.11 * tiltR;
       const bAng = 0.04 * tiltL - 0.03 * tiltR;
-      const dI = (p > 0.16 && p < 0.23) || (p > 0.34 && p < 0.41) ? 2 : p > 0.54 && p < 0.85 ? 7 : 0;
+      const dI = (p > 0.16 && p < 0.23) || (p > 0.34 && p < 0.41) ? 9 : p > 0.54 && p < 0.85 ? 7 : 0;
       return {
         waitTime: (p * 94) % 99,
         overrides: {
           front: rot(bAng),
           head: rot(hAng),
-          hair_L: rot(-hAng * 0.35),
-          hair_r: rot(-hAng * 0.35),
+          hair_L: rot(-hAng * 0.3),
+          hair_r: rot(-hAng * 0.3),
           Expression: { dI },
         },
       };
@@ -60,16 +60,16 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       const env = Math.sin(p * Math.PI) ** 0.75;
       const nuzzle = Math.sin(p * Math.PI * 3) * env;
       const squish = Math.sin(p * Math.PI * 2) ** 2 * env;
-      const dI = p > 0.09 && p < 0.46 ? 2 : p >= 0.46 && p < 0.88 ? 7 : 0;
+      const dI = p > 0.09 && p < 0.46 ? 8 : p >= 0.46 && p < 0.88 ? 7 : 0;
       return {
         waitTime: (p * 86) % 99,
         overrides: {
           front: { dy: -4.5 * squish, ...rot(0.05 * nuzzle) },
-          head: { dy: -2 * squish, ...rot(0.17 * nuzzle) },
-          L_shoulder: rot(0.14 * env),
-          R_shoulder: rot(-0.1 * env),
-          hair_L: rot(-0.1 * nuzzle),
-          hair_r: rot(-0.1 * nuzzle),
+          head: { dy: -2 * squish, ...rot(0.16 * nuzzle) },
+          L_shoulder: rot(0.12 * env),
+          R_shoulder: rot(-0.08 * env),
+          hair_L: rot(-0.08 * nuzzle),
+          hair_r: rot(-0.08 * nuzzle),
           Expression: { dI },
         },
         drawVfx: (ctx) => {
@@ -91,7 +91,7 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       const sway = Math.sin(beat);
       const bounce = Math.sin(beat) ** 2;
       const lag = Math.sin(beat - 0.65);
-      const dI = p < 0.46 ? 2 : p < 0.94 ? 7 : 2;
+      const dI = p < 0.46 ? 8 : p < 0.94 ? 7 : 8;
       const notes: [number, number, number, boolean, [number, number, number], number][] = [
         [hcx - 56, crown + 24, 9.2, false, [96, 178, 255], 0.0],
         [hcx + 56, crown + 28, 9.6, true, [176, 132, 255], 0.25],
@@ -103,14 +103,14 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
         overrides: {
           front: { dy: -5.5 * bounce, ...rot(0.085 * sway) },
           head: { dy: -2.2 * bounce, ...rot(0.16 * sway - 0.05 * bounce) },
-          L_shoulder: rot(0.26 + 0.18 * Math.cos(beat)),
-          R_shoulder: rot(0.24 + 0.22 * Math.sin(beat)),
-          hair_L: rot(-0.13 * lag),
-          hair_r: rot(-0.13 * lag),
+          L_shoulder: rot(0.24 + 0.16 * Math.cos(beat)),
+          R_shoulder: rot(0.22 + 0.2 * Math.sin(beat)),
+          hair_L: rot(-0.1 * lag),
+          hair_r: rot(-0.1 * lag),
           skirtL: rot(0.11 * lag),
           skirtR: rot(-0.11 * lag),
-          BlueRibon_L: rot(-0.22 * lag),
-          BlueRibon_R: rot(-0.2 * lag),
+          BlueRibon_L: rot(-0.18 * lag),
+          BlueRibon_R: rot(-0.16 * lag),
           Expression: { dI },
         },
         drawVfx: (ctx) => {
@@ -139,11 +139,11 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
           head: { dy: -2.5 - 1.2 * breath, ...rot(-0.22 - 0.045 * breath) },
           L_shoulder: rot(-0.08 + 0.02 * breath),
           R_shoulder: rot(-0.06 - 0.015 * breath),
-          hair_L: rot(0.1 + 0.025 * sway),
-          hair_r: rot(0.1 + 0.025 * sway),
+          hair_L: rot(0.07 + 0.02 * sway),
+          hair_r: rot(0.07 + 0.02 * sway),
           BlueRibon_L: rot(0.08 * sway),
           BlueRibon_R: rot(0.08 * sway),
-          Expression: { dI: 2 },
+          Expression: { dI: 8 },
         },
         drawVfx: (ctx) => {
           for (const [zx0, zy0, zsz, phase] of zzzs) {
@@ -193,24 +193,29 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
     }
 
     case "tea_sip": {
+      // Dedicated symmetric two-hands-together teacup hold (Cup 2 verified: both lace sleeves meet level at chest!)
       const env = smoothstep(p / 0.16) * smoothstep((1 - p) / 0.18);
       const sip = Math.sin(Math.max(0, Math.min(1, (p - 0.22) / 0.36)) * Math.PI);
       const sigh = Math.sin(Math.max(0, Math.min(1, (p - 0.56) / 0.28)) * Math.PI);
-      const dI = p > 0.24 && p < 0.58 ? 2 : p >= 0.58 && p < 0.88 ? 7 : 0;
+      const dI = p > 0.24 && p < 0.58 ? 8 : p >= 0.58 && p < 0.88 ? 7 : 0;
       return {
         waitTime: (p * 80) % 99,
         overrides: {
-          front: { dy: -3.5 * env - 2 * sip + 2.5 * sigh, ...rot(-0.05 * env) },
-          head: { dy: -1.5 * sip, ...rot((-0.1 - 0.13 * sip + 0.08 * sigh) * env) },
-          R_shoulder: rot((0.48 + 0.22 * sip) * env),
-          R_arm: rot(-0.42 * env),
-          L_shoulder: rot(0.16 * env),
-          hair_L: rot(0.07 * sip),
-          hair_r: rot(0.07 * sip),
+          front: { dy: -2 * env - 1.5 * sip + 2.5 * sigh, ...rot(-0.03 * env) },
+          head: { dy: -1.5 * env - 1.2 * sip, ...rot((-0.1 - 0.1 * sip + 0.08 * sigh) * env) },
+          L_shoulder: rot((-0.24 + 0.14 * sip) * env),
+          L_arm: { dI: 0, ...rot((0.28 + 0.08 * sip) * env) },
+          L_hand: { dI: 3, ...rot(-0.2 * env) },
+          R_shoulder: rot((-0.08 + 0.14 * sip) * env),
+          R_arm: { dI: 0, ...rot((-1.24 + 0.12 * sip) * env) },
+          R_hand: { dI: 3, ...rot(0.48 * env) },
+          hair_L: rot(0.05 * sip),
+          hair_r: rot(0.05 * sip),
           Expression: { dI },
         },
         drawVfx: (ctx) => {
-          drawTeacup(ctx, hcx - 18 + 6 * sip, oy - 118 - 16 * sip, 0.96, p * 1.8, 0.96 * env);
+          // Nestled squarely between both cupped hands, lifting smoothly to her lips on sip
+          drawTeacup(ctx, hcx + 2.5, oy - 110 - 11 * sip, 0.94, p * 1.8, 0.96 * env);
           if (sigh > 0.08) {
             drawSparkle(ctx, hcx + 46, oy - 184 - 10 * sigh, 6.4, [132, 232, 196], 0.9 * sigh);
             drawSparkle(ctx, hcx - 48, oy - 172 - 8 * sigh, 5.2, [255, 228, 152], 0.9 * sigh);
@@ -219,39 +224,8 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       };
     }
 
-    case "stretch_refresh": {
-      const st = Math.sin(Math.max(0, Math.min(1, (p - 0.06) / 0.6)) * Math.PI) ** 0.85;
-      const se = Math.sin(Math.max(0, Math.min(1, (p - 0.64) / 0.28)) * Math.PI);
-      const wig = Math.sin(p * 6 * Math.PI) * st;
-      const dI = p > 0.1 && p < 0.48 ? 2 : p >= 0.48 && p < 0.88 ? 7 : 0;
-      return {
-        waitTime: (p * 88) % 99,
-        overrides: {
-          front: { dy: 11.5 * st - 3 * se, ...rot(0.06 * st + 0.03 * wig) },
-          head: { dy: 2.8 * st, ...rot(0.14 * st + 0.05 * wig) },
-          L_shoulder: rot(0.92 * st),
-          L_arm: rot(-0.22 * st),
-          R_shoulder: rot(1.05 * st),
-          R_arm: rot(-0.2 * st),
-          hair_L: rot(-0.18 * st),
-          hair_r: rot(-0.18 * st),
-          BlueRibon_L: rot(-0.32 * st),
-          BlueRibon_R: rot(-0.28 * st),
-          Expression: { dI },
-        },
-        drawVfx: (ctx) => {
-          if (st > 0.12) {
-            const sa = 0.92 * st;
-            drawSparkle(ctx, hcx - 56, oy - 182 - 16 * p, 7.2 * st, [112, 232, 188], sa);
-            drawSparkle(ctx, hcx + 58, oy - 190 - 14 * p, 6.4 * st, [152, 214, 255], sa);
-            drawSparkle(ctx, hcx + 4, oy - 216 - 10 * p, 5.4 * st, [255, 236, 146], sa);
-          }
-          if (se > 0.1) drawBlossom(ctx, hcx + 48, oy - 146 - 16 * se, 6.2, se * 2, 0.86 * se);
-        },
-      };
-    }
-
     case "read_notes": {
+      // Dedicated symmetric two-hands-together open notebook hold (Book 4 verified!)
       const env = smoothstep(p / 0.15) * smoothstep((1 - p) / 0.18);
       const nod = Math.sin(Math.max(0, Math.min(1, (p - 0.14) / 0.42)) * TAU) * env;
       const aha = Math.sin(Math.max(0, Math.min(1, (p - 0.52) / 0.34)) * Math.PI);
@@ -260,97 +234,20 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       return {
         waitTime: (p * 88) % 99,
         overrides: {
-          front: { dy: -3 * env + 5.5 * aha, ...rot(-0.06 * env + 0.07 * aha) },
-          head: rot((-0.15 - 0.07 * nod + 0.24 * aha) * env),
-          R_shoulder: rot((0.38 + 0.36 * aha) * env),
-          R_arm: rot(-0.34 * env),
-          L_shoulder: rot(0.18 * env),
-          hair_L: rot(0.08 * env - 0.12 * aha),
-          hair_r: rot(0.08 * env - 0.12 * aha),
+          front: { dy: -2.5 * env + 4.5 * aha, ...rot(-0.04 * env + 0.05 * aha) },
+          head: rot((-0.14 - 0.06 * nod + 0.2 * aha) * env),
+          L_shoulder: rot((-0.18 + 0.08 * aha) * env),
+          L_arm: { dI: 0, ...rot(0.22 * env) },
+          L_hand: { dI: 3, ...rot(-0.15 * env) },
+          R_shoulder: rot((-0.12 + 0.1 * aha) * env),
+          R_arm: { dI: 0, ...rot(-1.1 * env) },
+          R_hand: { dI: 3, ...rot(0.45 * env) },
+          hair_L: rot(0.05 * env - 0.06 * aha),
+          hair_r: rot(0.05 * env - 0.06 * aha),
           Expression: { dI },
         },
         drawVfx: (ctx) => {
-          drawNotebookBulb(ctx, hcx - 56, oy - 122, 3.5 * Math.sin(p * 4 * Math.PI), bulbU, 0.96 * env);
-        },
-      };
-    }
-
-    case "peek_wave": {
-      const env = smoothstep(p / 0.14) * smoothstep((1 - p) / 0.18);
-      const wave = Math.sin(p * TAU * 3) * env;
-      const hop = Math.sin(p * Math.PI) ** 1.2 * 5;
-      const dI = p > 0.45 && p < 0.53 ? 2 : p > 0.08 && p < 0.86 ? 7 : 0;
-      return {
-        waitTime: (p * 92) % 99,
-        overrides: {
-          front: { dx: -8 * env, dy: hop, ...rot(0.08 * env + 0.03 * wave) },
-          head: rot(0.15 * env + 0.06 * wave),
-          R_shoulder: rot((1.26 + 0.34 * wave) * env),
-          R_arm: rot((-0.24 + 0.38 * wave) * env),
-          L_shoulder: rot(-0.14 * env),
-          hair_L: rot(-0.1 * env - 0.06 * wave),
-          hair_r: rot(-0.1 * env - 0.06 * wave),
-          BlueRibon_L: rot(-0.22 * env),
-          BlueRibon_R: rot(-0.18 * env),
-          Expression: { dI },
-        },
-        drawVfx: (ctx) => {
-          const sa = 0.93 * env;
-          drawSparkle(ctx, hcx - 58, crown + 18 - 12 * p, 7.2 * (0.75 + 0.3 * Math.sin(p * 10)), [255, 198, 112], sa);
-          drawSparkle(ctx, hcx + 52, crown + 12 - 10 * p, 5.8, [132, 218, 255], sa);
-          if (p > 0.2 && p < 0.85) {
-            const hu = (p - 0.2) / 0.65;
-            drawHeart(ctx, hcx - 44 - 6 * hu, crown + 8 - 22 * hu, 6.2, 0.18, 0.88 * Math.sin(hu * Math.PI));
-          }
-        },
-      };
-    }
-
-    case "star_wish": {
-      const env = smoothstep(p / 0.18) * smoothstep((1 - p) / 0.2);
-      const fy = 6.5 * env + 2.5 * Math.sin(p * TAU) * env;
-      const dI = p > 0.14 && p < 0.46 ? 2 : p >= 0.46 && p < 0.88 ? 7 : 0;
-      return {
-        waitTime: (p * 80) % 99,
-        overrides: {
-          front: { dy: fy, ...rot(0.045 * env) },
-          head: { dy: 1.8 * env, ...rot(0.18 * env) },
-          L_shoulder: rot(0.42 * env),
-          L_arm: rot(-0.52 * env),
-          R_shoulder: rot(0.5 * env),
-          R_arm: rot(-0.56 * env),
-          hair_L: rot(-0.14 * env),
-          hair_r: rot(-0.14 * env),
-          skirtL: rot(0.1 * env),
-          skirtR: rot(-0.1 * env),
-          BlueRibon_L: rot(-0.28 * env),
-          BlueRibon_R: rot(-0.24 * env),
-          Expression: { dI },
-        },
-        drawVfx: (ctx) => {
-          const a = 0.95 * env;
-          if (a <= 0.02) return;
-          const cx = hcx;
-          const cy = crown - 6;
-          ctx.save();
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 54, 14, 0, 0, TAU);
-          ctx.strokeStyle = `rgba(56,148,224,${(a * 0.72).toFixed(3)})`;
-          ctx.lineWidth = 3.2;
-          ctx.stroke();
-          ctx.strokeStyle = `rgba(255,222,110,${(a * 0.95).toFixed(3)})`;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.restore();
-          for (let sk = 0; sk < 3; sk++) {
-            const ang = p * TAU * 1.5 + (sk * TAU) / 3;
-            const sx = cx + 54 * Math.cos(ang);
-            const sy = cy + 14 * Math.sin(ang);
-            const sz = 8.0 + 1.8 * Math.sin(ang);
-            drawStar(ctx, sx, sy, sz, sz * 0.44, ang, sk % 2 === 0 ? [255, 212, 68] : [92, 196, 255], sk % 2 === 0 ? [186, 112, 16] : [36, 114, 196], a);
-          }
-          drawSparkle(ctx, hcx - 58, oy - 120 - 24 * p, 6.8, [78, 184, 245], a);
-          drawSparkle(ctx, hcx + 60, oy - 134 - 20 * p, 6.2, [245, 192, 58], a);
+          drawNotebookBulb(ctx, hcx + 2, oy - 110 - 3 * aha, 2.2 * Math.sin(p * 4 * Math.PI), bulbU, 0.96 * env);
         },
       };
     }
@@ -360,7 +257,7 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
       const p1 = Math.sin(Math.max(0, Math.min(1, (p - 0.16) / 0.26)) * Math.PI);
       const p2 = Math.sin(Math.max(0, Math.min(1, (p - 0.44) / 0.34)) * Math.PI);
       const peek = 0.75 * p1 + p2;
-      const dI = (p > 0.22 && p < 0.27) || (p > 0.46 && p < 0.51) ? 2 : p > 0.53 && p < 0.83 ? 7 : 0;
+      const dI = (p > 0.22 && p < 0.27) || (p > 0.46 && p < 0.51) ? 9 : p > 0.53 && p < 0.83 ? 7 : 0;
       return {
         waitTime: (p * 74) % 99,
         overrides: {
@@ -390,50 +287,128 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
     }
 
     case "twirl_happy": {
-      const env = smoothstep(p / 0.15) * smoothstep((1 - p) / 0.2);
-      const h1 = Math.sin(Math.max(0, Math.min(1, (p - 0.1) / 0.34)) * Math.PI);
-      const h2 = Math.sin(Math.max(0, Math.min(1, (p - 0.42) / 0.36)) * Math.PI);
-      const lift = 15 * h1 + 11 * h2;
-      const squash = Math.sin(Math.max(0, Math.min(1, p / 0.14)) * Math.PI) * 4.5;
-      const sway = Math.sin(p * TAU * 2) * env;
-      const flare = Math.max(h1, h2) * env;
-      const dI = p > 0.07 && p < 0.82 ? 7 : p >= 0.84 && p < 0.9 ? 2 : 0;
-      const blossoms: [number, number, number, number, number, number][] = [
-        [hcx - 64, oy - 78, 8.2, 0.2, 0.08, 0.78],
-        [hcx + 68, oy - 86, 7.8, -0.5, 0.14, 0.84],
-        [hcx - 44, oy - 134, 6.8, 0.9, 0.22, 0.88],
-        [hcx + 50, oy - 142, 7.2, -0.8, 0.28, 0.9],
-        [hcx + 2, oy - 168, 8.6, 0.1, 0.34, 0.92],
-        [hcx - 20, oy - 106, 6.4, 0.6, 0.4, 0.92],
+      // 🌸 落花接瓣: stows staff, extends her right arm straight forward-left with gravity-draped bell sleeve (R_arm dI=4)
+      // and bespoke palm-up catching hand (R_hand dI=6), gazes up at drifting sakura petals, catches a hero petal
+      // right on her outstretched open palm, blinks softly, and smiles warmly as it drifts away on the breeze!
+      const env = smoothstep(p / 0.14) * smoothstep((1 - p) / 0.18);
+      const reach = smoothstep(Math.max(0, Math.min(1, (p - 0.08) / 0.24))) * smoothstep((1 - p) / 0.18);
+      const lookDown = smoothstep(Math.max(0, Math.min(1, (p - 0.50) / 0.14))) * smoothstep((1 - p) / 0.18);
+      const sway = Math.sin(p * TAU * 1.5) * env;
+      const breath = Math.sin(p * TAU * 2) * env;
+
+      // Soft upward gaze -> gentle blink right when petal lands -> warm smile gazing at her outstretched palm!
+      const dI =
+        p > 0.49 && p < 0.54
+          ? 9
+          : p >= 0.54 && p < 0.88
+            ? 7
+            : 0;
+
+      // Arm reaches slightly higher while catching, then settles tenderly as she looks at the landed petal
+      const upReach = 1 - lookDown;
+      const rShoulderAng = (0.88 + 0.09 * upReach + 0.025 * breath) * reach;
+      const rArmAng = (1.28 - 0.02 * upReach) * reach;
+      const rHandAng = (1.20 - 0.02 * upReach) * reach;
+      const frontDy = 2.0 * env + 1.0 * breath;
+      const headPitch = (0.15 * upReach - 0.04 * lookDown) * env;
+
+      // Switch to bespoke gravity-draped forward sleeve (R_arm dI=4) & palm-up catching hand (R_hand dI=6) once arm extends
+      const extended = reach > 0.35;
+
+      // Exact closed-form VFX coordinates matching R_hand palm hollow (verified via Python QA at 0.1px accuracy)
+      const palmX = VFX_OX - 57.8;
+      const palmY = VFX_OY - (114.4 + 4.8 * upReach + 0.78 * frontDy + 1.1 * breath);
+
+      // 14 fluttering background sakura/white petals drifting diagonally down from upper-right to lower-left
+      const petals: [number, number, number, number, number, number, boolean][] = [
+        [hcx + 72, crown - 42, 6.2, 0.3, 0.00, 0.68, false],
+        [hcx + 18, crown - 48, 5.4, -0.5, 0.04, 0.74, true],
+        [hcx - 42, crown - 38, 6.6, 0.8, 0.08, 0.78, false],
+        [hcx + 84, crown - 12, 5.0, -0.9, 0.12, 0.82, true],
+        [hcx + 46, crown - 44, 6.8, 0.2, 0.16, 0.86, false],
+        [hcx - 12, crown - 46, 5.6, -0.3, 0.20, 0.88, false],
+        [hcx + 64, crown - 26, 4.8, 1.1, 0.24, 0.90, true],
+        [hcx - 62, crown - 34, 6.0, -0.7, 0.28, 0.92, false],
+        [hcx + 30, crown - 44, 5.2, 0.5, 0.32, 0.94, true],
+        [hcx + 78, crown - 24, 6.4, -0.4, 0.36, 0.96, false],
+        [hcx + 2, crown - 42, 5.8, 0.9, 0.42, 0.98, false],
+        [hcx - 34, crown - 36, 4.9, -0.6, 0.48, 0.99, true],
+        [hcx + 54, crown - 40, 6.1, 0.4, 0.54, 1.00, false],
+        [hcx + 12, crown - 38, 5.3, -0.8, 0.60, 1.00, true],
       ];
+
       return {
-        waitTime: (p * 110) % 99,
+        waitTime: (p * 86) % 99,
         overrides: {
-          front: { dy: lift - squash, ...rot(0.095 * sway) },
-          head: rot(0.13 * sway + 0.05 * flare),
-          L_shoulder: rot(0.56 * env + 0.16 * flare),
-          L_arm: rot(-0.42 * env),
-          R_shoulder: rot(0.62 * env + 0.18 * flare),
-          R_arm: rot(-0.46 * env),
-          skirtL: rot(0.24 * flare + 0.08 * sway),
-          skirtR: rot(-0.24 * flare + 0.08 * sway),
-          BlueRibon_L: rot(-0.44 * flare - 0.14 * sway),
-          BlueRibon_R: rot(-0.4 * flare - 0.14 * sway),
-          hair_L: rot(-0.18 * flare - 0.1 * sway),
-          hair_r: rot(-0.18 * flare - 0.1 * sway),
+          front: { dy: frontDy, ...rot((0.035 + 0.015 * upReach) * env + 0.015 * sway) },
+          head: { dy: 1.0 * env, ...rot(headPitch) },
+          // Left arm relaxes gracefully down along her right skirt
+          L_shoulder: rot((-0.34 + 0.03 * sway) * reach),
+          L_arm: { dI: 0, ...rot(-2.22 * reach) },
+          L_hand: { dI: 1, ...rot(0.25 * reach) },
+          // Right arm reaches straight out forward-left with downward-draped bell sleeve & palm-up catching hand!
+          R_shoulder: { dI: 1, ...rot(rShoulderAng) },
+          R_arm: { dI: extended ? 4 : 0, ...rot(rArmAng) },
+          R_hand: { dI: extended ? 6 : 1, ...rot(rHandAng) },
+          skirtL: rot(0.09 * env + 0.04 * sway),
+          skirtR: rot(-0.09 * env + 0.04 * sway),
+          BlueRibon_L: rot(-0.12 * env - 0.06 * sway),
+          BlueRibon_R: rot(-0.10 * env - 0.06 * sway),
+          hair_L: rot(-0.05 * env - 0.03 * sway),
+          hair_r: rot(-0.05 * env - 0.03 * sway),
           Expression: { dI },
         },
         drawVfx: (ctx) => {
-          for (const [bx0, by0, rad, ang0, t0, t1] of blossoms) {
+          // 1. Ambient drifting shower of 14 fluttering petals
+          for (const [px0, py0, sz, ang0, t0, t1, pale] of petals) {
             if (p < t0 || p > t1) continue;
             const u = (p - t0) / (t1 - t0);
-            drawBlossom(ctx, bx0 + 16 * Math.sin(u * 4.5 + ang0), by0 - 68 * u, rad, ang0 + u * 2.6, 0.95 * Math.sin(u * Math.PI));
+            const a = Math.sin(u * Math.PI) * 0.92;
+            const px = px0 - 68 * u + 14 * Math.sin(u * 5.2 + ang0);
+            const py = py0 + 215 * u;
+            drawFallingPetal(ctx, px, py, sz, ang0 + u * 2.8, u * 6.5 + ang0, pale, a);
           }
-          if (p > 0.12 && p < 0.88) {
-            const su = (p - 0.12) / 0.76;
-            const sa = 0.88 * Math.sin(su * Math.PI);
-            drawSparkle(ctx, hcx - 56 + 10 * Math.cos(su * 7), oy - 188 - 18 * su, 6.8, [150, 212, 255], sa);
-            drawSparkle(ctx, hcx + 58 - 10 * Math.sin(su * 7), oy - 196 - 14 * su, 5.8, [255, 224, 150], sa);
+
+          // 2. Hero petal: drifts gently from upper-right sky -> lands right onto her outstretched palm (p=0.52) ->
+          //    rests softly on her cupped palm as she smiles -> lifts away on a gentle breeze (p=0.80..0.98)
+          if (p >= 0.14 && p <= 0.98) {
+            let hx = palmX;
+            let hy = palmY;
+            let hang = 0.22;
+            let htumble = 0.14;
+            let ha = 0.98;
+            if (p < 0.52) {
+              const u = (p - 0.14) / 0.38;
+              const eu = smoothstep(u);
+              hx = palmX + 64 * (1 - eu) + Math.sin(u * Math.PI * 2.5) * 11 * (1 - eu);
+              hy = palmY - 122 * (1 - eu);
+              hang = 0.22 + (1 - eu) * 2.4;
+              htumble = (1 - eu) * 5.2;
+              ha = smoothstep(u / 0.18) * 0.98;
+            } else if (p <= 0.8) {
+              const u = (p - 0.52) / 0.28;
+              hx = palmX + Math.sin(u * Math.PI) * 1.1;
+              hy = palmY - 1.0 * Math.sin(u * Math.PI * 2);
+              hang = 0.2 + 0.08 * Math.sin(u * Math.PI * 2);
+              htumble = 0.1;
+            } else {
+              const u = (p - 0.8) / 0.18;
+              const eu = smoothstep(u);
+              hx = palmX - 42 * eu - 8 * Math.sin(u * 4);
+              hy = palmY - 16 * eu + 18 * eu * eu;
+              hang = 0.2 - eu * 1.8;
+              htumble = eu * 4.0;
+              ha = (1 - eu) * 0.96;
+            }
+            drawFallingPetal(ctx, hx, hy, 7.2, hang, htumble, false, ha);
+          }
+
+          // 3. Soft pink-gold shimmer right as the hero petal settles in her outstretched palm (p=0.50..0.78)
+          if (p > 0.5 && p < 0.78) {
+            const su = (p - 0.5) / 0.28;
+            const sa = Math.sin(su * Math.PI) * 0.92;
+            drawSparkle(ctx, palmX - 11, palmY - 11 - 6 * su, 5.2, [255, 194, 224], sa);
+            drawSparkle(ctx, palmX + 11, palmY - 7 - 8 * su, 4.2, [255, 240, 182], sa);
           }
         },
       };
@@ -452,7 +427,7 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
           R_shoulder: rot(-0.06 * doze),
           hair_L: rot(0.1 * doze),
           hair_r: rot(0.1 * doze),
-          Expression: { dI: p > 0.07 ? 2 : 0 },
+          Expression: { dI: p > 0.07 ? 8 : 0 },
         };
       } else if (p <= 0.7) {
         const jolt = Math.sin(((p - 0.57) / 0.13) * Math.PI);
@@ -477,7 +452,7 @@ export function evalCustomMove(key: string, pRaw: number): CustomMoveFrame | nul
           L_shoulder: rot(0.16 * env),
           hair_L: rot(-0.08 * sway),
           hair_r: rot(-0.08 * sway),
-          Expression: { dI: p < 0.89 ? 7 : p < 0.94 ? 2 : 0 },
+          Expression: { dI: p < 0.89 ? 7 : p < 0.94 ? 9 : 0 },
         };
       }
       const zzzs: [number, number, number, number, number][] = [

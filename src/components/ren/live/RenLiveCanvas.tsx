@@ -58,7 +58,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       // Prioritize on-demand loading if user triggers special form before idle preload completes
       if (anim === "shadow_wait" && !rigsRef.current.s) {
         loadRig("s").then((rig) => { rigsRef.current.s = rig; }).catch(() => {});
-      } else if (anim === "clover_blessing" && !rigsRef.current.m) {
+      } else if ((anim === "clover_blessing" || anim === "stretch_refresh" || anim === "star_wish") && !rigsRef.current.m) {
         loadRig("m").then((rig) => { rigsRef.current.m = rig; }).catch(() => {});
       } else if (anim.startsWith("doppel_") && !rigsRef.current.d) {
         loadRig("d").then((rig) => { rigsRef.current.d = rig; }).catch(() => {});

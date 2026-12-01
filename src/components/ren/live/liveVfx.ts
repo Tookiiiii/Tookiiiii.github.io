@@ -395,7 +395,8 @@ export function drawNotebookBulb(
   if (bulbU > 0.02) {
     const ba = Math.sin(Math.min(1, bulbU) * Math.PI);
     const bx = cx - 2;
-    const by = y - (24 + 7 * bulbU);
+    // Float cleanly above Ren's silver crown (crown ≈ oy - 196, notebook cy ≈ oy - 110) so it never covers her face
+    const by = cy - (112 + 8 * bulbU);
     const br = 7.2;
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, Math.PI * 2);
@@ -436,6 +437,88 @@ export function drawMagicArc(
   ctx.arc(cx, cy, radius, startRad + 0.25, startRad + sweepRad);
   ctx.strokeStyle = rgba(224, 252, 255, alpha);
   ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawShootingStar(
+  ctx: CanvasRenderingContext2D,
+  x0: number, y0: number, x1: number, y1: number, u: number,
+  rgb: [number, number, number], alpha: number
+): void {
+  if (alpha <= 0.02 || u <= 0 || u >= 1) return;
+  const headU = Math.min(1, u);
+  const tailU = Math.max(0, u - 0.36);
+  const hx = x0 + (x1 - x0) * headU;
+  const hy = y0 + (y1 - y0) * headU;
+  const tx = x0 + (x1 - x0) * tailU;
+  const ty = y0 + (y1 - y0) * tailU;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+  grad.addColorStop(0, rgba(rgb[0], rgb[1], rgb[2], 0));
+  grad.addColorStop(0.55, rgba(rgb[0], rgb[1], rgb[2], alpha * 0.52));
+  grad.addColorStop(1, rgba(255, 252, 236, alpha));
+
+  // Soft outer glow trail
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(hx, hy);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+
+  // Crisp bright meteor core
+  ctx.beginPath();
+  ctx.moveTo(tx + (hx - tx) * 0.3, ty + (hy - ty) * 0.3);
+  ctx.lineTo(hx, hy);
+  ctx.strokeStyle = rgba(255, 255, 255, alpha * 0.92);
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Delicate 4-point starlight head (distinct from cartoon dizzy 5-point stars!)
+  drawSparkle(ctx, hx, hy, 7.6 * Math.sin(u * Math.PI) + 2.2, rgb, alpha);
+  ctx.restore();
+}
+
+export function drawFallingPetal(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number, size: number, ang: number, tumble: number,
+  paleWhite: boolean, alpha: number
+): void {
+  if (alpha <= 0.02) return;
+  // Smooth 3D fluttering squash as the petal tumbles in the breeze
+  const squash = 0.34 + 0.66 * Math.abs(Math.cos(tumble));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ang);
+  ctx.scale(1, squash);
+
+  const grad = ctx.createRadialGradient(-size * 0.15, -size * 0.15, size * 0.08, 0, 0, size);
+  if (paleWhite) {
+    grad.addColorStop(0, rgba(255, 255, 255, alpha));
+    grad.addColorStop(0.65, rgba(255, 230, 240, alpha));
+    grad.addColorStop(1, rgba(245, 186, 212, alpha));
+  } else {
+    grad.addColorStop(0, rgba(255, 240, 246, alpha));
+    grad.addColorStop(0.55, rgba(255, 178, 208, alpha));
+    grad.addColorStop(1, rgba(238, 126, 168, alpha));
+  }
+
+  // Classic notched sakura/flower petal silhouette
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.82);
+  ctx.bezierCurveTo(size * 0.78, size * 0.36, size * 0.86, -size * 0.56, size * 0.24, -size * 0.86);
+  ctx.lineTo(0, -size * 0.52);
+  ctx.lineTo(-size * 0.24, -size * 0.86);
+  ctx.bezierCurveTo(-size * 0.86, -size * 0.56, -size * 0.78, size * 0.36, 0, size * 0.82);
+  ctx.closePath();
+
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = paleWhite ? rgba(212, 146, 176, alpha * 0.78) : rgba(214, 104, 146, alpha * 0.82);
+  ctx.lineWidth = 0.9;
+  ctx.fill();
   ctx.stroke();
   ctx.restore();
 }

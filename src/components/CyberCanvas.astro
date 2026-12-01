@@ -421,7 +421,7 @@
       }
 
       // --- A LAYER: Center Vector Glyph Morphing ---
-      if (anchorBox && anchorBox.visible) {
+      if (anchorBox && anchorBox.visible && !window.__SENRIZAN_BOOT_HIDE_MORPH__) {
         const cx = anchorBox.cx;
         const cy = anchorBox.cy;
         const scale = anchorBox.scale;

@@ -20,7 +20,9 @@ import {
 } from "./armatureEngine";
 import { evalCustomMove } from "./customMoves";
 import {
+  drawBlossom,
   drawClover,
+  drawShootingStar,
   drawSparkle,
   drawStar,
   VFX_HCX,
@@ -57,15 +59,31 @@ const DOPPEL_SHOCK_OY = 205.8;
 const ECG_PATTERN = [10, 10, 10, 10, 8, 14, 11, 12, 13, 12, 14, 8, 10, 10, 10];
 const REN_ONLY_SET = new Set(["ren_body"]);
 const EXCLUDE_REN_BODY = new Set(["ren_body"]);
-const MAGIA_SHIFT = { move: { dy: 156 } };
 
 const LOOK_AT_ALLOWED = new Set<RenAnimKey>([
   "wait", "stance", "stance_con", "idle_look", "music_vibe",
-  "tea_sip", "read_notes", "peek_wave", "star_wish", "shy_peek",
+  "tea_sip", "read_notes", "star_wish", "shy_peek",
   "shadow_wait", "pet_blush", "reaction",
 ]);
 const BLINK_ALLOWED = new Set<RenAnimKey>(["wait", "stance", "stance_con", "shadow_wait"]);
-const PHYSICS_BLOCKED = new Set<RenAnimKey>(["attackv_full", "doppel_intro", "doppel_hover", "doppel_shock"]);
+const PHYSICS_BLOCKED = new Set<RenAnimKey>([
+  "attackv_full", "doppel_intro", "doppel_hover", "doppel_shock",
+]);
+
+// Only stow her staff for the 4 verified empty-handed actions where empty hands truly elevate the pose!
+// wait / sleep_nap / music_vibe / twirl_happy / battle moves all keep her natural official staff grip.
+const EMPTY_HAND_ANIMS = new Set<RenAnimKey>([
+  "clover_blessing",
+  "stretch_refresh",
+  "tea_sip",
+  "read_notes",
+  "twirl_happy",
+]);
+const WEAPON_BONES = [
+  "weapon_L_kaiten", "weapon_L_idou", "weapon_L_accessory01", "weapon_L_accessory02",
+  "weapon_R_kaiten", "weapon_R_idou", "weapon_R_accessory01", "weapon_R_accessory02",
+  "weapon_R2_kaiten", "weapon_R2_idou", "weapon_R2_head", "weapon_R2_accessory01", "weapon_R2_accessory02",
+];
 
 export interface RigBundle {
   r: LoadedRig;
@@ -84,6 +102,7 @@ export class RenLiveDirector {
   private fromTweens: Map<string, TweenState> | null = null;
   private lastRigtweens: Map<string, TweenState> | null = null;
   private lastRigId: "r" | "s" | "d" = "r";
+  private weaponAlpha = 1;
 
   public setAnimation(nextAnim: RenAnimKey, restart = false): void {
     const isSameLoop = nextAnim === this.currentAnim && REN_SPRITES[nextAnim].loop && !restart;
@@ -123,6 +142,15 @@ export class RenLiveDirector {
       allowPhysics: !PHYSICS_BLOCKED.has(anim),
     });
 
+    // Smoothly fade staff out (~200ms) only during verified empty-handed moves, and back in afterward
+    const targetWeaponAlpha = EMPTY_HAND_ANIMS.has(anim) ? 0 : 1;
+    const stepW = dtMs / 200;
+    if (this.weaponAlpha < targetWeaponAlpha) {
+      this.weaponAlpha = Math.min(targetWeaponAlpha, this.weaponAlpha + stepW);
+    } else if (this.weaponAlpha > targetWeaponAlpha) {
+      this.weaponAlpha = Math.max(targetWeaponAlpha, this.weaponAlpha - stepW);
+    }
+
     // Clear canvas in logical CSS pixel space (caller already applied DPR transform)
     ctx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
 
@@ -161,12 +189,22 @@ export class RenLiveDirector {
       baseTweens = res.tweens;
       moveOv = res.overrides;
       vfxDraw = res.drawVfx;
+    } else if (anim === "stretch_refresh") {
+      const res = this.evalStretchRefresh(rigs, p);
+      baseTweens = res.tweens;
+      moveOv = res.overrides;
+      vfxDraw = res.drawVfx;
+    } else if (anim === "star_wish") {
+      const res = this.evalStarWish(rigs, p);
+      baseTweens = res.tweens;
+      moveOv = res.overrides;
+      vfxDraw = res.drawVfx;
     } else if (anim === "activate_cheer") {
-      if (p < 0.79) {
-        const u = p / 0.79;
-        baseTweens = evalPoseTweens(rRig, "activate", u * 288);
-        if (u > 0.25 && u < 0.95) {
-          const mu = (u - 0.25) / 0.7;
+      if (p < 0.82) {
+        const u = p / 0.82;
+        baseTweens = evalPoseTweens(rRig, "activate", u * 420);
+        if (u > 0.2 && u < 0.96) {
+          const mu = (u - 0.2) / 0.76;
           const a = 0.88 * Math.sin(mu * Math.PI);
           vfxDraw = (c) => {
             drawSparkle(c, VFX_OX - 36 + 8 * Math.sin(mu * 6), VFX_OY - 196 - 26 * mu, 6.8, [140, 210, 255], a);
@@ -174,8 +212,8 @@ export class RenLiveDirector {
           };
         }
       } else {
-        const u = (p - 0.79) / 0.21;
-        baseTweens = blendTweenMaps(rRig, evalPoseTweens(rRig, "activate", 288), evalPoseTweens(rRig, "wait", 0), u);
+        const u = (p - 0.82) / 0.18;
+        baseTweens = blendTweenMaps(rRig, evalPoseTweens(rRig, "activate", 420), evalPoseTweens(rRig, "wait", 0), u);
       }
     } else if (anim === "dizzy") {
       const res = this.evalDizzy(rRig, p);
@@ -184,9 +222,12 @@ export class RenLiveDirector {
       vfxDraw = res.drawVfx;
     } else if (anim === "attackv_full") {
       baseTweens = this.evalAttackVFull(rRig, p);
+    } else if (anim === "app") {
+      // Skip the first 26 transparent frames of official app so Ren appears immediately with her warm bow!
+      baseTweens = evalPoseTweens(rRig, "app", 26 + p * (147 - 26));
     } else {
-      // Official loops & one-shots: wait, app, stance, stance_con, reaction
-      const movMax: Record<string, number> = { wait: 99, app: 147, stance: 99, stance_con: 99, reaction: 117 };
+      // Pure official loops & one-shots: wait, stance, stance_con, reaction (100% authentic!)
+      const movMax: Record<string, number> = { wait: 99, stance: 99, stance_con: 99, reaction: 117 };
       const movName = anim in movMax ? anim : "wait";
       baseTweens = evalPoseTweens(rRig, movName, p * (movMax[movName] ?? 99));
     }
@@ -200,12 +241,20 @@ export class RenLiveDirector {
         ? blendTweenMaps(rRig, this.fromTweens, posedTweens, this.blendMs / this.blendDurationMs)
         : posedTweens;
 
-    // Layer live cursor look-at, spring physics & natural blinking on top
+    // Layer live cursor look-at, spring physics, natural flat-brow blinking (dI=9) & smooth staff fade
     const exprTween = finalTweens.get("Expression");
     const shouldBlink = life.autoBlink && (!exprTween || exprTween.dI === 0);
-    const liveOv = shouldBlink
-      ? mergeBoneOverrides(life.overrides, { Expression: { dI: 2 } })
+    let liveOv = shouldBlink
+      ? mergeBoneOverrides(life.overrides, { Expression: { dI: 9 } })
       : life.overrides;
+
+    if (this.weaponAlpha < 0.999) {
+      const wOv: Record<string, BoneOverride> = {};
+      for (const wb of WEAPON_BONES) {
+        wOv[wb] = { alphaMul: this.weaponAlpha };
+      }
+      liveOv = mergeBoneOverrides(liveOv, wOv);
+    }
 
     const items = assembleDrawItems(rRig, finalTweens, { boneOverrides: liveOv });
     renderDrawItems(ctx, rRig, items, CANVAS_OX, CANVAS_OY, STAND_SCALE);
@@ -222,27 +271,29 @@ export class RenLiveDirector {
     let overrides: Record<string, BoneOverride> | undefined;
 
     if (!m) {
-      // Fallback if m rig is still lazy-loading
       tweens = evalPoseTweens(r, "wait", (p * 99) % 99);
       overrides = { Expression: { dI: p > 0.2 && p < 0.85 ? 7 : 0 } };
-    } else if (p <= 0.11) {
-      tweens = crossBlendTweens(r, r, "wait", 0, m, "action_in", 18, p / 0.11, undefined, MAGIA_SHIFT);
+    } else if (p <= 0.16) {
+      // Smooth entry into pure Magia hand-on-heart prayer (stops cleanly at f86 before cast windup!)
+      tweens = crossBlendTweens(r, r, "wait", 0, m, "action_in", 18, p / 0.16, undefined, undefined, true);
+      overrides = { Expression: { dI: p > 0.06 ? 8 : 0 } };
     } else if (p <= 0.62) {
-      const tM = 18 + ((p - 0.11) / 0.51) * (130 - 18);
-      tweens = crossBlendTweens(r, m, "action_in", tM, r, "wait", 0, 0, MAGIA_SHIFT);
-      if (tM >= 106) overrides = { Expression: { dI: 7 } };
-    } else if (p <= 0.73) {
-      const nod = Math.sin(((p - 0.62) / 0.11) * Math.PI);
-      tweens = crossBlendTweens(r, m, "action_in", 130, r, "wait", 0, 0, MAGIA_SHIFT);
+      const tM = 18 + ((p - 0.16) / 0.46) * (86 - 18);
+      tweens = crossBlendTweens(r, m, "action_in", tM, r, "wait", 0, 0, undefined, undefined, true);
+      overrides = { Expression: { dI: tM >= 68 ? 7 : 8 } };
+    } else if (p <= 0.78) {
+      // Warm grateful nod holding sweet smile at serene f86 pose
+      const nod = Math.sin(((p - 0.62) / 0.16) * Math.PI);
+      tweens = crossBlendTweens(r, m, "action_in", 86, r, "wait", 0, 0, undefined, undefined, true);
       overrides = {
-        head: { dkx: -0.11 * nod, dky: 0.11 * nod },
-        front: { dkx: -0.03 * nod, dky: 0.03 * nod },
+        head: { dkx: -0.09 * nod, dky: 0.09 * nod },
+        front: { dkx: -0.025 * nod, dky: 0.025 * nod },
         Expression: { dI: 7 },
       };
     } else {
-      const u = (p - 0.73) / 0.27;
-      tweens = crossBlendTweens(r, m, "action_in", 130, r, "wait", 0, u, MAGIA_SHIFT);
-      overrides = { Expression: { dI: u < 0.3 ? 7 : u < 0.5 ? 2 : 0 } };
+      const u = (p - 0.78) / 0.22;
+      tweens = crossBlendTweens(r, m, "action_in", 86, r, "wait", 0, u, undefined, undefined, true);
+      overrides = { Expression: { dI: u < 0.35 ? 7 : u < 0.55 ? 9 : 0 } };
     }
 
     const clovers: [number, number, number, number, number, number, boolean][] = [
@@ -268,6 +319,103 @@ export class RenLiveDirector {
           const sa = 0.86 * Math.sin(su * Math.PI);
           drawSparkle(c, VFX_HCX - 4 + 14 * Math.cos(su * 8), VFX_OY - 168 - 18 * su, 7.4, [140, 255, 195], sa);
           drawSparkle(c, VFX_HCX + 22 - 12 * Math.sin(su * 8), VFX_OY - 192 - 14 * su, 6.2, [255, 240, 150], sa);
+        }
+      },
+    };
+  }
+
+  private evalStretchRefresh(rigs: RigBundle, p: number) {
+    // Official Magia f165..f360 empty-handed graceful stretch (1:1 root-normalized -> zero tai-chi!)
+    const r = rigs.r;
+    const m = rigs.m;
+    let tweens: Map<string, TweenState>;
+    const dI = p > 0.12 && p < 0.46 ? 8 : p >= 0.46 && p < 0.88 ? 7 : 0;
+    const overrides: Record<string, BoneOverride> = { Expression: { dI } };
+
+    if (!m) {
+      tweens = evalPoseTweens(r, "reaction", p * 117);
+    } else if (p < 0.16) {
+      tweens = crossBlendTweens(r, r, "wait", 0, m, "action_in", 170, p / 0.16, undefined, undefined, true);
+    } else if (p < 0.8) {
+      const tM = 170 + ((p - 0.16) / 0.64) * (350 - 170);
+      tweens = crossBlendTweens(r, m, "action_in", tM, r, "wait", 0, 0, undefined, undefined, true);
+    } else {
+      tweens = crossBlendTweens(r, m, "action_in", 350, r, "wait", 0, (p - 0.8) / 0.2, undefined, undefined, true);
+    }
+
+    const st = Math.sin(Math.max(0, Math.min(1, (p - 0.1) / 0.68)) * Math.PI);
+    return {
+      tweens,
+      overrides,
+      drawVfx: (c: CanvasRenderingContext2D) => {
+        if (st > 0.08) {
+          const sa = 0.92 * st;
+          drawSparkle(c, VFX_HCX - 58, VFX_OY - 186 - 14 * p, 7.2 * st, [112, 232, 188], sa);
+          drawSparkle(c, VFX_HCX + 58, VFX_OY - 188 - 12 * p, 6.4 * st, [152, 214, 255], sa);
+          drawSparkle(c, VFX_HCX + 2, VFX_OY - 214 - 10 * p, 5.4 * st, [255, 236, 146], sa);
+        }
+        if (p > 0.56 && p < 0.9) {
+          const u = (p - 0.56) / 0.34;
+          drawBlossom(c, VFX_HCX + 46, VFX_OY - 144 - 18 * u, 6.4, u * 2.2, 0.86 * Math.sin(u * Math.PI));
+        }
+      },
+    };
+  }
+
+  private evalStarWish(rigs: RigBundle, p: number) {
+    // Authentic official Magia f560..f605 upward sky-gazing pose with GENTLE side-profile faces:
+    // dI=10 (serene closed-eye side wish) -> dI=4 (gentle calm-brow bright blue side gaze) + diagonal meteor shower!
+    const r = rigs.r;
+    const m = rigs.m;
+    const crown = VFX_OY - 196;
+    let tweens: Map<string, TweenState>;
+    let overrides: Record<string, BoneOverride> | undefined;
+
+    if (!m) {
+      tweens = evalPoseTweens(r, "wait", (p * 80) % 99);
+      overrides = {
+        head: { dkx: 0.18 * Math.sin(p * Math.PI), dky: -0.18 * Math.sin(p * Math.PI) },
+        Expression: { dI: p > 0.14 && p < 0.44 ? 8 : p >= 0.44 && p < 0.88 ? 7 : 0 },
+      };
+    } else if (p < 0.18) {
+      tweens = crossBlendTweens(r, r, "wait", 0, m, "action_in", 560, p / 0.18, undefined, undefined, true);
+      if (p > 0.1) overrides = { Expression: { dI: 10 } };
+    } else if (p < 0.82) {
+      const tM = 560 + ((p - 0.18) / 0.64) * (604 - 560);
+      tweens = crossBlendTweens(r, m, "action_in", tM, r, "wait", 0, 0, undefined, undefined, true);
+      // Serene closed-eye wish (dI=10) -> opens gentle bright blue eyes (dI=4) watching the meteors!
+      overrides = { Expression: { dI: p < 0.42 ? 10 : 4 } };
+    } else {
+      const u = (p - 0.82) / 0.18;
+      tweens = crossBlendTweens(r, m, "action_in", 604, r, "wait", 0, u, undefined, undefined, true);
+      overrides = { Expression: { dI: u < 0.4 ? 4 : u < 0.65 ? 9 : 0 } };
+    }
+
+    const motes: [number, number, number, [number, number, number], number, number][] = [
+      [VFX_HCX - 58, VFX_OY - 122, 6.2, [96, 198, 255], 0.06, 0.86],
+      [VFX_HCX + 58, VFX_OY - 140, 5.4, [250, 206, 86], 0.14, 0.92],
+      [VFX_HCX - 28, VFX_OY - 178, 4.6, [156, 224, 255], 0.22, 0.94],
+      [VFX_HCX + 38, VFX_OY - 190, 5.8, [255, 224, 128], 0.18, 0.88],
+      [VFX_HCX - 48, VFX_OY - 198, 3.8, [182, 174, 255], 0.3, 0.95],
+    ];
+
+    return {
+      tweens,
+      overrides,
+      drawVfx: (c: CanvasRenderingContext2D) => {
+        if (p > 0.1 && p < 0.72) {
+          const u1 = (p - 0.1) / 0.62;
+          drawShootingStar(c, VFX_HCX + 76, crown - 34, VFX_HCX - 64, crown + 6, u1, [250, 196, 62], Math.sin(u1 * Math.PI) * 0.96);
+        }
+        if (p > 0.34 && p < 0.92) {
+          const u2 = (p - 0.34) / 0.58;
+          drawShootingStar(c, VFX_HCX + 68, crown - 14, VFX_HCX - 48, crown + 22, u2, [82, 186, 255], Math.sin(u2 * Math.PI) * 0.92);
+        }
+        for (const [mx, my, msz, col, t0, t1] of motes) {
+          if (p < t0 || p > t1) continue;
+          const u = (p - t0) / (t1 - t0);
+          const twinkle = 0.68 + 0.32 * Math.sin(u * Math.PI * 5);
+          drawSparkle(c, mx + 6 * Math.sin(u * 4), my - 26 * u, msz * (0.75 + 0.3 * twinkle), col, Math.sin(u * Math.PI) * twinkle * 0.94);
         }
       },
     };

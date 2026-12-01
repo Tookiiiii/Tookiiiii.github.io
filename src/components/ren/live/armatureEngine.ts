@@ -448,7 +448,8 @@ export function crossBlendTweens(
   tB: number,
   alpha: number,
   shiftA?: Record<string, { dx?: number; dy?: number }>,
-  shiftB?: Record<string, { dx?: number; dy?: number }>
+  shiftB?: Record<string, { dx?: number; dy?: number }>,
+  lockMoveRoot = false
 ): Map<string, TweenState> {
   const rawA = evalPoseTweens(rigA, movA, tA);
   const rawB = evalPoseTweens(rigB, movB, tB);
@@ -460,6 +461,19 @@ export function crossBlendTweens(
       const sb = srcRig.boneMap.get(bone.n);
       if (!tw || !sb) {
         mapped.set(bone.n, hiddenTween());
+        continue;
+      }
+      if (lockMoveRoot && bone.n === "move") {
+        const sh = shift?.move;
+        mapped.set(bone.n, {
+          ...tw,
+          x: sh?.dx ?? 0,
+          y: sh?.dy ?? 0,
+          cX: 1,
+          cY: 1,
+          kX: 0,
+          kY: 0,
+        });
         continue;
       }
       const sh = shift?.[bone.n];

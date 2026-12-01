@@ -140,22 +140,49 @@ html[data-theme="dark"][data-ren-doppel="true"] {
 /* =========================================================
    艺术级终端风格路由转场 + T00k1 开屏模块实体化动画（全纯 GPU 合成层）
    ========================================================= */
+html[data-boot-veil="1"] body > header,
+html[data-boot-veil="1"] main,
+html[data-boot-veil="1"] body > footer,
+html[data-boot-veil="1"] #bgm-terminal-dock,
+html[data-boot-veil="1"] #ren-assistant-boot-host,
+html[data-boot-active="1"] body > header:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] main .term-panel-accent:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] main .term-panel:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] #hero-morph-anchor:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] body > footer:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] #bgm-terminal-dock:not([data-boot-assemble="ready"]),
+html[data-boot-active="1"] #ren-assistant-boot-host:not([data-boot-assemble="ready"]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#ren-assistant-boot-host[data-boot-assemble="hidden"] {
+  opacity: 0 !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+
+#ren-assistant-boot-host[data-boot-assemble="ready"] {
+  opacity: 1 !important;
+  transform: none !important;
+  box-shadow: none !important;
+  transition: opacity 0.3s ease !important;
+}
+
 [data-boot-assemble="hidden"] {
   opacity: 0 !important;
-  transform: translate3d(0, 12px, 0) scale(0.982) !important;
-  pointer-events: none;
+  transform: translate3d(0, 8px, 0) scale(0.988) !important;
+  pointer-events: none !important;
 }
 
 [data-boot-assemble="ready"] {
   opacity: 1 !important;
   transform: translate3d(0, 0, 0) scale(1) !important;
   transition:
-    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.45s ease !important;
-  box-shadow:
-    0 0 24px rgba(var(--accent-rgb), 0.22),
-    inset 0 0 0 1px rgba(var(--accent-rgb), 0.5) !important;
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s ease !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.38) !important;
 }
 
 ::view-transition-old(root),

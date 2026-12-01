@@ -26,7 +26,6 @@ export type RenAnimKey =
   | "tea_sip"
   | "stretch_refresh"
   | "read_notes"
-  | "peek_wave"
   | "star_wish"
   | "dizzy"
   | "shadow_wait"
@@ -94,7 +93,7 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     key: "app",
     src: "/ren/app.webp",
     ...STAND_SIZE,
-    durationMs: 2500,
+    durationMs: 2100,
     loop: false,
   },
   stance: {
@@ -164,7 +163,7 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     key: "twirl_happy",
     src: "/ren/twirl_happy.webp",
     ...STAND_SIZE,
-    durationMs: 2800,
+    durationMs: 3400,
     loop: false,
   },
   sleepy_yawn: {
@@ -207,13 +206,6 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     src: "/ren/read_notes.webp",
     ...STAND_SIZE,
     durationMs: 3000,
-    loop: false,
-  },
-  peek_wave: {
-    key: "peek_wave",
-    src: "/ren/peek_wave.webp",
-    ...STAND_SIZE,
-    durationMs: 2600,
     loop: false,
   },
   star_wish: {
@@ -281,7 +273,6 @@ export const SECONDARY_PRELOAD_KEYS: RenAnimKey[] = [
   "sleep_nap",
   "music_vibe",
   "pet_blush",
-  "peek_wave",
   "reaction",
   "stretch_refresh",
   "clover_blessing",
@@ -364,8 +355,8 @@ export const SHY_PEEK_LINES = [
 ];
 
 export const TWIRL_HAPPY_LINES = [
-  "嘿嘿～转个小圈抖抖裙摆，感觉今天会有好事情发生呢 🌸",
-  "风吹过四叶花发饰的声音，听起来像小小的风铃一样～✨",
+  "呀……接住了一片轻轻飘下来的花瓣，软绵绵的呢 🌸",
+  "花瓣落在手心里的感觉，就像收到了一份小小的幸运 ✨",
 ];
 
 export const SLEEPY_YAWN_LINES = [
@@ -437,11 +428,6 @@ export const READ_NOTES_LINES = [
   "翻翻 Tooki 记下来的小教程，每次都有新收获呢 📖",
 ];
 
-export const PEEK_WAVE_LINES = [
-  "嗨嗨～Tooki 我在这里哦！今天心情怎么样呀 👋",
-  "悄悄探出头朝你挥挥手～需要帮忙随时叫我 🍀",
-];
-
 export const STAR_WISH_LINES = [
   "把小小的心愿托付给星光……愿 Tooki 天天顺心 🌟",
   "仰头看星星的时候，感觉所有烦恼都会变轻呢 ✨",
@@ -452,7 +438,7 @@ export const BATTLE_SLASH_LINES = [
   "Soul Salvation——！这样问题应该就能迎刃而解了吧！",
 ];
 
-/** Curated v4 Theater menu: 12 distinct moves (compact 2-col grid, low duplication) */
+/** Curated v5 Theater menu: 12 highest-quality natural & official moves (6x2 grid) */
 export const THEATER_ACTIONS: {
   id: string;
   label: string;
@@ -460,16 +446,16 @@ export const THEATER_ACTIONS: {
   anim: RenAnimKey;
 }[] = [
   { id: "music_vibe", label: "🎵 听歌热舞", hint: "持续循环", anim: "music_vibe" },
-  { id: "sleep_nap", label: "💤 乖巧小憩", hint: "安详打盹", anim: "sleep_nap" },
+  { id: "sleep_nap", label: "💤 乖巧小憩", hint: "拄杖打盹", anim: "sleep_nap" },
+  { id: "tea_sip", label: "🍵 捧茶暖手", hint: "空手捧杯", anim: "tea_sip" },
+  { id: "stretch_refresh", label: "🌿 元气伸展", hint: "空手舒展", anim: "stretch_refresh" },
+  { id: "read_notes", label: "📖 翻看笔记", hint: "空手托书", anim: "read_notes" },
+  { id: "star_wish", label: "🌟 仰望星愿", hint: "流星许愿", anim: "star_wish" },
+  { id: "activate_cheer", label: "💫 举杖祝福", hint: "官方祈愿", anim: "activate_cheer" },
   { id: "staff_spin", label: "✨ 花式转杖", hint: "360°耍帅", anim: "staff_spin" },
-  { id: "tea_sip", label: "🍵 捧茶暖手", hint: "薄荷小憩", anim: "tea_sip" },
-  { id: "stretch_refresh", label: "🌿 伸个懒腰", hint: "踮脚醒神", anim: "stretch_refresh" },
-  { id: "read_notes", label: "📖 翻看笔记", hint: "灵光一闪", anim: "read_notes" },
-  { id: "peek_wave", label: "👋 探头招手", hint: "元气眨眼", anim: "peek_wave" },
-  { id: "star_wish", label: "🌟 仰望星愿", hint: "星环许愿", anim: "star_wish" },
   { id: "shy_peek", label: "🫣 躲杖偷看", hint: "害羞探头", anim: "shy_peek" },
-  { id: "twirl_happy", label: "🌸 抖裙飘花", hint: "轻跃撒花", anim: "twirl_happy" },
-  { id: "attackv_full", label: "⚔️ 跳劈斩Bug", hint: "落地回站", anim: "attackv_full" },
+  { id: "twirl_happy", label: "🌸 落花接瓣", hint: "伸手接花", anim: "twirl_happy" },
+  { id: "attackv_full", label: "⚔️ 跳劈斩Bug", hint: "官方跳斩", anim: "attackv_full" },
   { id: "doppel_intro", label: "📺 魔女化身", hint: "全站紫联动", anim: "doppel_intro" },
 ];
 

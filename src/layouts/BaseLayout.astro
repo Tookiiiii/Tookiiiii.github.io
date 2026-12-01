@@ -51,6 +51,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
+    <link rel="preload" href="/ren-live/r.rig.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/ren-live/r.atlas.webp" as="image" type="image/webp" />
     <!-- 首帧防闪烁：优先读取本地偏好，否则默认跟随系统明暗色并监听变更 -->
     <script is:inline>
       (function () {
@@ -62,6 +64,15 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         var theme =
           saved === 'dark' || saved === 'light' ? saved : mq && mq.matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
+        try {
+          var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!rm && !sessionStorage.getItem('senrizan_t00k1_boot_v5')) {
+            document.documentElement.dataset.bootVeil = '1';
+            setTimeout(function () {
+              document.documentElement.removeAttribute('data-boot-veil');
+            }, 1500);
+          }
+        } catch (e) {}
         if (mq && !window.__SENRIZAN_THEME_MQ__) {
           window.__SENRIZAN_THEME_MQ__ = true;
           var onChange = function (e) {
@@ -106,10 +117,10 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
     <Footer />
 
-    <!-- 跨页持久化双灵魂挂件：左下 BGM 播放器 + 右下五十铃怜 v3 AI 小人 -->
+    <!-- 跨页持久化双灵魂挂件：左下 BGM 播放器 + 右下五十铃怜 AI 小人 -->
     <BgmPlayer />
-    <div transition:persist="ren-assistant-island">
-      <RenAssistant client:idle />
+    <div id="ren-assistant-boot-host" transition:persist="ren-assistant-island">
+      <RenAssistant client:load />
     </div>
 
     <script is:inline>
