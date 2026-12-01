@@ -16,9 +16,11 @@ import {
   isMusicPrompt,
   isNightHours,
   MUSIC_VIBE_LINES,
+  PEEK_WAVE_LINES,
   PET_BLUSH_LINES,
   PET_HOP_LINES,
   pickRandom,
+  READ_NOTES_LINES,
   REN_SPRITES,
   type RenAnimKey,
   type RenMood,
@@ -26,10 +28,15 @@ import {
   SECONDARY_PRELOAD_KEYS,
   SHOCK_PURIFY_LINES,
   SHY_PEEK_LINES,
+  SLEEP_NAP_LINES,
   SLEEPY_WHISPERS,
   SLEEPY_YAWN_LINES,
+  STAFF_SPIN_LINES,
   STAGE_HEIGHT,
   STAGE_WIDTH,
+  STAR_WISH_LINES,
+  STRETCH_REFRESH_LINES,
+  TEA_SIP_LINES,
   THEATER_ACTIONS,
   THINKING_LINES,
   TWIRL_HAPPY_LINES,
@@ -70,7 +77,7 @@ function SoulGemBadge({
   return (
     <div
       className="relative flex items-center gap-1 rounded-full px-2 py-0.5 font-mono border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] shadow-sm select-none transition-colors"
-      title={`灵魂宝石清澈度：${clamped}%${isDoppel ? "（魔女化中）" : ""}`}
+      aria-label={`灵魂宝石清澈度 ${clamped}%`}
     >
       <svg
         viewBox="0 0 24 30"
@@ -152,11 +159,13 @@ export default function RenAssistant() {
   const pokeTimesRef = useRef<number[]>([]);
   const dizzyLockedUntilRef = useRef<number>(0);
   const dizzyExtraClicksRef = useRef<number>(0);
-  const petToggleRef = useRef<boolean>(false);
-  const happyToggleRef = useRef<boolean>(false);
-  const shyToggleRef = useRef<boolean>(false);
+  const petIdxRef = useRef<number>(0);
+  const happyIdxRef = useRef<number>(0);
+  const shyIdxRef = useRef<number>(0);
+  const battleIdxRef = useRef<number>(0);
+  const isBgmPlayingRef = useRef<boolean>(false);
   const lastActivityRef = useRef<number>(Date.now());
-  const lastBgmReactRef = useRef<number>(0);
+  const lastBgmLineRef = useRef<number>(0);
   const isMountedRef = useRef(true);
 
   const isDoppel =
@@ -223,10 +232,12 @@ export default function RenAssistant() {
   };
 
   const baseIdleAnim = useCallback((): RenAnimKey => {
-    return isNightHours() ? "flatline" : "wait";
+    if (isBgmPlayingRef.current) return "music_vibe";
+    return isNightHours() ? "sleep_nap" : "wait";
   }, []);
 
   const settleIdleOrStance = useCallback((): RenAnimKey => {
+    if (isBgmPlayingRef.current) return "music_vibe";
     return isHoveredRef.current ? "stance" : baseIdleAnim();
   }, [baseIdleAnim]);
 
@@ -251,6 +262,13 @@ export default function RenAssistant() {
       // ignore
     }
 
+    try {
+      const audio = document.getElementById("bgm-audio") as HTMLAudioElement | null;
+      isBgmPlayingRef.current = Boolean(audio && !audio.paused);
+    } catch {
+      // ignore
+    }
+
     const startTimer = setTimeout(() => {
       if (!isMountedRef.current) return;
       setAnim("app");
@@ -262,7 +280,13 @@ export default function RenAssistant() {
       animTimerRef.current = setTimeout(() => {
         if (isMountedRef.current) {
           setAnim(
-            isHoveredRef.current ? "stance" : isNightHours() ? "flatline" : "wait"
+            isBgmPlayingRef.current
+              ? "music_vibe"
+              : isHoveredRef.current
+                ? "stance"
+                : isNightHours()
+                  ? "sleep_nap"
+                  : "wait"
           );
         }
       }, REN_SPRITES.app.durationMs);
@@ -331,22 +355,40 @@ export default function RenAssistant() {
     [settleIdleOrStance]
   );
 
-  // Subtle BGM vibe reaction when user starts playing music
+  // Continuous BGM groove dance: dances seamlessly while BGM plays, resumes after interruptions, stops when paused
   useEffect(() => {
     const onBgm = (e: Event) => {
       const detail = (e as CustomEvent<{ playing?: boolean }>).detail;
-      if (!detail?.playing) return;
-      const now = Date.now();
-      if (now - lastBgmReactRef.current < 45000) return;
-      if (anim === "wait" && !isThinking && !isDoppel && !isCollapsed) {
-        lastBgmReactRef.current = now;
-        playOneShot("music_vibe");
-        speak(pickRandom(MUSIC_VIBE_LINES), 4200);
+      const playing = Boolean(detail?.playing);
+      isBgmPlayingRef.current = playing;
+
+      if (playing) {
+        if (
+          !isThinking &&
+          !isDoppel &&
+          !isCollapsed &&
+          anim !== "dizzy" &&
+          Date.now() >= dizzyLockedUntilRef.current
+        ) {
+          clearTimer(animTimerRef);
+          clearTimer(shadowChainRef);
+          setAnim("music_vibe");
+          const now = Date.now();
+          if (now - lastBgmLineRef.current > 18000) {
+            lastBgmLineRef.current = now;
+            speak(pickRandom(MUSIC_VIBE_LINES), 4200);
+          }
+        }
+      } else if (anim === "music_vibe" && !isThinking && !isDoppel) {
+        clearTimer(animTimerRef);
+        setAnim(
+          isHoveredRef.current ? "stance" : isNightHours() ? "sleep_nap" : "wait"
+        );
       }
     };
     window.addEventListener("bgm:state", onBgm);
     return () => window.removeEventListener("bgm:state", onBgm);
-  }, [anim, isCollapsed, isDoppel, isThinking, playOneShot, speak]);
+  }, [anim, isCollapsed, isDoppel, isThinking, speak]);
 
   const triggerDoppelSequence = useCallback(
     (customLine?: string, immediate = false) => {
@@ -430,19 +472,26 @@ export default function RenAssistant() {
       }
 
       const idleSec = (Date.now() - lastActivityRef.current) / 1000;
+      if (isBgmPlayingRef.current || anim === "music_vibe") {
+        return;
+      }
+
       if ((idleSec > 135 || isNightHours()) && anim === "wait") {
-        playOneShot("sleepy_yawn", "flatline");
+        playOneShot("sleepy_yawn", "sleep_nap");
         speak(pickRandom(SLEEPY_YAWN_LINES), 4600);
         return;
       }
 
       const roll = Math.random();
-      if (anim === "wait" && roll < 0.45) {
+      if (anim === "wait" && roll < 0.48) {
         const idlePool: { anim: RenAnimKey; lines: string[] }[] = [
           { anim: "idle_look", lines: IDLE_LOOK_LINES },
           { anim: "shy_peek", lines: SHY_PEEK_LINES },
           { anim: "twirl_happy", lines: TWIRL_HAPPY_LINES },
-          { anim: "music_vibe", lines: MUSIC_VIBE_LINES },
+          { anim: "tea_sip", lines: TEA_SIP_LINES },
+          { anim: "read_notes", lines: READ_NOTES_LINES },
+          { anim: "stretch_refresh", lines: STRETCH_REFRESH_LINES },
+          { anim: "star_wish", lines: STAR_WISH_LINES },
           ...(idleSec > 60
             ? [{ anim: "sleepy_yawn" as RenAnimKey, lines: SLEEPY_YAWN_LINES }]
             : []),
@@ -454,7 +503,7 @@ export default function RenAssistant() {
         }
       } else if (roll > 0.72) {
         const line =
-          anim === "flatline" || isNightHours()
+          anim === "sleep_nap" || isNightHours()
             ? pickRandom(SLEEPY_WHISPERS)
             : pickRandom(IDLE_WHISPERS);
         speak(line, 4800);
@@ -531,15 +580,23 @@ export default function RenAssistant() {
       return;
     }
 
-    setPurity((p) => Math.min(100, p + 10));
-    petToggleRef.current = !petToggleRef.current;
-    if (petToggleRef.current) {
-      playOneShot("pet_blush");
-      speak(pickRandom(PET_BLUSH_LINES), 3800);
-    } else {
-      playOneShot("reaction");
-      speak(pickRandom(PET_HOP_LINES), 3800);
+    if (anim === "sleep_nap") {
+      setPurity((p) => Math.min(100, p + 10));
+      playOneShot("stretch_refresh", isBgmPlayingRef.current ? "music_vibe" : "wait");
+      speak(pickRandom(STRETCH_REFRESH_LINES), 4000);
+      return;
     }
+
+    setPurity((p) => Math.min(100, p + 10));
+    const petRotation: { anim: RenAnimKey; lines: string[] }[] = [
+      { anim: "pet_blush", lines: PET_BLUSH_LINES },
+      { anim: "peek_wave", lines: PEEK_WAVE_LINES },
+      { anim: "reaction", lines: PET_HOP_LINES },
+    ];
+    const picked = petRotation[petIdxRef.current % petRotation.length];
+    petIdxRef.current += 1;
+    playOneShot(picked.anim);
+    speak(pickRandom(picked.lines), 3800);
   };
 
   const dispatchChat = async (
@@ -610,32 +667,53 @@ export default function RenAssistant() {
       }
       if (mood === "battle" || isBattlePrompt(userMessage)) {
         setPurity((p) => Math.max(20, p - 4));
-        playOneShot("attackv_full");
+        const battlePool: RenAnimKey[] = ["attackv_full", "staff_spin"];
+        const chosen = battlePool[battleIdxRef.current % battlePool.length];
+        battleIdxRef.current += 1;
+        playOneShot(chosen);
         speak(replyText);
         return;
       }
       if (isMusicPrompt(userMessage)) {
         setPurity((p) => Math.min(100, p + 8));
-        playOneShot("music_vibe");
+        clearTimer(animTimerRef);
+        setAnim("music_vibe");
+        setAnimNonce((n) => n + 1);
+        if (!isBgmPlayingRef.current) {
+          animTimerRef.current = setTimeout(() => {
+            if (isMountedRef.current && !isBgmPlayingRef.current) {
+              setAnim(settleIdleOrStance());
+            }
+          }, REN_SPRITES.music_vibe.durationMs * 2);
+        }
         speak(replyText);
         return;
       }
       if (mood === "happy") {
         setPurity((p) => Math.min(100, p + 10));
-        happyToggleRef.current = !happyToggleRef.current;
-        playOneShot(happyToggleRef.current ? "twirl_happy" : "activate_cheer");
+        const happyPool: RenAnimKey[] = [
+          "twirl_happy",
+          "star_wish",
+          "stretch_refresh",
+          "activate_cheer",
+        ];
+        const chosen = happyPool[happyIdxRef.current % happyPool.length];
+        happyIdxRef.current += 1;
+        playOneShot(chosen);
         speak(replyText);
         return;
       }
       if (mood === "shy") {
         setPurity((p) => Math.min(100, p + 8));
-        shyToggleRef.current = !shyToggleRef.current;
-        playOneShot(shyToggleRef.current ? "shy_peek" : "pet_blush");
+        const shyPool: RenAnimKey[] = ["shy_peek", "peek_wave", "tea_sip"];
+        const chosen = shyPool[shyIdxRef.current % shyPool.length];
+        shyIdxRef.current += 1;
+        playOneShot(chosen);
         speak(replyText);
         return;
       }
       if (mood === "sleepy") {
-        playOneShot("sleepy_yawn", "flatline");
+        playOneShot("sleepy_yawn", "sleep_nap");
         speak(replyText);
         return;
       }
@@ -645,7 +723,13 @@ export default function RenAssistant() {
         if (next <= 0) {
           triggerDoppelSequence(replyText);
         } else {
-          setAnim(settleIdleOrStance());
+          if (/(笔记|教程|逆向|代码|ctf|工具|原理|学习|茶|休息)/i.test(userMessage)) {
+            playOneShot(
+              /(茶|休息|喝)/i.test(userMessage) ? "tea_sip" : "read_notes"
+            );
+          } else {
+            setAnim(settleIdleOrStance());
+          }
           speak(replyText);
         }
         return next;
@@ -731,39 +815,31 @@ export default function RenAssistant() {
       speak("……感觉有一点阴沉……不过只要摸摸我就会好起来的。", 4800);
       return;
     }
-    if (item.anim === "attackv_full") {
-      playOneShot("attackv_full");
-      speak(pickRandom(BATTLE_SLASH_LINES), 4200);
-      return;
+    const lineMap: Partial<Record<RenAnimKey, string[]>> = {
+      attackv_full: BATTLE_SLASH_LINES,
+      music_vibe: MUSIC_VIBE_LINES,
+      sleep_nap: SLEEP_NAP_LINES,
+      staff_spin: STAFF_SPIN_LINES,
+      tea_sip: TEA_SIP_LINES,
+      stretch_refresh: STRETCH_REFRESH_LINES,
+      read_notes: READ_NOTES_LINES,
+      peek_wave: PEEK_WAVE_LINES,
+      star_wish: STAR_WISH_LINES,
+      shy_peek: SHY_PEEK_LINES,
+      twirl_happy: TWIRL_HAPPY_LINES,
+      sleepy_yawn: SLEEPY_YAWN_LINES,
+    };
+
+    if (item.anim === "twirl_happy" || item.anim === "star_wish" || item.anim === "tea_sip") {
+      setPurity((p) => Math.min(100, p + 10));
     }
     if (item.anim === "activate_cheer") {
       playOneShot("activate_cheer");
       speak("嗯……希望这份小小的魔力能给 Tooki 带来好运 ✨", 3800);
       return;
     }
-    if (item.anim === "music_vibe") {
-      playOneShot("music_vibe");
-      speak(pickRandom(MUSIC_VIBE_LINES), 4200);
-      return;
-    }
-    if (item.anim === "shy_peek") {
-      playOneShot("shy_peek");
-      speak(pickRandom(SHY_PEEK_LINES), 4000);
-      return;
-    }
-    if (item.anim === "twirl_happy") {
-      setPurity((p) => Math.min(100, p + 10));
-      playOneShot("twirl_happy");
-      speak(pickRandom(TWIRL_HAPPY_LINES), 4000);
-      return;
-    }
-    if (item.anim === "sleepy_yawn") {
-      playOneShot("sleepy_yawn");
-      speak(pickRandom(SLEEPY_YAWN_LINES), 4400);
-      return;
-    }
     playOneShot(item.anim);
-    speak(pickRandom(IDLE_LOOK_LINES), 3600);
+    speak(pickRandom(lineMap[item.anim] ?? IDLE_LOOK_LINES), 4200);
   };
 
   const toggleCollapsed = (next: boolean) => {
@@ -806,52 +882,125 @@ export default function RenAssistant() {
       style={{ touchAction: "none" }}
       onMouseEnter={() => setIsContainerHovered(true)}
       onMouseLeave={() => setIsContainerHovered(false)}
-      className="fixed bottom-5 right-5 z-[9999] flex flex-col items-end select-none"
+      className="fixed bottom-4 right-3 z-[9999] flex flex-col items-end select-none"
     >
-      {/* Speech Bubble — Clean Minimalist Card */}
-      <AnimatePresence>
-        {speech && (
-          <motion.div
-            key={speech}
-            initial={{ opacity: 0, y: 6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.96, transition: { duration: 0.16 } }}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseEnter={() => setIsBubbleHovered(true)}
-            onMouseLeave={() => setIsBubbleHovered(false)}
-            className="absolute right-[216px] bottom-[84px] w-[238px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5"
-            style={{ pointerEvents: "auto" }}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSpeech(null);
-              }}
-              aria-label="关闭气泡"
-              className="float-right ml-1.5 -mt-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] text-xs leading-none cursor-pointer"
-            >
-              ×
-            </button>
-            <p className="m-0 text-[12.5px]">{speech}</p>
-            <div className="absolute top-1/2 -right-[5px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Main row: [Left Speech Bubble + Double-Buffered Sprite Stage] + [Right Hover-Reveal Action Dock] */}
+      <div className="relative flex items-end gap-1">
+        <div className="relative">
+          {/* Speech Bubble anchored cleanly to Ren's LEFT (zero collision with Right Action Dock) */}
+          <AnimatePresence>
+            {speech && (
+              <motion.div
+                key={speech}
+                initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.96, transition: { duration: 0.16 } }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseEnter={() => setIsBubbleHovered(true)}
+                onMouseLeave={() => setIsBubbleHovered(false)}
+                className="absolute right-full mr-1.5 bottom-[98px] w-[240px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5 z-30"
+                style={{ pointerEvents: "auto" }}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSpeech(null);
+                  }}
+                  aria-label="关闭气泡"
+                  className="float-right ml-1.5 -mt-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] text-xs leading-none cursor-pointer"
+                >
+                  ×
+                </button>
+                <p className="m-0 text-[12.5px]">{speech}</p>
+                <div className="absolute top-1/2 -right-[5px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-      {/* Main row: Hover-Reveal Minimal Action Dock (left) + Double-Buffered Sprite Stage (right) */}
-      <div className="relative flex items-end gap-1.5">
+          {/* Double-Buffered Zero-Blink Sprite Stage (no native title tooltip blocking Ren) */}
+          <div
+            onPointerDown={(e) => {
+              pointerStartRef.current = { x: e.clientX, y: e.clientY };
+              dragControls.start(e);
+            }}
+            onPointerUp={(e) => {
+              const start = pointerStartRef.current;
+              pointerStartRef.current = null;
+              if (!start) return;
+              const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+              if (dist < 6) {
+                handleRenClick();
+              }
+            }}
+            onMouseEnter={() => {
+              isHoveredRef.current = true;
+              if (
+                (anim === "wait" || anim === "idle_look") &&
+                !isThinking &&
+                !isBgmPlayingRef.current
+              ) {
+                clearTimer(animTimerRef);
+                setAnim("stance");
+              }
+            }}
+            onMouseLeave={() => {
+              isHoveredRef.current = false;
+              if (anim === "stance" && !isThinking) {
+                setAnim(baseIdleAnim());
+              }
+            }}
+            style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT }}
+            className="relative cursor-pointer active:cursor-grabbing overflow-visible"
+          >
+            {isDarkAura && (
+              <div
+                className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-32 h-6 rounded-full bg-purple-500/30 blur-md"
+                aria-hidden="true"
+              />
+            )}
+
+            {slots.map((slot, idx) => {
+              if (!slot) return null;
+              const isCurrent = idx === activeSlot;
+              return (
+                <img
+                  key={`slot-${idx}-${slot.sprite.key}-${slot.sprite.loop ? "loop" : slot.nonce}`}
+                  src={slot.sprite.src}
+                  alt={isCurrent ? "五十铃怜看板娘" : ""}
+                  aria-hidden={!isCurrent}
+                  width={slot.sprite.width}
+                  height={slot.sprite.height}
+                  decoding="sync"
+                  draggable={false}
+                  style={{
+                    width: slot.sprite.width,
+                    height: slot.sprite.height,
+                    left: slot.sprite.offsetX,
+                    top: slot.sprite.offsetY,
+                    maxWidth: "none",
+                    opacity: isCurrent ? 1 : 0,
+                    visibility: isCurrent ? "visible" : "hidden",
+                  }}
+                  className="pointer-events-none absolute select-none drop-shadow-[0_6px_14px_rgba(15,40,30,0.2)]"
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right-Side Hover-Reveal Action Dock (strictly separated from left Speech Bubble) */}
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className={`relative flex flex-col items-end gap-1.5 mb-2 z-20 transition-all duration-200 ${
+          className={`relative flex flex-col items-center gap-1.5 mb-2 z-20 transition-all duration-200 ${
             showControls
               ? "opacity-100 translate-x-0 pointer-events-auto"
-              : "opacity-0 translate-x-2 pointer-events-none"
+              : "opacity-0 -translate-x-2 pointer-events-none"
           }`}
         >
           <SoulGemBadge purity={purity} isDoppel={isDoppel} />
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col items-center gap-1">
             <button
               type="button"
               onClick={(e) => {
@@ -861,7 +1010,6 @@ export default function RenAssistant() {
                 setShowInput((v) => !v);
               }}
               className="w-8 h-8 rounded-full shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] text-[var(--accent)] hover:border-[var(--border-bright)] flex items-center justify-center cursor-pointer"
-              title="和怜聊天"
               aria-label="和怜聊天"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
@@ -882,7 +1030,6 @@ export default function RenAssistant() {
                   ? "bg-purple-600 text-white border-purple-400 animate-pulse"
                   : "bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)]"
               } ${isThinking ? "opacity-50 cursor-not-allowed" : ""}`}
-              title={isDoppel ? "净化灵魂宝石" : "递上四叶草"}
               aria-label={isDoppel ? "净化灵魂宝石" : "递上四叶草"}
             >
               <span className="text-xs leading-none">{isDoppel ? "✨" : "🍀"}</span>
@@ -897,7 +1044,6 @@ export default function RenAssistant() {
                 setShowTheater((v) => !v);
               }}
               className="w-8 h-8 rounded-full shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)] text-xs leading-none flex items-center justify-center cursor-pointer"
-              title="形态小剧场"
               aria-label="形态小剧场"
             >
               🎭
@@ -910,7 +1056,6 @@ export default function RenAssistant() {
                 toggleCollapsed(true);
               }}
               className="w-8 h-6 rounded-full shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-dim)] hover:border-[var(--border-mid)] font-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer"
-              title="暂时收起"
               aria-label="暂时收起怜"
             >
               —
@@ -920,19 +1065,19 @@ export default function RenAssistant() {
           <AnimatePresence>
             {showTheater && (
               <motion.div
-                initial={{ opacity: 0, x: 8, scale: 0.96 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 8, scale: 0.96 }}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-10 bottom-0 w-44 rounded-lg p-1.5 shadow-[var(--panel-accent-shadow)] border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] z-30"
+                className="absolute right-0 bottom-full mb-2 w-[236px] rounded-lg p-1.5 shadow-[var(--panel-accent-shadow)] border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] z-40"
               >
-                <div className="grid grid-cols-1 gap-0.5">
+                <div className="grid grid-cols-2 gap-1">
                   {THEATER_ACTIONS.map((item) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => handleTheaterPick(item)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                      className={`w-full text-left px-2 py-1.5 rounded-md text-[11.5px] leading-tight whitespace-nowrap transition-colors cursor-pointer ${
                         anim === item.anim
                           ? "bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] font-semibold"
                           : "hover:bg-[var(--bg-subtle)] text-[var(--text-main)]"
@@ -945,76 +1090,6 @@ export default function RenAssistant() {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
-
-        {/* Double-Buffered Zero-Blink Sprite Stage */}
-        <div
-          onPointerDown={(e) => {
-            pointerStartRef.current = { x: e.clientX, y: e.clientY };
-            dragControls.start(e);
-          }}
-          onPointerUp={(e) => {
-            const start = pointerStartRef.current;
-            pointerStartRef.current = null;
-            if (!start) return;
-            const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-            if (dist < 6) {
-              handleRenClick();
-            }
-          }}
-          onMouseEnter={() => {
-            isHoveredRef.current = true;
-            if (
-              (anim === "wait" || anim === "flatline" || anim === "idle_look") &&
-              !isThinking
-            ) {
-              clearTimer(animTimerRef);
-              setAnim("stance");
-            }
-          }}
-          onMouseLeave={() => {
-            isHoveredRef.current = false;
-            if (anim === "stance" && !isThinking) {
-              setAnim(baseIdleAnim());
-            }
-          }}
-          style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT }}
-          className="relative cursor-pointer active:cursor-grabbing overflow-visible"
-          title={isDoppel ? "点击净化 ⚡" : "摸摸怜的头 🍀"}
-        >
-          {isDarkAura && (
-            <div
-              className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-purple-500/30 blur-md"
-              aria-hidden="true"
-            />
-          )}
-
-          {slots.map((slot, idx) => {
-            if (!slot) return null;
-            const isCurrent = idx === activeSlot;
-            return (
-              <img
-                key={`slot-${idx}-${slot.sprite.key}-${slot.sprite.loop ? "loop" : slot.nonce}`}
-                src={slot.sprite.src}
-                alt={isCurrent ? "五十铃怜看板娘" : ""}
-                aria-hidden={!isCurrent}
-                width={slot.sprite.width}
-                height={slot.sprite.height}
-                decoding="sync"
-                draggable={false}
-                style={{
-                  width: slot.sprite.width,
-                  height: slot.sprite.height,
-                  left: slot.sprite.offsetX,
-                  top: slot.sprite.offsetY,
-                  maxWidth: "none",
-                  opacity: isCurrent ? 1 : 0,
-                  visibility: isCurrent ? "visible" : "hidden",
-                }}
-                className="pointer-events-none absolute select-none drop-shadow-[0_6px_14px_rgba(15,40,30,0.2)]"
-              />
-            );
-          })}
         </div>
       </div>
 

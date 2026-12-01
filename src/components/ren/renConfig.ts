@@ -21,7 +21,13 @@ export type RenAnimKey =
   | "shy_peek"
   | "twirl_happy"
   | "sleepy_yawn"
-  | "flatline"
+  | "sleep_nap"
+  | "staff_spin"
+  | "tea_sip"
+  | "stretch_refresh"
+  | "read_notes"
+  | "peek_wave"
+  | "star_wish"
   | "dizzy"
   | "shadow_wait"
   | "attackv_full"
@@ -40,12 +46,12 @@ export interface RenSpriteMeta {
   loop: boolean;
 }
 
-/** Display scale for regular/shadow/slash animations relative to native WebP size */
-export const STAND_DISPLAY_SCALE = 0.64;
+/** Display scale for regular/shadow/slash animations relative to 496x454 HD WebP (~2.0x Retina density) */
+export const STAND_DISPLAY_SCALE = 250 / 496;
 
-/** Expanded zero-clip standing box (328x300 native -> 210x192 CSS, keeping character exact same size) */
-export const STAGE_WIDTH = Math.round(328 * STAND_DISPLAY_SCALE); // 210px
-export const STAGE_HEIGHT = Math.round(300 * STAND_DISPLAY_SCALE); // 192px
+/** Enlarged HD zero-clip standing box (496x454 native -> 250x229 CSS, ~19% larger & crisp) */
+export const STAGE_WIDTH = Math.round(496 * STAND_DISPLAY_SCALE); // 250px
+export const STAGE_HEIGHT = Math.round(454 * STAND_DISPLAY_SCALE); // 229px
 
 const STAND_SIZE = {
   width: STAGE_WIDTH,
@@ -54,20 +60,20 @@ const STAND_SIZE = {
   offsetY: 0,
 };
 
-/** attackv_full (465x522 native, anchorOffsetPx=[-117.78, -85.8]) -> 0.0px boot alignment */
+/** attackv_full (717x789 native, anchorOffsetPx=[-178.18, -129.8]) -> 0.0px boot alignment */
 const SLASH_SIZE = {
-  width: Math.round(465 * STAND_DISPLAY_SCALE), // 298px
-  height: Math.round(522 * STAND_DISPLAY_SCALE), // 334px
-  offsetX: Math.round(-117.78 * STAND_DISPLAY_SCALE), // -75px
-  offsetY: Math.round(-85.8 * STAND_DISPLAY_SCALE), // -55px
+  width: Math.round(717 * STAND_DISPLAY_SCALE), // 361px
+  height: Math.round(789 * STAND_DISPLAY_SCALE), // 398px
+  offsetX: Math.round(-178.18 * STAND_DISPLAY_SCALE), // -90px
+  offsetY: Math.round(-129.8 * STAND_DISPLAY_SCALE), // -65px
 };
 
-/** Uniform Doppel display scale: doppel_intro (396x456) embeds doppel_hover (239x399) at (92, 6) for 0.0px handoff */
-const DOPPEL_DISPLAY_SCALE = 0.66;
-const DOPPEL_HOVER_W = Math.round(239 * DOPPEL_DISPLAY_SCALE); // 158px
-const DOPPEL_HOVER_H = Math.round(399 * DOPPEL_DISPLAY_SCALE); // 263px
-const DOPPEL_HOVER_OX = Math.round((STAGE_WIDTH - DOPPEL_HOVER_W) / 2); // 26px
-const DOPPEL_HOVER_OY = STAGE_HEIGHT - DOPPEL_HOVER_H; // -71px
+/** Uniform Doppel display scale: doppel_intro (601x692) embeds doppel_hover (363x605) at (140, 9) for 0.0px handoff */
+const DOPPEL_DISPLAY_SCALE = 0.52;
+const DOPPEL_HOVER_W = Math.round(363 * DOPPEL_DISPLAY_SCALE); // 189px
+const DOPPEL_HOVER_H = Math.round(605 * DOPPEL_DISPLAY_SCALE); // 315px
+const DOPPEL_HOVER_OX = Math.round((STAGE_WIDTH - DOPPEL_HOVER_W) / 2); // 31px
+const DOPPEL_HOVER_OY = STAGE_HEIGHT - DOPPEL_HOVER_H; // -86px
 
 export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
   wait: {
@@ -137,8 +143,8 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     key: "music_vibe",
     src: "/ren/music_vibe.webp",
     ...STAND_SIZE,
-    durationMs: 3000,
-    loop: false,
+    durationMs: 2400,
+    loop: true,
   },
   shy_peek: {
     key: "shy_peek",
@@ -161,12 +167,54 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
     durationMs: 3300,
     loop: false,
   },
-  flatline: {
-    key: "flatline",
-    src: "/ren/flatline.webp",
+  sleep_nap: {
+    key: "sleep_nap",
+    src: "/ren/sleep_nap.webp",
     ...STAND_SIZE,
-    durationMs: 1700,
+    durationMs: 3600,
     loop: true,
+  },
+  staff_spin: {
+    key: "staff_spin",
+    src: "/ren/staff_spin.webp",
+    ...STAND_SIZE,
+    durationMs: 2700,
+    loop: false,
+  },
+  tea_sip: {
+    key: "tea_sip",
+    src: "/ren/tea_sip.webp",
+    ...STAND_SIZE,
+    durationMs: 2900,
+    loop: false,
+  },
+  stretch_refresh: {
+    key: "stretch_refresh",
+    src: "/ren/stretch_refresh.webp",
+    ...STAND_SIZE,
+    durationMs: 2800,
+    loop: false,
+  },
+  read_notes: {
+    key: "read_notes",
+    src: "/ren/read_notes.webp",
+    ...STAND_SIZE,
+    durationMs: 3000,
+    loop: false,
+  },
+  peek_wave: {
+    key: "peek_wave",
+    src: "/ren/peek_wave.webp",
+    ...STAND_SIZE,
+    durationMs: 2600,
+    loop: false,
+  },
+  star_wish: {
+    key: "star_wish",
+    src: "/ren/star_wish.webp",
+    ...STAND_SIZE,
+    durationMs: 2900,
+    loop: false,
   },
   dizzy: {
     key: "dizzy",
@@ -192,10 +240,10 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
   doppel_intro: {
     key: "doppel_intro",
     src: "/ren/doppel_intro.webp",
-    width: Math.round(396 * DOPPEL_DISPLAY_SCALE), // 261px
-    height: Math.round(456 * DOPPEL_DISPLAY_SCALE), // 301px
-    offsetX: DOPPEL_HOVER_OX - Math.round(92 * DOPPEL_DISPLAY_SCALE), // -35px
-    offsetY: DOPPEL_HOVER_OY - Math.round(6 * DOPPEL_DISPLAY_SCALE), // -75px
+    width: Math.round(601 * DOPPEL_DISPLAY_SCALE), // 313px
+    height: Math.round(692 * DOPPEL_DISPLAY_SCALE), // 360px
+    offsetX: DOPPEL_HOVER_OX - Math.round(140 * DOPPEL_DISPLAY_SCALE), // -42px
+    offsetY: DOPPEL_HOVER_OY - Math.round(9 * DOPPEL_DISPLAY_SCALE), // -91px
     durationMs: 2880,
     loop: false,
   },
@@ -212,10 +260,10 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
   doppel_shock: {
     key: "doppel_shock",
     src: "/ren/doppel_shock.webp",
-    width: 146,
-    height: 294,
-    offsetX: Math.round((STAGE_WIDTH - 146) / 2),
-    offsetY: STAGE_HEIGHT - 294 + 8,
+    width: 174,
+    height: 350,
+    offsetX: Math.round((STAGE_WIDTH - 174) / 2),
+    offsetY: STAGE_HEIGHT - 350 + 10,
     durationMs: 1540,
     loop: false,
   },
@@ -223,18 +271,24 @@ export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
 
 export const SECONDARY_PRELOAD_KEYS: RenAnimKey[] = [
   "stance",
+  "sleep_nap",
+  "music_vibe",
   "pet_blush",
+  "peek_wave",
   "reaction",
+  "stretch_refresh",
   "clover_blessing",
+  "staff_spin",
+  "tea_sip",
+  "read_notes",
+  "star_wish",
   "activate_cheer",
   "idle_look",
-  "music_vibe",
   "shy_peek",
   "twirl_happy",
   "sleepy_yawn",
   "stance_con",
   "dizzy",
-  "flatline",
   "shadow_wait",
   "attackv_full",
   "app",
@@ -351,26 +405,65 @@ export const SHOCK_PURIFY_LINES = [
   "呜哇被电醒了——！！灵魂宝石恢复清澈啦，真是帮大忙了 ✨",
 ];
 
+export const SLEEP_NAP_LINES = [
+  "……呼……靠着法杖眯一小会儿，好暖和……💤",
+  "……Zzz……如果 Tooki 叫我的话，我随时都会醒过来的哦……",
+];
+
+export const STAFF_SPIN_LINES = [
+  "嘿！看我转一圈法杖——冰蓝魔力准备就绪 ✨",
+  "偶尔也想在 Tooki 面前耍一次帅呢……接稳啦！",
+];
+
+export const TEA_SIP_LINES = [
+  "呼……刚泡好的薄荷热茶，暖暖的好舒服呀 🍵",
+  "写完一段笔记，就一起捧着热茶歇口气吧……",
+];
+
+export const STRETCH_REFRESH_LINES = [
+  "唔——伸个大大的懒腰！脑袋一下子清醒过来啦 🌿",
+  "呼哇～活动一下筋骨，继续陪 Tooki 往前冲吧！",
+];
+
+export const READ_NOTES_LINES = [
+  "嗯嗯、原来这里可以这样推导……啊！我突然想通啦 💡",
+  "翻翻 Tooki 记下来的小教程，每次都有新收获呢 📖",
+];
+
+export const PEEK_WAVE_LINES = [
+  "嗨嗨～Tooki 我在这里哦！今天心情怎么样呀 👋",
+  "悄悄探出头朝你挥挥手～需要帮忙随时叫我 🍀",
+];
+
+export const STAR_WISH_LINES = [
+  "把小小的心愿托付给星光……愿 Tooki 天天顺心 🌟",
+  "仰头看星星的时候，感觉所有烦恼都会变轻呢 ✨",
+];
+
 export const BATTLE_SLASH_LINES = [
   "把这些烦人的 Bug……一口气全部斩断！✨",
   "Soul Salvation——！这样问题应该就能迎刃而解了吧！",
 ];
 
-/** Curated Theater menu: no duplicates of click/4x-poke/🍀 triggers; rich lifelike moves + signature forms */
+/** Curated v4 Theater menu: 12 distinct moves (compact 2-col grid, low duplication) */
 export const THEATER_ACTIONS: {
   id: string;
   label: string;
   hint: string;
   anim: RenAnimKey;
 }[] = [
-  { id: "music_vibe", label: "🎵 跟着节拍晃", hint: "轻快打拍", anim: "music_vibe" },
-  { id: "shy_peek", label: "🫣 躲法杖偷看", hint: "害羞探头", anim: "shy_peek" },
-  { id: "twirl_happy", label: "🌸 抖裙摆飘花", hint: "轻跃撒花", anim: "twirl_happy" },
-  { id: "sleepy_yawn", label: "😴 偷懒打瞌睡", hint: "打盹惊醒", anim: "sleepy_yawn" },
-  { id: "activate_cheer", label: "✨ 举杖祝福", hint: "应援魔力", anim: "activate_cheer" },
-  { id: "attackv_full", label: "⚔️ 跳劈斩 Bug", hint: "含落地回站", anim: "attackv_full" },
-  { id: "shadow_wait", label: "🌑 暗影形态", hint: "黑化预警", anim: "shadow_wait" },
-  { id: "doppel_intro", label: "📺 魔女化变身", hint: "完整前置演出", anim: "doppel_intro" },
+  { id: "music_vibe", label: "🎵 听歌热舞", hint: "持续循环", anim: "music_vibe" },
+  { id: "sleep_nap", label: "💤 乖巧小憩", hint: "安详打盹", anim: "sleep_nap" },
+  { id: "staff_spin", label: "✨ 花式转杖", hint: "360°耍帅", anim: "staff_spin" },
+  { id: "tea_sip", label: "🍵 捧茶暖手", hint: "薄荷小憩", anim: "tea_sip" },
+  { id: "stretch_refresh", label: "🌿 伸个懒腰", hint: "踮脚醒神", anim: "stretch_refresh" },
+  { id: "read_notes", label: "📖 翻看笔记", hint: "灵光一闪", anim: "read_notes" },
+  { id: "peek_wave", label: "👋 探头招手", hint: "元气眨眼", anim: "peek_wave" },
+  { id: "star_wish", label: "🌟 仰望星愿", hint: "星环许愿", anim: "star_wish" },
+  { id: "shy_peek", label: "🫣 躲杖偷看", hint: "害羞探头", anim: "shy_peek" },
+  { id: "twirl_happy", label: "🌸 抖裙飘花", hint: "轻跃撒花", anim: "twirl_happy" },
+  { id: "attackv_full", label: "⚔️ 跳劈斩Bug", hint: "落地回站", anim: "attackv_full" },
+  { id: "doppel_intro", label: "📺 魔女化身", hint: "全站紫联动", anim: "doppel_intro" },
 ];
 
 export const isHardOrDoppelPrompt = (text: string): boolean =>
