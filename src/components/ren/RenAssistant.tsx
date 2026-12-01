@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
+import RenLiveCanvas, { type RenLiveCanvasHandle } from "./live/RenLiveCanvas";
 import {
   BATTLE_SLASH_LINES,
   CLOVER_LINES,
@@ -24,16 +25,12 @@ import {
   REN_SPRITES,
   type RenAnimKey,
   type RenMood,
-  type RenSpriteMeta,
-  SECONDARY_PRELOAD_KEYS,
   SHOCK_PURIFY_LINES,
   SHY_PEEK_LINES,
   SLEEP_NAP_LINES,
   SLEEPY_WHISPERS,
   SLEEPY_YAWN_LINES,
   STAFF_SPIN_LINES,
-  STAGE_CROP_X,
-  STAGE_CROP_Y,
   STAGE_LAYOUT_HEIGHT,
   STAGE_LAYOUT_WIDTH,
   STAR_WISH_LINES,
@@ -45,11 +42,6 @@ import {
 } from "./renConfig";
 
 const STORAGE_COLLAPSED_KEY = "ren_assistant_collapsed";
-
-interface RenderSlot {
-  sprite: RenSpriteMeta;
-  nonce: number;
-}
 
 function SoulGemBadge({
   purity,
@@ -141,14 +133,8 @@ export default function RenAssistant() {
   const [isContainerHovered, setIsContainerHovered] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Double-buffered sprite stage: keeps previous sprite visible until next WebP is 100% decoded -> ZERO blink!
-  const [slots, setSlots] = useState<[RenderSlot, RenderSlot | null]>([
-    { sprite: REN_SPRITES.wait, nonce: 0 },
-    null,
-  ]);
-  const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
-  const activeSlotRef = useRef<0 | 1>(0);
-  const swapSeqRef = useRef(0);
+  const stageBoxRef = useRef<HTMLDivElement | null>(null);
+  const liveCanvasRef = useRef<RenLiveCanvasHandle | null>(null);
 
   const dragControls = useDragControls();
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -183,46 +169,6 @@ export default function RenAssistant() {
       })
     );
   }, [isDoppel, isDarkAura, purity]);
-
-  // Zero-blink double-buffer sprite loader: decodes next WebP offscreen before flipping slot opacity!
-  const targetSprite = useMemo(() => REN_SPRITES[anim], [anim]);
-  useEffect(() => {
-    const curSlot = slots[activeSlotRef.current];
-    if (
-      curSlot &&
-      curSlot.sprite.key === targetSprite.key &&
-      (targetSprite.loop || curSlot.nonce === animNonce)
-    ) {
-      return;
-    }
-
-    const mySeq = ++swapSeqRef.current;
-    const nextSlotIdx: 0 | 1 = activeSlotRef.current === 0 ? 1 : 0;
-
-    // Pre-decode the WebP into memory first so the newly mounted <img> paints frame 0 synchronously with zero gap
-    const loader = new window.Image();
-    loader.src = targetSprite.src;
-
-    const commitSwap = () => {
-      if (!isMountedRef.current || swapSeqRef.current !== mySeq) return;
-      setSlots((prev) => {
-        const copy: [RenderSlot, RenderSlot | null] = [prev[0], prev[1]];
-        copy[nextSlotIdx] = { sprite: targetSprite, nonce: animNonce };
-        return copy;
-      });
-      activeSlotRef.current = nextSlotIdx;
-      setActiveSlot(nextSlotIdx);
-    };
-
-    if (typeof loader.decode === "function") {
-      loader.decode().then(commitSwap).catch(commitSwap);
-    } else if (loader.complete) {
-      commitSwap();
-    } else {
-      loader.onload = commitSwap;
-      loader.onerror = commitSwap;
-    }
-  }, [targetSprite, animNonce]);
 
   const clearTimer = (
     ref: React.RefObject<ReturnType<typeof setTimeout> | null>
@@ -294,33 +240,9 @@ export default function RenAssistant() {
       }, REN_SPRITES.app.durationMs);
     }, 350);
 
-    // Gentle staggered warm-up queue: preloads 1 sprite every 220ms so interactions are instant without janking page load
-    let preloadCancelled = false;
-    let preloadTimer: ReturnType<typeof setTimeout> | null = null;
-    const queue = [...SECONDARY_PRELOAD_KEYS];
-
-    const pumpQueue = () => {
-      if (preloadCancelled || !isMountedRef.current || queue.length === 0) return;
-      const key = queue.shift()!;
-      const img = new window.Image();
-      img.decoding = "async";
-      img.src = REN_SPRITES[key].src;
-      const next = () => {
-        if (!preloadCancelled && isMountedRef.current) {
-          preloadTimer = setTimeout(pumpQueue, 220);
-        }
-      };
-      img.onload = next;
-      img.onerror = next;
-    };
-
-    preloadTimer = setTimeout(pumpQueue, 1200);
-
     return () => {
       isMountedRef.current = false;
-      preloadCancelled = true;
       clearTimeout(startTimer);
-      if (preloadTimer) clearTimeout(preloadTimer);
       clearTimer(speechTimerRef);
       clearTimer(animTimerRef);
       clearTimer(shadowChainRef);
@@ -881,6 +803,9 @@ export default function RenAssistant() {
       dragConstraints={{ left: -600, right: 20, top: -400, bottom: 20 }}
       dragElastic={0.08}
       whileDrag={{ scale: 1.03, cursor: "grabbing" }}
+      onDrag={(_, info) => {
+        liveCanvasRef.current?.injectDragVelocity(info.velocity.x, info.velocity.y);
+      }}
       style={{ touchAction: "none" }}
       onMouseEnter={() => setIsContainerHovered(true)}
       onMouseLeave={() => setIsContainerHovered(false)}
@@ -920,8 +845,9 @@ export default function RenAssistant() {
             )}
           </AnimatePresence>
 
-          {/* Double-Buffered Zero-Blink Sprite Stage (tight hitbox, overflow-visible keeps 0-clip VFX) */}
+          {/* 60/120fps Live Skeletal Canvas Stage (tight hitbox, overflow-visible keeps 0-clip VFX) */}
           <div
+            ref={stageBoxRef}
             onPointerDown={(e) => {
               pointerStartRef.current = { x: e.clientX, y: e.clientY };
               dragControls.start(e);
@@ -962,32 +888,12 @@ export default function RenAssistant() {
               />
             )}
 
-            {slots.map((slot, idx) => {
-              if (!slot) return null;
-              const isCurrent = idx === activeSlot;
-              return (
-                <img
-                  key={`slot-${idx}-${slot.sprite.key}-${slot.sprite.loop ? "loop" : slot.nonce}`}
-                  src={slot.sprite.src}
-                  alt={isCurrent ? "五十铃怜看板娘" : ""}
-                  aria-hidden={!isCurrent}
-                  width={slot.sprite.width}
-                  height={slot.sprite.height}
-                  decoding="sync"
-                  draggable={false}
-                  style={{
-                    width: slot.sprite.width,
-                    height: slot.sprite.height,
-                    left: slot.sprite.offsetX + STAGE_CROP_X,
-                    top: slot.sprite.offsetY + STAGE_CROP_Y,
-                    maxWidth: "none",
-                    opacity: isCurrent ? 1 : 0,
-                    visibility: isCurrent ? "visible" : "hidden",
-                  }}
-                  className="pointer-events-none absolute select-none drop-shadow-[0_6px_14px_rgba(15,40,30,0.2)]"
-                />
-              );
-            })}
+            <RenLiveCanvas
+              ref={liveCanvasRef}
+              anim={anim}
+              animNonce={animNonce}
+              containerRef={stageBoxRef}
+            />
           </div>
         </div>
 
