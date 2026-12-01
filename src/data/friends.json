@@ -3,7 +3,7 @@
     "id": "win8",
     "name": "win8",
     "url": "https://w1n8.cc",
-    "avatar": "https://w1n8.cc/images/tomori.jpg",
+    "avatar": "https://w1n8.cc/images/Yanami.jpg",
     "description": "高数之神",
     "tag": "PEER"
   },
@@ -54,5 +54,13 @@
     "avatar": "https://www.bilibili.com/favicon.ico",
     "description": "视频、学习与二次元精神食粮基地",
     "tag": "ACG"
+  },
+  {
+    "id": "f-1796130471766",
+    "name": "KanaDE学姐",
+    "url": "https://kanade-chan.top",
+    "avatar": "https://kanade-chan.top/logo.png",
+    "description": "硬件领域大神,全栈大佬",
+    "tag": "全栈"
   }
 ]

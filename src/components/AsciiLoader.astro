@@ -88,42 +88,50 @@
       if (isDoppel) {
         if (isDark) {
           return {
+            isDark: true,
             bg: '#07050c',
             bgRgb: '7, 5, 12',
             ar: 192,
             ag: 132,
             ab: 252,
+            ink: '192, 132, 252',
             hi: '243, 232, 255',
           };
         }
         return {
+          isDark: false,
           bg: '#f6f2ff',
           bgRgb: '246, 242, 255',
-          ar: 124,
-          ag: 58,
-          ab: 237,
-          hi: '91, 33, 182',
+          ar: 109,
+          ag: 40,
+          ab: 217,
+          ink: '76, 29, 149',
+          hi: '46, 16, 101',
         };
       }
 
       if (isDark) {
         return {
+          isDark: true,
           bg: '#050907',
           bgRgb: '5, 9, 7',
           ar: 52,
           ag: 211,
           ab: 153,
+          ink: '52, 211, 153',
           hi: '214, 249, 232',
         };
       }
 
       return {
+        isDark: false,
         bg: '#f2faf6',
         bgRgb: '242, 250, 246',
-        ar: 5,
-        ag: 150,
-        ab: 105,
-        hi: '6, 78, 59',
+        ar: 4,
+        ag: 120,
+        ab: 87,
+        ink: '6, 95, 70',
+        hi: '2, 44, 34',
       };
     }
 
@@ -428,8 +436,8 @@
             const perim = 2 * (width + height);
             let rem = perim * easeOutQuint(wireP);
 
-            ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.76 * fadeOut).toFixed(3)})`;
-            ctx.lineWidth = 1.15;
+            ctx.strokeStyle = `rgba(${pal.ink},${((pal.isDark ? 0.76 : 0.88) * fadeOut).toFixed(3)})`;
+            ctx.lineWidth = pal.isDark ? 1.15 : 1.4;
             ctx.beginPath();
             ctx.moveTo(left, top);
             if (rem > 0) {
@@ -563,7 +571,7 @@
               ctx.fillRect(0, 0, W, H);
             }
 
-            ctx.font = `600 ${fs}px "JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace`;
+            ctx.font = `${pal.isDark ? 600 : 700} ${fs}px "JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
@@ -581,32 +589,32 @@
                   for (let g = 2; g >= 1; g--) {
                     const gk = easeOutQuint(Math.max(0, u - g * 0.07));
                     const gpos = evalOrtho(p.sx, p.sy, p.bendX, p.bendY, p.tx, p.ty, gk);
-                    ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.28 / g).toFixed(3)})`;
+                    ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${((pal.isDark ? 0.28 : 0.44) / g).toFixed(3)})`;
                     ctx.fillText(HEX[(i + g * 5) % 16], gpos[0], gpos[1]);
                   }
                   if (t >= p.nextFlip) {
                     p.ch = HEX[Math.floor(Math.random() * 16)];
                     p.nextFlip = t + 45;
                   }
-                  ctx.fillStyle = `rgba(${pal.hi}, 0.90)`;
+                  ctx.fillStyle = `rgba(${pal.hi}, ${pal.isDark ? 0.9 : 0.96})`;
                   ctx.fillText(p.ch, pos[0], pos[1]);
                 } else {
                   let glyph = p.finalCh;
-                  let alpha = p.isEdge ? 0.94 : 0.64;
+                  let alpha = p.isEdge ? (pal.isDark ? 0.94 : 0.98) : (pal.isDark ? 0.64 : 0.8);
                   if (t > p.idleTick && t < p.idleTick + 90) {
                     glyph = HEX[(i + Math.floor(t / 30)) % 16];
                     alpha = 1;
                   }
                   ctx.fillStyle =
                     alpha === 1
-                      ? `rgba(${pal.hi}, 0.96)`
-                      : `rgba(${pal.ar},${pal.ag},${pal.ab},${alpha.toFixed(3)})`;
+                      ? `rgba(${pal.hi}, 0.98)`
+                      : `rgba(${pal.ink},${alpha.toFixed(3)})`;
                   ctx.fillText(glyph, p.tx, p.ty);
                 }
               } else {
                 const at = atBase - p.assembleDelay;
                 if (at < 0) {
-                  ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${p.isEdge ? 0.92 : 0.62})`;
+                  ctx.fillStyle = `rgba(${pal.ink},${p.isEdge ? (pal.isDark ? 0.92 : 0.98) : (pal.isDark ? 0.62 : 0.78)})`;
                   ctx.fillText(p.finalCh, p.tx, p.ty);
                   continue;
                 }
@@ -629,14 +637,14 @@
 
                 const pk = easeInOutCubic(Math.max(0, cu - 0.14));
                 const ppos = evalOrtho(p.tx, p.ty, p.aBendX, p.aBendY, p.dstX, p.dstY, pk);
-                ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.38 * fade).toFixed(3)})`;
-                ctx.lineWidth = 1;
+                ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${((pal.isDark ? 0.38 : 0.56) * fade).toFixed(3)})`;
+                ctx.lineWidth = pal.isDark ? 1 : 1.25;
                 ctx.beginPath();
                 ctx.moveTo(ppos[0], ppos[1]);
                 ctx.lineTo(pos[0], pos[1]);
                 ctx.stroke();
 
-                ctx.fillStyle = `rgba(${pal.hi},${(0.9 * fade).toFixed(3)})`;
+                ctx.fillStyle = `rgba(${pal.hi},${((pal.isDark ? 0.9 : 0.96) * fade).toFixed(3)})`;
                 ctx.fillText(p.finalCh, pos[0], pos[1]);
               }
             }
@@ -654,7 +662,8 @@
       function buildMode1() {
         const step = Math.max(6, Math.min(11, Math.round(W / 138)));
         const { pts, bounds } = sampleTypographyGrid(W, H, step, step, 0.205);
-        const picked = pts.filter((pt, idx) => pt.isEdge || idx % 3 === 0);
+        // 亮色模式下适当加密采样并加粗点径，防止浅底光晕“吞细点”
+        const picked = pts.filter((pt, idx) => pt.isEdge || idx % (pal.isDark ? 3 : 2) === 0);
 
         const particles = picked.map((pt, idx) => {
           const dir = idx % 4;
@@ -742,11 +751,15 @@
               ctx.fillRect(0, 0, W, H);
             }
 
-            ctx.font = '500 9px "JetBrains Mono Variable", Consolas, ui-monospace, monospace';
+            ctx.font = `${pal.isDark ? 500 : 700} ${pal.isDark ? 9 : 10}px "JetBrains Mono Variable", Consolas, ui-monospace, monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             const atBase = t - ASSEMBLE;
+            const dotEdgeSz = pal.isDark ? 2.5 : 3.6;
+            const dotInnerSz = pal.isDark ? 1.7 : 2.6;
+            const dotEdgeAlpha = pal.isDark ? 0.94 : 0.98;
+            const dotInnerAlpha = pal.isDark ? 0.46 : 0.78;
 
             for (let i = 0; i < particles.length; i++) {
               const p = particles[i];
@@ -765,34 +778,31 @@
                   const px = pinv * pinv * p.sx + 2 * pinv * pk * p.cx1 + pk * pk * p.tx;
                   const py = pinv * pinv * p.sy + 2 * pinv * pk * p.cy1 + pk * pk * p.ty;
 
-                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.45 * (1 - u * 0.45)).toFixed(3)})`;
-                  ctx.lineWidth = 1;
+                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${((pal.isDark ? 0.45 : 0.68) * (1 - u * 0.42)).toFixed(3)})`;
+                  ctx.lineWidth = pal.isDark ? 1 : 1.3;
                   ctx.beginPath();
                   ctx.moveTo(px, py);
                   ctx.lineTo(x, y);
                   ctx.stroke();
 
                   if (i % 4 === 0) {
-                    ctx.fillStyle = `rgba(${pal.hi}, 0.78)`;
+                    ctx.fillStyle = `rgba(${pal.hi}, ${pal.isDark ? 0.78 : 0.94})`;
                     ctx.fillText(p.ch, x, y);
                   } else {
-                    ctx.fillStyle = `rgba(${pal.hi}, 0.85)`;
-                    ctx.fillRect(x - 1, y - 1, 2, 2);
+                    const hs = pal.isDark ? 2 : 2.8;
+                    ctx.fillStyle = `rgba(${pal.hi}, ${pal.isDark ? 0.85 : 0.95})`;
+                    ctx.fillRect(x - hs * 0.5, y - hs * 0.5, hs, hs);
                   }
                 } else {
-                  const sz = p.isEdge ? 2.5 : 1.7;
-                  ctx.fillStyle = p.isEdge
-                    ? `rgba(${pal.ar},${pal.ag},${pal.ab},0.94)`
-                    : `rgba(${pal.ar},${pal.ag},${pal.ab},0.46)`;
+                  const sz = p.isEdge ? dotEdgeSz : dotInnerSz;
+                  ctx.fillStyle = `rgba(${pal.ink},${p.isEdge ? dotEdgeAlpha : dotInnerAlpha})`;
                   ctx.fillRect(p.tx - sz * 0.5, p.ty - sz * 0.5, sz, sz);
                 }
               } else {
                 const at = atBase - p.assembleDelay;
                 if (at < 0) {
-                  const sz = p.isEdge ? 2.5 : 1.7;
-                  ctx.fillStyle = p.isEdge
-                    ? `rgba(${pal.ar},${pal.ag},${pal.ab},0.94)`
-                    : `rgba(${pal.ar},${pal.ag},${pal.ab},0.46)`;
+                  const sz = p.isEdge ? dotEdgeSz : dotInnerSz;
+                  ctx.fillStyle = `rgba(${pal.ink},${p.isEdge ? dotEdgeAlpha : dotInnerAlpha})`;
                   ctx.fillRect(p.tx - sz * 0.5, p.ty - sz * 0.5, sz, sz);
                   continue;
                 }
@@ -820,23 +830,24 @@
                 const px = pinv * pinv * p.tx + 2 * pinv * pk * p.amx + pk * pk * p.dstX;
                 const py = pinv * pinv * p.ty + 2 * pinv * pk * p.amy + pk * pk * p.dstY;
 
-                ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.46 * fade).toFixed(3)})`;
-                ctx.lineWidth = 1;
+                ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${((pal.isDark ? 0.46 : 0.68) * fade).toFixed(3)})`;
+                ctx.lineWidth = pal.isDark ? 1 : 1.3;
                 ctx.beginPath();
                 ctx.moveTo(px, py);
                 ctx.lineTo(x, y);
                 ctx.stroke();
 
-                ctx.fillStyle = `rgba(${pal.hi},${(0.9 * fade).toFixed(3)})`;
-                ctx.fillRect(x - 1.1, y - 1.1, 2.2, 2.2);
+                const hs = pal.isDark ? 2.2 : 3;
+                ctx.fillStyle = `rgba(${pal.hi},${((pal.isDark ? 0.9 : 0.96) * fade).toFixed(3)})`;
+                ctx.fillRect(x - hs * 0.5, y - hs * 0.5, hs, hs);
               }
             }
 
             if (t >= LOCK && t < ASSEMBLE) {
               const blink = Math.floor((t - LOCK) / 320) % 2 === 0;
               if (blink) {
-                ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},0.86)`;
-                ctx.fillRect(bounds.maxX + 16, bounds.maxY - 6, 12, 2.5);
+                ctx.fillStyle = `rgba(${pal.ink},${pal.isDark ? 0.86 : 0.96})`;
+                ctx.fillRect(bounds.maxX + 16, bounds.maxY - 6, 12, pal.isDark ? 2.5 : 3.2);
               }
             }
 
@@ -933,7 +944,7 @@
               ctx.fillRect(0, 0, W, H);
             }
 
-            ctx.font = `600 ${fs}px "JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace`;
+            ctx.font = `${pal.isDark ? 600 : 700} ${fs}px "JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
@@ -949,19 +960,19 @@
                 if (cell.isGlyph && t >= cell.lockTime) {
                   const settle = Math.min(1, (t - cell.lockTime) / 140);
                   const ch = settle < 1 ? HEX[(i + Math.floor(t / 35)) % 16] : cell.ch;
-                  const a = cell.isEdge ? 0.94 : 0.68;
+                  const a = cell.isEdge ? (pal.isDark ? 0.94 : 0.98) : (pal.isDark ? 0.68 : 0.84);
                   ctx.fillStyle =
                     settle < 0.5
-                      ? `rgba(${pal.hi}, 0.92)`
-                      : `rgba(${pal.ar},${pal.ag},${pal.ab},${a.toFixed(3)})`;
+                      ? `rgba(${pal.hi}, ${pal.isDark ? 0.92 : 0.98})`
+                      : `rgba(${pal.ink},${a.toFixed(3)})`;
                   ctx.fillText(ch, cell.x, cell.y);
                 } else if (onWave) {
-                  const inten = (1 - waveDelta / 0.14) * 0.56;
+                  const inten = (1 - waveDelta / 0.14) * (pal.isDark ? 0.56 : 0.74);
                   const ch = HEX[(i + Math.floor(t / 45)) % 16];
                   ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${inten.toFixed(3)})`;
                   ctx.fillText(ch, cell.x, cell.y);
                 } else {
-                  const baseA = 0.055 * ambientFade;
+                  const baseA = (pal.isDark ? 0.055 : 0.11) * ambientFade;
                   if (baseA > 0.01) {
                     ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${baseA.toFixed(3)})`;
                     ctx.fillText(cell.ch, cell.x, cell.y);
@@ -974,7 +985,7 @@
                 const p = packets[i];
                 const at = atBase - p.assembleDelay;
                 if (at < 0) {
-                  ctx.fillStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},0.84)`;
+                  ctx.fillStyle = `rgba(${pal.ink},${pal.isDark ? 0.84 : 0.94})`;
                   ctx.fillText(p.ch, p.tx, p.ty);
                   continue;
                 }
@@ -996,7 +1007,7 @@
                 const y = p.ty + (p.dstY - p.ty) * k;
                 const fade = au > 0.94 ? Math.max(0, 1 - (au - 0.94) / 0.16) : 1;
 
-                ctx.fillStyle = `rgba(${pal.hi},${(0.9 * fade).toFixed(3)})`;
+                ctx.fillStyle = `rgba(${pal.hi},${((pal.isDark ? 0.9 : 0.98) * fade).toFixed(3)})`;
                 ctx.fillText(p.ch, x, y);
               }
 
@@ -1244,9 +1255,11 @@
 
             ctx.lineCap = 'square';
             ctx.lineJoin = 'miter';
-            ctx.font = '600 10px "JetBrains Mono Variable", Consolas, ui-monospace, monospace';
+            ctx.font = `${pal.isDark ? 600 : 700} 10px "JetBrains Mono Variable", Consolas, ui-monospace, monospace`;
 
             const atBase = t - ASSEMBLE;
+            const mainLW = pal.isDark ? 2.4 : 2.9;
+            const feedLW = pal.isDark ? 1.2 : 1.5;
 
             for (let i = 0; i < strokes.length; i++) {
               const s = strokes[i];
@@ -1257,11 +1270,11 @@
                 const fp = Math.min(1, lt / s.feedDur);
                 const tailStart = Math.max(0, (lt - 180) / (s.feedDur + 120));
                 if (tailStart < 1) {
-                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.48 * (1 - tailStart)).toFixed(3)})`;
-                  ctx.lineWidth = 1.2;
+                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${((pal.isDark ? 0.48 : 0.68) * (1 - tailStart)).toFixed(3)})`;
+                  ctx.lineWidth = feedLW;
                   const head = drawSubPolyline(s.feed, easeOutQuint(tailStart), easeOutExpo(fp));
                   if (head && fp < 0.96) {
-                    ctx.fillStyle = `rgba(${pal.hi}, 0.84)`;
+                    ctx.fillStyle = `rgba(${pal.hi}, ${pal.isDark ? 0.84 : 0.96})`;
                     ctx.fillRect(head[0] - 1.5, head[1] - 1.5, 3, 3);
                     ctx.fillText(s.tag, head[0] + 7, head[1] - 5);
                   }
@@ -1271,31 +1284,31 @@
                 if (lt >= drawStart) {
                   const dp = Math.min(1, (lt - drawStart) / s.drawDur);
                   const k = easeOutQuint(dp);
-                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},0.94)`;
-                  ctx.lineWidth = 2.4;
+                  ctx.strokeStyle = `rgba(${pal.ink},${pal.isDark ? 0.94 : 0.98})`;
+                  ctx.lineWidth = mainLW;
                   const head = drawSubPolyline(s.pts, 0, k);
                   if (head && dp < 1) {
-                    ctx.fillStyle = `rgba(${pal.hi}, 0.95)`;
+                    ctx.fillStyle = `rgba(${pal.hi}, 0.96)`;
                     ctx.fillRect(head[0] - 2, head[1] - 2, 4, 4);
                   }
                   if (dp >= 1 && t >= LOCK) {
                     const pulseP = ((t - LOCK) * 0.0011 + i * 0.23) % 1;
-                    ctx.strokeStyle = `rgba(${pal.hi}, 0.65)`;
-                    ctx.lineWidth = 2.4;
+                    ctx.strokeStyle = `rgba(${pal.hi}, ${pal.isDark ? 0.65 : 0.82})`;
+                    ctx.lineWidth = mainLW;
                     drawSubPolyline(s.pts, Math.max(0, pulseP - 0.08), pulseP);
                   }
                 }
               } else {
                 const rt = atBase - s.retractDelay;
                 if (rt < 0) {
-                  ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},0.92)`;
-                  ctx.lineWidth = 2.4;
+                  ctx.strokeStyle = `rgba(${pal.ink},${pal.isDark ? 0.92 : 0.98})`;
+                  ctx.lineWidth = mainLW;
                   drawSubPolyline(s.pts, 0, 1);
                 } else {
                   const retract = Math.min(1, rt / 260);
                   if (retract < 1) {
-                    ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.9 * (1 - retract)).toFixed(3)})`;
-                    ctx.lineWidth = 2.4;
+                    ctx.strokeStyle = `rgba(${pal.ink},${((pal.isDark ? 0.9 : 0.96) * (1 - retract)).toFixed(3)})`;
+                    ctx.lineWidth = mainLW;
                     drawSubPolyline(s.pts, easeInOutCubic(retract), 1);
                   }
                 }
@@ -1320,11 +1333,11 @@
                 const headP = easeInOutCubic(Math.min(1, op));
                 const tailP = easeInOutCubic(Math.max(0, (op - 0.34) / 0.84));
                 const fade = op > 0.92 ? Math.max(0, 1 - (op - 0.92) / 0.26) : 1;
-                ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.78 * fade).toFixed(3)})`;
-                ctx.lineWidth = 1.3;
+                ctx.strokeStyle = `rgba(${pal.ink},${((pal.isDark ? 0.78 : 0.88) * fade).toFixed(3)})`;
+                ctx.lineWidth = pal.isDark ? 1.3 : 1.6;
                 const head = drawSubPolyline(tr.outFeed, tailP, headP);
                 if (head && fade > 0.1) {
-                  ctx.fillStyle = `rgba(${pal.hi},${(0.92 * fade).toFixed(3)})`;
+                  ctx.fillStyle = `rgba(${pal.hi},${((pal.isDark ? 0.92 : 0.98) * fade).toFixed(3)})`;
                   ctx.fillRect(head[0] - 1.6, head[1] - 1.6, 3.2, 3.2);
                 }
               }
@@ -1337,13 +1350,13 @@
                 t < ASSEMBLE + 90
                   ? Math.min(1, (t - LOCK * 0.85) / 180)
                   : Math.max(0, 1 - (t - (ASSEMBLE + 90)) / 130);
-              ctx.strokeStyle = `rgba(${pal.ar},${pal.ag},${pal.ab},${(0.72 * na).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(${pal.ink},${((pal.isDark ? 0.72 : 0.9) * na).toFixed(3)})`;
               ctx.fillStyle = pal.bg;
-              ctx.lineWidth = 1.2;
+              ctx.lineWidth = pal.isDark ? 1.2 : 1.5;
               for (let i = 0; i < nodes.length; i++) {
                 const [nx, ny] = nodes[i];
                 ctx.beginPath();
-                ctx.arc(nx, ny, 2.6, 0, Math.PI * 2);
+                ctx.arc(nx, ny, pal.isDark ? 2.6 : 3.0, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
               }
