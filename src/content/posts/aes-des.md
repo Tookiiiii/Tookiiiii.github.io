@@ -6,7 +6,7 @@ tags: ["CTF","Crypto","AES","DES","Reverse"]
 description: "从 CTF 逆向实战出发梳理 AES 与 DES 的结构差异、库调用识别、工作模式、Padding 与脚本复现要点。"
 cover: "/media/cover-aes-des.webp"
 coverPosition: "91% 57%"
-pinned: true
+pinned: false
 draft: false
 ---
 AES 和 DES 都是分组密码，但它们不是母子关系，更像前后两个时代的标准。DES 是 1970s 的产物，AES 是 2000s 后真正大量使用的主力。把它们放在一起讲，是因为逆向里很多工作不是“手推 AES”，而是识别程序用了什么库、什么模式、key/iv 从哪来，然后把同样的流程搬到 Python 里复现。

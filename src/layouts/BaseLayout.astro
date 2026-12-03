@@ -53,6 +53,20 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
     <link rel="preload" href="/ren-live/r.rig.json" as="fetch" crossorigin="anonymous" />
     <link rel="preload" href="/ren-live/r.atlas.webp" as="image" type="image/webp" />
+    <!-- 首帧零依赖防闪现遮罩：外链 CSS 与 JS 尚未就绪前即以同色纯底隐匿主体（保留真实布局供开屏量测） -->
+    <style is:inline>
+      html[data-boot-veil="1"] {
+        background-color: #f2faf6;
+      }
+      html[data-boot-veil="1"][data-theme="dark"] {
+        background-color: #050907;
+      }
+      html[data-boot-veil="1"] body > *:not(#senrizan-t00k1-boot) {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+    </style>
     <!-- 首帧防闪烁：优先读取本地偏好，否则默认跟随系统明暗色并监听变更 -->
     <script is:inline>
       (function () {
@@ -68,9 +82,11 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (!rm && !sessionStorage.getItem('senrizan_t00k1_boot_v5')) {
             document.documentElement.dataset.bootVeil = '1';
-            setTimeout(function () {
+            window.__SENRIZAN_BOOT_HIDE_MORPH__ = true;
+            window.__SENRIZAN_VEIL_TIMER__ = setTimeout(function () {
               document.documentElement.removeAttribute('data-boot-veil');
-            }, 1500);
+              window.__SENRIZAN_BOOT_HIDE_MORPH__ = false;
+            }, 6000);
           }
         } catch (e) {}
         if (mq && !window.__SENRIZAN_THEME_MQ__) {
@@ -104,7 +120,6 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     </div>
     <div id="cyber-route-cmd" transition:persist="cyber-route-cmd" aria-hidden="true"></div>
 
-    <AsciiLoader />
     <CyberCanvas />
     <Header currentPath={currentPath} />
 
@@ -122,6 +137,9 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <div id="ren-assistant-boot-host" transition:persist="ren-assistant-island">
       <RenAssistant client:load />
     </div>
+
+    <!-- 置于静态节点之后：HTML + CSS 就绪即同步起播开屏，无需苦等大体积 module JS 阻塞 DOMContentLoaded -->
+    <AsciiLoader />
 
     <script is:inline>
       (function () {

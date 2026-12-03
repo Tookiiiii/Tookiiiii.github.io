@@ -24,38 +24,6 @@
     "tag": "WEB"
   },
   {
-    "id": "52pojie",
-    "name": "吾爱破解",
-    "url": "https://www.52pojie.cn/",
-    "avatar": "https://www.52pojie.cn/favicon.ico",
-    "description": "软件安全、逆向分析和工具交流论坛",
-    "tag": "SEC"
-  },
-  {
-    "id": "kanxue",
-    "name": "看雪论坛",
-    "url": "https://bbs.kanxue.com/",
-    "avatar": "https://bbs.kanxue.com/favicon.ico",
-    "description": "安全研究、逆向工程和漏洞分析社区",
-    "tag": "SEC"
-  },
-  {
-    "id": "runoob-tools",
-    "name": "菜鸟工具",
-    "url": "https://c.runoob.com/",
-    "avatar": "https://uutool.cn/assets/images/favicon.jpg",
-    "description": "编码转换、格式化和在线小工具",
-    "tag": "TOOL"
-  },
-  {
-    "id": "bilibili",
-    "name": "Bilibili",
-    "url": "https://www.bilibili.com/",
-    "avatar": "https://www.bilibili.com/favicon.ico",
-    "description": "视频、学习与二次元精神食粮基地",
-    "tag": "ACG"
-  },
-  {
     "id": "f-1796130471766",
     "name": "KanaDE学姐",
     "url": "https://kanade-chan.top",

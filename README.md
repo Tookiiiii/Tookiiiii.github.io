@@ -2,7 +2,7 @@
 
 极客终端线条 × 二次元冷门小众作品打造的个人博客：基于 **Astro 7 + React 19 + Tailwind CSS 4 + Vercel**。
 
-> 📘 完整架构说明、目录地图与日常运维指南请查阅 **[BLOG_GUIDE.md](./BLOG_GUIDE.md)**；看板娘骨骼引擎专项手册位于 `C:\Users\lTOOKI\Desktop\手册.md`。
+> 📘 完整架构说明、目录地图与日常运维指南请查阅 **[BLOG_GUIDE.md](./BLOG_GUIDE.md)**；看板娘实时骨骼引擎专项开发手册请查阅 **[手册.md](./手册.md)**。
 
 ## 核心特性
 

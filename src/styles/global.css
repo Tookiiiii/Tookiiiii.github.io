@@ -139,12 +139,8 @@ html[data-theme="dark"][data-ren-doppel="true"] {
 
 /* =========================================================
    艺术级终端风格路由转场 + T00k1 开屏模块实体化动画（全纯 GPU 合成层）
+   注：首帧 data-boot-veil 由 BaseLayout.astro <head> 内联样式零延迟接管
    ========================================================= */
-html[data-boot-veil="1"] body > header,
-html[data-boot-veil="1"] main,
-html[data-boot-veil="1"] body > footer,
-html[data-boot-veil="1"] #bgm-terminal-dock,
-html[data-boot-veil="1"] #ren-assistant-boot-host,
 html[data-boot-active="1"] body > header:not([data-boot-assemble="ready"]),
 html[data-boot-active="1"] main .term-panel-accent:not([data-boot-assemble="ready"]),
 html[data-boot-active="1"] main .term-panel:not([data-boot-assemble="ready"]),

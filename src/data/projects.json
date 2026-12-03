@@ -1,7 +1,7 @@
 [
   {
     "id": "senrizan-blog",
-    "name": "千里山中 · Tooki Blog v2",
+    "name": "千里山中 · Tooki-Blog v2",
     "repoUrl": "https://github.com/Tookiiiii/Tookiiiii.github.io",
     "description": "基于 Astro 7 重构的极客终端 × 二次元小众游戏个人博客：4 套随机 T00k1 开屏引擎、矢量快闪 + 边缘电路脉冲、明暗×魔女紫 4 套主题、本地歌词 BGM 与单仓直改控制台",
     "status": "ACTIVE",
@@ -10,6 +10,28 @@
       "Tailwind 4",
       "React 19",
       "Vercel"
+    ]
+  },
+  {
+    "id": "p-1796297606458",
+    "name": "Watchinggggg",
+    "repoUrl": "https://github.com/Tookiiiii/watchinggggg",
+    "description": "一个小巧思引发的一场开发 , 重构后成为了一个阴险的视奸小工具.......",
+    "status": "ACTIVE",
+    "tags": [
+      "调查问卷",
+      "监听"
+    ]
+  },
+  {
+    "id": "p-1796297689176",
+    "name": "copilot-byok-sync",
+    "repoUrl": "https://github.com/Tookiiiii/copilot-byok-sync",
+    "description": "与L✌首次协同开发项目 , 用于同步 VS Code（Copilot 聊天维护的 chatLanguageModels.json 文件中 vendor=customendpoint 条目的模型列表",
+    "status": "ACTIVE",
+    "tags": [
+      "AI",
+      "python"
     ]
   }
 ]

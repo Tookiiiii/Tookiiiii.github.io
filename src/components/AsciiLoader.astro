@@ -44,6 +44,10 @@
     }
 
     function clearBootVeil() {
+      if (window.__SENRIZAN_VEIL_TIMER__) {
+        clearTimeout(window.__SENRIZAN_VEIL_TIMER__);
+        window.__SENRIZAN_VEIL_TIMER__ = 0;
+      }
       document.documentElement.removeAttribute('data-boot-veil');
     }
 
@@ -370,12 +374,10 @@
       overlay.appendChild(canvas);
       document.body.appendChild(overlay);
 
-      // 遮罩 Canvas 与 bootActive 已无缝接管，释放 head 级防闪现标记
-      clearBootVeil();
-
       const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) {
         window.__SENRIZAN_BOOT_HIDE_MORPH__ = false;
+        clearBootVeil();
         clearAllBootAttrs();
         overlay.remove();
         return;
@@ -1472,6 +1474,11 @@
         }
       }
 
+      // 同步绘制第 0 帧遮罩底色后再释放 head 级 data-boot-veil，做到 0 帧空窗无缝接棒
+      ctx.clearRect(0, 0, W, H);
+      scene.render(0);
+      clearBootVeil();
+
       rafId = requestAnimationFrame(frame);
     }
 
@@ -1479,10 +1486,13 @@
       launchBoot(true, typeof modeIdx === 'number' ? modeIdx : undefined);
     };
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => launchBoot(false));
-    } else {
+    // 本组件位于静态 DOM 末尾，执行时页面主体与阻塞样式表均已就绪，无需苦等 module JS 阻塞 DOMContentLoaded
+    try {
       launchBoot(false);
+    } catch {
+      window.__SENRIZAN_BOOT_HIDE_MORPH__ = false;
+      clearBootVeil();
+      clearAllBootAttrs();
     }
   })();
 </script>
