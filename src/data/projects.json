@@ -33,5 +33,16 @@
       "AI",
       "python"
     ]
+  },
+  {
+    "id": "p-1796312649665",
+    "name": "WinMCP Guard",
+    "repoUrl": "https://github.com/Tookiiiii/win-mcp-guard",
+    "description": "一个 美妙绝伦、开箱即用的 Windows MCP 桥接与安全守护框架-------将网页端的AI对话助手鞭策成可以在你电脑上工作的agent",
+    "status": "ACTIVE",
+    "tags": [
+      "ai",
+      "mcp"
+    ]
   }
 ]
