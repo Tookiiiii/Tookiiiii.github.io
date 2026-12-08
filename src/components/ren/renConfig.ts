@@ -460,7 +460,7 @@ export const THEATER_ACTIONS: {
 ];
 
 export const isHardOrDoppelPrompt = (text: string): boolean =>
-  /(魔女|doppel|黑化|浑浊|好难|太难|做不出|崩溃|救命|绝望|不会做|卡住|脑壳疼|头大|pwn|逆向|内核|堆溢出|rop|密码题|算法题)/i.test(
+  /(魔女化?|doppel|黑化|灵魂宝石.*浑浊|彻底崩溃|心态崩了|要疯了|绝望|完全做不出来)/i.test(
     text
   );
 

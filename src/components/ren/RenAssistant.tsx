@@ -549,9 +549,9 @@ export default function RenAssistant() {
       if (!isDoppel) {
         overloadTimerRef.current = setTimeout(() => {
           if (!isMountedRef.current) return;
-          setAnim("shadow_wait");
+          setAnim("read_notes");
           setAnimNonce((n) => n + 1);
-          speak("……好复杂的问题，灵魂宝石开始变暗了……", 4000);
+          speak("……嗯、让我翻翻笔记仔细确认一下哦……", 4500);
         }, 4200);
       }
     }
@@ -639,11 +639,11 @@ export default function RenAssistant() {
       }
 
       setPurity((p) => {
-        const next = Math.max(0, p - 8);
+        const next = Math.max(0, p - 3);
         if (next <= 0) {
           triggerDoppelSequence(replyText);
         } else {
-          if (/(笔记|教程|逆向|代码|ctf|工具|原理|学习|茶|休息)/i.test(userMessage)) {
+          if (/(笔记|教程|逆向|代码|ctf|pwn|密码|算法|内核|rop|加密|数学|工具|原理|学习|茶|休息)/i.test(userMessage)) {
             playOneShot(
               /(茶|休息|喝)/i.test(userMessage) ? "tea_sip" : "read_notes"
             );
