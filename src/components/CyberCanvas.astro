@@ -2,7 +2,7 @@
 /**
  * 极限高帧率 A + B 合体动态画布（零 shadowBlur · 零 rAF 回流 · 纯 CSS 静态网格 · 120fps+ 丝滑）
  * - B 层（四周外缘）：45°/90° 绿光电路走线与焊点沿左右边缘高速穿梭
- * - A 层（中央舞台）：首页 #hero-morph-anchor 内 32 条矢量细线高速快闪重组（密码六边形 / 灵魂宝石 / 怜四叶草 / 千里山中雷达）
+ * - A 层（中央舞台）：首页 #hero-morph-anchor 内 40 条矢量细线高速快闪重组（密码六边形 / 灵魂宝石 / 怜四叶草 / 千里山中雷达 / Gemini 星芒 / 密码密钥 / 星座音轨 / 极客终端）
  * - 联动：监听 ren:mood 事件，五十铃怜进入 Doppel 魔女态时整屏瞬切暗紫脉冲
  */
 ---
@@ -75,9 +75,9 @@
     });
 
     // =========================================================
-    // A LAYER: 32-segment fast-flashing Vector Glyph Morph
+    // A LAYER: 40-segment fast-flashing Vector Glyph Morph
     // =========================================================
-    const SEG_COUNT = 32;
+    const SEG_COUNT = 40;
     function padSegs(segs) {
       const out = segs.slice(0, SEG_COUNT);
       while (out.length < SEG_COUNT) {
@@ -95,13 +95,48 @@
       }
       return res;
     }
-    function regularPoly(n, r, rot = 0) {
+    function regularPoly(n, r, rot = 0, ox = 0, oy = 0) {
       const pts = [];
       for (let i = 0; i < n; i++) {
         const a = rot + (i * Math.PI * 2) / n;
-        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        pts.push([ox + Math.cos(a) * r, oy + Math.sin(a) * r]);
       }
       return polySegs(pts, true);
+    }
+    function quadArcSegs(p0, pc, p1, steps) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push([
+          mt * mt * p0[0] + 2 * mt * t * pc[0] + t * t * p1[0],
+          mt * mt * p0[1] + 2 * mt * t * pc[1] + t * t * p1[1],
+        ]);
+      }
+      return polySegs(pts, false);
+    }
+    function geminiStar(r, stepsPerQuad, ox = 0, oy = 0, pinch = 0.06) {
+      const c = r * pinch;
+      return [
+        ...quadArcSegs([ox, oy - r], [ox + c, oy - c], [ox + r, oy], stepsPerQuad),
+        ...quadArcSegs([ox + r, oy], [ox + c, oy + c], [ox, oy + r], stepsPerQuad),
+        ...quadArcSegs([ox, oy + r], [ox - c, oy + c], [ox - r, oy], stepsPerQuad),
+        ...quadArcSegs([ox - r, oy], [ox - c, oy - c], [ox, oy - r], stepsPerQuad),
+      ];
+    }
+    function arcSegs(r, startA, endA, steps, ox = 0, oy = 0) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const a = startA + ((endA - startA) * i) / steps;
+        pts.push([ox + Math.cos(a) * r, oy + Math.sin(a) * r]);
+      }
+      return polySegs(pts, false);
+    }
+    function crossSpark(ox, oy, r) {
+      return [
+        [ox - r, oy, ox + r, oy],
+        [ox, oy - r, ox, oy + r],
+      ];
     }
     function cloverLeaf(angle) {
       const pts = [
@@ -230,6 +265,140 @@
           [0.88, 0.68, 1.08, 0.68],
         ]),
       },
+      {
+        code: 'GEMINI_SPARK',
+        zh: 'Gemini 星芒搭档',
+        segs: padSegs([
+          // Iconic 4-point concave Gemini sparkle (20 crisp curve segments)
+          ...geminiStar(0.86, 5, -0.06, 0.04, 0.06),
+          // Inner harmonic core sparkle (8 segments)
+          ...geminiStar(0.36, 2, -0.06, 0.04, 0.08),
+          // Companion mini Gemini star top-right (4 segments)
+          ...geminiStar(0.24, 1, 0.66, -0.58, 0.12),
+          // Distant companion micro-stars + subtle corner frame ticks (8 segments)
+          ...crossSpark(-0.78, -0.58, 0.1),
+          ...crossSpark(0.76, 0.56, 0.08),
+          [-1.12, -0.78, -0.94, -0.78],
+          [0.94, -0.78, 1.12, -0.78],
+          [-1.12, 0.78, -0.94, 0.78],
+          [0.94, 0.78, 1.12, 0.78],
+        ]),
+      },
+      {
+        code: 'CIPHER_KEY',
+        zh: '密码密钥回路',
+        segs: padSegs([
+          // Left octagonal key bow (8) + inner diamond core (4)
+          ...regularPoly(8, 0.44, Math.PI / 8, -0.52, 0),
+          ...regularPoly(4, 0.18, 0, -0.52, 0),
+          // Key shaft double rails (4)
+          [-0.08, -0.09, 0.88, -0.09],
+          [-0.08, 0.09, 0.88, 0.09],
+          [0.88, -0.09, 0.96, 0],
+          [0.96, 0, 0.88, 0.09],
+          // Binary cipher bit teeth along shaft (10)
+          [0.24, 0.09, 0.24, 0.36],
+          [0.24, 0.36, 0.4, 0.36],
+          [0.4, 0.36, 0.4, 0.09],
+          [0.54, 0.09, 0.54, 0.26],
+          [0.54, 0.26, 0.66, 0.26],
+          [0.66, 0.26, 0.66, 0.42],
+          [0.66, 0.42, 0.82, 0.42],
+          [0.82, 0.42, 0.82, 0.09],
+          [0.36, -0.09, 0.36, -0.22],
+          [0.64, -0.09, 0.64, -0.22],
+          // Circuit trace frame & solder ticks (14)
+          [-1.1, -0.62, -0.84, -0.62],
+          [-1.1, -0.62, -1.1, -0.36],
+          [-1.1, 0.62, -0.84, 0.62],
+          [-1.1, 0.62, -1.1, 0.36],
+          [1.1, -0.62, 0.84, -0.62],
+          [1.1, -0.62, 1.1, -0.36],
+          [1.1, 0.62, 0.84, 0.62],
+          [1.1, 0.62, 1.1, 0.36],
+          [-0.52, -0.66, -0.52, -0.5],
+          [-0.52, 0.5, -0.52, 0.66],
+          [0.06, -0.44, 0.46, -0.44],
+          [0.46, -0.44, 0.62, -0.28],
+          [-0.14, 0.56, 0.14, 0.56],
+          [0.14, 0.56, 0.24, 0.46],
+        ]),
+      },
+      {
+        code: 'CONSTELLATION_NOTE',
+        zh: '星座音轨',
+        segs: padSegs([
+          // Beamed eighth note heads (6 + 6 = 12)
+          ...regularPoly(6, 0.19, Math.PI / 6, -0.34, 0.46),
+          ...regularPoly(6, 0.19, Math.PI / 6, 0.36, 0.32),
+          // Stems + double angled beams (6)
+          [-0.17, 0.4, -0.17, -0.44],
+          [0.53, 0.26, 0.53, -0.6],
+          [-0.17, -0.44, 0.53, -0.6],
+          [-0.17, -0.26, 0.53, -0.42],
+          [-0.17, -0.44, -0.17, -0.26],
+          [0.53, -0.6, 0.53, -0.42],
+          // Orbital constellation arcs (6 + 6 = 12)
+          ...arcSegs(0.88, -Math.PI * 0.85, -Math.PI * 0.18, 6, 0, 0.04),
+          ...arcSegs(0.88, Math.PI * 0.15, Math.PI * 0.82, 6, 0, 0.04),
+          // Sparkling stars along the orbit (10)
+          ...crossSpark(-0.72, -0.46, 0.11),
+          ...crossSpark(0.8, -0.18, 0.09),
+          ...crossSpark(0.68, 0.54, 0.11),
+          ...crossSpark(-0.78, 0.32, 0.08),
+          [-0.72, -0.46, -0.17, -0.44],
+          [0.53, -0.6, 0.8, -0.18],
+        ]),
+      },
+      {
+        code: 'CYBER_TERMINAL',
+        zh: '极客终端 >_',
+        segs: padSegs([
+          // Chamfered terminal window outer bezel (8)
+          [-0.96, -0.62, 0.82, -0.62],
+          [0.82, -0.62, 0.96, -0.48],
+          [0.96, -0.48, 0.96, 0.62],
+          [0.96, 0.62, -0.82, 0.62],
+          [-0.82, 0.62, -0.96, 0.48],
+          [-0.96, 0.48, -0.96, -0.62],
+          // Title bar divider + 3 window status indicators (7)
+          [-0.96, -0.36, 0.96, -0.36],
+          [-0.8, -0.49, -0.7, -0.49],
+          [-0.62, -0.49, -0.52, -0.49],
+          [-0.44, -0.49, -0.34, -0.49],
+          [0.44, -0.49, 0.78, -0.49],
+          [-0.82, 0.46, -0.42, 0.46],
+          [0.42, 0.46, 0.82, 0.46],
+          // Bold double-stroke '>' prompt chevron (6)
+          [-0.54, -0.16, -0.12, 0.1],
+          [-0.12, 0.1, -0.54, 0.36],
+          [-0.64, -0.1, -0.24, 0.1],
+          [-0.24, 0.1, -0.64, 0.3],
+          [-0.54, -0.16, -0.64, -0.1],
+          [-0.54, 0.36, -0.64, 0.3],
+          // Underscore cursor block '_' (5)
+          [0.04, 0.26, 0.56, 0.26],
+          [0.56, 0.26, 0.56, 0.36],
+          [0.56, 0.36, 0.04, 0.36],
+          [0.04, 0.36, 0.04, 0.26],
+          [0.12, 0.31, 0.48, 0.31],
+          // Subtle code scan lines + outer corner brackets (14)
+          [0.06, -0.12, 0.64, -0.12],
+          [0.06, 0.02, 0.46, 0.02],
+          [-1.14, -0.78, -0.94, -0.78],
+          [-1.14, -0.78, -1.14, -0.58],
+          [1.14, -0.78, 0.94, -0.78],
+          [1.14, -0.78, 1.14, -0.58],
+          [-1.14, 0.78, -0.94, 0.78],
+          [-1.14, 0.78, -1.14, 0.58],
+          [1.14, 0.78, 0.94, 0.78],
+          [1.14, 0.78, 1.14, 0.58],
+          [-0.18, -0.76, 0.18, -0.76],
+          [-0.18, 0.76, 0.18, 0.76],
+          [-1.08, -0.12, -1.08, 0.12],
+          [1.08, -0.12, 1.08, 0.12],
+        ]),
+      },
     ];
 
     let shapeIdx = 0;
@@ -242,7 +411,7 @@
     function updateMorphLabel() {
       const el = document.getElementById('hero-morph-readout');
       if (el) {
-        el.textContent = shapes[shapeIdx].zh;
+        el.textContent = `${shapes[shapeIdx].zh} · ${shapeIdx + 1}/${shapes.length}`;
       }
     }
 

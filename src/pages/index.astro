@@ -68,13 +68,6 @@ const kindLabels: Record<string, string> = {
         >
           T的发癫纪录
         </a>
-        <button
-          type="button"
-          id="hero-morph-btn"
-          class="px-3.5 py-2 rounded-md font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
-        >
-          ⚡ 切换绿线图案
-        </button>
       </div>
     </div>
 
@@ -93,9 +86,9 @@ const kindLabels: Record<string, string> = {
 
       <span
         id="hero-morph-readout"
-        class="text-[11px] text-[var(--text-muted)] opacity-0 group-hover:opacity-80 transition-opacity select-none"
+        class="font-term text-[11px] text-[var(--text-muted)] opacity-55 group-hover:opacity-95 transition-opacity select-none"
       >
-        密码六边形阵列
+        密码六边形阵列 · 1/8
       </span>
     </div>
   </section>
@@ -260,11 +253,6 @@ const kindLabels: Record<string, string> = {
         window.triggerSenrizanMorph();
       }
     };
-    const btn = document.getElementById('hero-morph-btn');
-    if (btn && !btn.dataset.bound) {
-      btn.dataset.bound = '1';
-      btn.addEventListener('click', trigger);
-    }
     const anchor = document.getElementById('hero-morph-anchor');
     if (anchor && !anchor.dataset.bound) {
       anchor.dataset.bound = '1';

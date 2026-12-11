@@ -30,5 +30,21 @@
     "avatar": "https://kanade-chan.top/logo.png",
     "description": "硬件领域大神,全栈大佬",
     "tag": "全栈"
+  },
+  {
+    "id": "f-1797001311006",
+    "name": "!!",
+    "url": "https://echofeild.com",
+    "avatar": "https://echofeild.com/picture/1.jpg",
+    "description": "光看这两个\"!!\"就知道他强的可怕",
+    "tag": "pwn"
+  },
+  {
+    "id": "f-1797001371110",
+    "name": "DayDream",
+    "url": "https://dr-blog.top",
+    "avatar": "https://dr-blog.top/assets/images/images.jpg",
+    "description": "和神唯一的区别就是神有弱点而祂没有",
+    "tag": "Re"
   }
 ]
