@@ -15,9 +15,10 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  wide?: boolean;
 }
 
-const { title, description = siteConfig.bio, image, type = 'website', publishedTime } = Astro.props;
+const { title, description = siteConfig.bio, image, type = 'website', publishedTime, wide = false } = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const currentPath = Astro.url.pathname;
 const site = Astro.site ?? new URL(siteConfig.siteUrl);
@@ -125,7 +126,10 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
     <main
       transition:name="page-main"
-      class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 pt-8 pb-24"
+      class:list={[
+        'relative z-10 flex-1 w-full mx-auto px-4 pt-8 pb-24',
+        wide ? 'max-w-[88rem]' : 'max-w-6xl',
+      ]}
     >
       <slot />
     </main>

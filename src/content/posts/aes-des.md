@@ -3,29 +3,29 @@ title: "AES 与 DES：分组密码原理与逆向识别"
 date: "2026-05-13 00:22:10"
 category: "CTF / Crypto"
 tags: ["CTF","Crypto","AES","DES","Reverse"]
-description: "从 CTF 逆向实战出发梳理 AES 与 DES 的结构差异、库调用识别、工作模式、Padding 与脚本复现要点。"
+description: "从 CTF 逆向实战出发梳理 AES 与 DES 的结构差异、库调用识别、工作模式、Padding 与脚本复现要点"
 cover: "/media/cover-aes-des.webp"
 coverPosition: "91% 57%"
 pinned: false
 draft: false
 ---
-AES 和 DES 都是分组密码，但它们不是母子关系，更像前后两个时代的标准。DES 是 1970s 的产物，AES 是 2000s 后真正大量使用的主力。把它们放在一起讲，是因为逆向里很多工作不是“手推 AES”，而是识别程序用了什么库、什么模式、key/iv 从哪来，然后把同样的流程搬到 Python 里复现。
+AES 和 DES 都是分组密码，但它们不是母子关系，更像前后两个时代的标准，DES 是 1970s 的产物，AES 是 2000s 后真正大量使用的主力，把它们放在一起讲，是因为逆向里很多工作不是“手推 AES”，而是识别程序用了什么库、什么模式、key/iv 从哪来，然后把同样的流程搬到 Python 里复现
 
-> DES 现在更像一个经典教材例子，有点像学汇编时绕不开 16 位实模式：不一定天天用，但很适合拿来理解结构。它是 Feistel 网络，64 bit 分组，16 轮，有效密钥 56 bit。
+> DES 现在更像一个经典教材例子，有点像学汇编时绕不开 16 位实模式：不一定天天用，但很适合拿来理解结构，它是 Feistel 网络，64 bit 分组，16 轮，有效密钥 56 bit
 >
-> AES 则是现代标准里的主力，SPN 结构，128 bit 分组，密钥可以是 128/192/256 bit。把它们放在一起看，不是为了少写一篇，虽然也确实少写了一篇（），而是因为很多 CTF 坑都不在算法核心，而在“分组密码怎么被拿来用”这一层。
+> AES 则是现代标准里的主力，SPN 结构，128 bit 分组，密钥可以是 128/192/256 bit，把它们放在一起看，不是为了少写一篇，虽然也确实少写了一篇（），而是因为很多 CTF 坑都不在算法核心，而在“分组密码怎么被拿来用”这一层
 
 
 
 ## 实战识别
 
-如果是普通 Windows/Linux 程序，先看导入表和字符串。看到 `AES_set_encrypt_key`、`EVP_aes_128_cbc`、`CryptEncrypt`、`BCryptEncrypt`、`javax.crypto.Cipher`、`AES/CBC/PKCS5Padding` 这类东西，比去找 S 盒快得多。很多题根本不是自己实现 AES，而是调用库；这时重点就是往上追 key、iv、mode、padding 从哪来。
+如果是普通 Windows/Linux 程序，先看导入表和字符串，看到 `AES_set_encrypt_key`、`EVP_aes_128_cbc`、`CryptEncrypt`、`BCryptEncrypt`、`javax.crypto.Cipher`、`AES/CBC/PKCS5Padding` 这类东西，比去找 S 盒快得多，很多题根本不是自己实现 AES，而是调用库；这时重点就是往上追 key、iv、mode、padding 从哪来
 
-如果没有明显库调用，再考虑搜常量。AES 自实现里可能有 S 盒表，开头常见 `63 7c 77 7b f2 6b 6f c5 ...`；DES 自实现会有一堆 IP、E、P、S-box 表，数字表很多，看着像“密密麻麻的置换表”。新手不需要一眼认完所有表，能判断“这里大概率是 AES/DES 自实现”就够了，后面可以先动态调试看输入输出。
+如果没有明显库调用，再考虑搜常量，AES 自实现里可能有 S 盒表，开头常见 `63 7c 77 7b f2 6b 6f c5 ...`；DES 自实现会有一堆 IP、E、P、S-box 表，数字表很多，看着像“密密麻麻的置换表”，新手不需要一眼认完所有表，能判断“这里大概率是 AES/DES 自实现”就够了，后面可以先动态调试看输入输出
 
-实际做题时最重要的是复现链路。比如程序先 `md5(password)` 得到 16 字节 key，再从文件头取 16 字节 IV，最后 AES-CBC 解密资源，那脚本里也必须一模一样。少一步 hash、hex 解码方向错、IV 少截一字节，结果都会像“算法不对”，但其实只是参数没对齐。
+实际做题时最重要的是复现链路，比如程序先 `md5(password)` 得到 16 字节 key，再从文件头取 16 字节 IV，最后 AES-CBC 解密资源，那脚本里也必须一模一样，少一步 hash、hex 解码方向错、IV 少截一字节，结果都会像“算法不对”，但其实只是参数没对齐
 
-所以 AES/DES 逆向题的优先级一般是：先判断是不是库调用，再找模式字符串和 key/iv，再看 padding，最后才考虑算法内部。如果只是普通 CTF crackme，很多时候根本不需要手搓 AES 轮函数，能把参数追出来就已经赢一半了。
+所以 AES/DES 逆向题的优先级一般是：先判断是不是库调用，再找模式字符串和 key/iv，再看 padding，最后才考虑算法内部，如果只是普通 CTF crackme，很多时候根本不需要手搓 AES 轮函数，能把参数追出来就已经赢一半了
 
 ## 1. 总览对照
 
@@ -40,7 +40,7 @@ AES 和 DES 都是分组密码，但它们不是母子关系，更像前后两�
 | 解密方式 | 与加密相同，仅子密钥倒序使用 | 使用对应的**逆变换** |
 | 安全状态 | 单 DES **已不安全** (易受暴力破解) | 正确使用时仍是**主流标准** |
 
-它们的共同点其实很朴素：算法核心只管一个固定长度分组，DES 是 8 字节，AES 是 16 字节。真实消息一长，就必须靠工作模式把一块块串起来；ECB/CBC 这类模式还要处理 padding；只加密不认证时，密文被人改了也未必能发现。所以 CTF 里很少让你正面“打穿 AES”，更多是在模式、padding、nonce、IV、编码这些地方动手脚。
+它们的共同点其实很朴素：算法核心只管一个固定长度分组，DES 是 8 字节，AES 是 16 字节，真实消息一长，就必须靠工作模式把一块块串起来；ECB/CBC 这类模式还要处理 padding；只加密不认证时，密文被人改了也未必能发现，所以 CTF 里很少让你正面“打穿 AES”，更多是在模式、padding、nonce、IV、编码这些地方动手脚
 
 ## 2. 算法详解：分组密码共同框架
 
@@ -55,7 +55,7 @@ P = D(K, C)
 明文 -> padding -> 切块 -> 工作模式 -> 密文
 ```
 
-所以 DES-CBC 和 AES-CBC 的很多解密思路是相通的。bit flipping 也好，padding oracle 也好，本质都来自 CBC 的结构，不是来自 AES 或 DES 哪个 S 盒更玄学。区别主要是分组大小：DES 8 字节，AES 16 字节。
+所以 DES-CBC 和 AES-CBC 的很多解密思路是相通的，bit flipping 也好，padding oracle 也好，本质都来自 CBC 的结构，不是来自 AES 或 DES 哪个 S 盒更玄学，区别主要是分组大小：DES 8 字节，AES 16 字节
 
 ## 3. DES 原理
 
@@ -84,7 +84,7 @@ Li = R(i-1)
 Ri = L(i-1) XOR F(R(i-1), Ki)
 ```
 
-Feistel 的关键是：`F` 函数不需要可逆，整体仍然能解密。解密时只要把子密钥倒序使用：
+Feistel 的关键是：`F` 函数不需要可逆，整体仍然能解密，解密时只要把子密钥倒序使用：
 
 ```
 K16, K15, ..., K1
@@ -108,17 +108,17 @@ row = b1b6
 col = b2b3b4b5
 ```
 
-S 盒是 DES 的主要非线性来源。
+S 盒是 DES 的主要非线性来源
 
 ### 3.4 DES 密钥调度
 
-1. 输入 64 bit key。
-2. PC-1 去掉奇偶校验位，得到 56 bit。
-3. 拆成 `C0`、`D0`，各 28 bit。
-4. 每轮循环左移 1 或 2 位。
-5. PC-2 选出 48 bit 轮密钥。
+1. 输入 64 bit key
+2. PC-1 去掉奇偶校验位，得到 56 bit
+3. 拆成 `C0`、`D0`，各 28 bit
+4. 每轮循环左移 1 或 2 位
+5. PC-2 选出 48 bit 轮密钥
 
-DES key 看似 8 字节，实际上每个字节里有 1 bit 是校验位，有效安全强度只有 56 bit。这也是 DES 今天不能再当正常安全算法用的根本原因之一。
+DES key 看似 8 字节，实际上每个字节里有 1 bit 是校验位，有效安全强度只有 56 bit，这也是 DES 今天不能再当正常安全算法用的根本原因之一
 
 ### 3.5 3DES
 
@@ -128,9 +128,9 @@ DES key 看似 8 字节，实际上每个字节里有 1 bit 是校验位，有�
 C = E_K3(D_K2(E_K1(P)))
 ```
 
-3DES 的 key 常见两种长度：16 字节时一般是两密钥形式，实际按 `K1,K2,K1` 跑；24 字节时是三密钥形式，也就是 `K1,K2,K3`。
+3DES 的 key 常见两种长度：16 字节时一般是两密钥形式，实际按 `K1,K2,K1` 跑；24 字节时是三密钥形式，也就是 `K1,K2,K3`
 
-3DES 比 DES 强，但 block 仍然只有 64 bit，新系统也不建议继续使用。
+3DES 比 DES 强，但 block 仍然只有 64 bit，新系统也不建议继续使用
 
 ## 4. AES 原理
 
@@ -138,7 +138,7 @@ C = E_K3(D_K2(E_K1(P)))
 
 项目AES-128AES-192AES-256分组长度128 bit128 bit128 bit密钥长度128 bit192 bit256 bitNk468Nr101214
 
-AES 状态是 4x4 字节矩阵。
+AES 状态是 4x4 字节矩阵
 
 ### 4.2 AES 加密流程
 
@@ -159,11 +159,11 @@ AES-128：
  -> 密文
 ```
 
-最后一轮没有 `MixColumns`。
+最后一轮没有 `MixColumns`
 
 ### 4.3 SubBytes
 
-每个字节通过 AES S 盒替换。作用是引入非线性。逆变换是 `InvSubBytes`。
+每个字节通过 AES S 盒替换，作用是引入非线性，逆变换是 `InvSubBytes`
 
 ### 4.4 ShiftRows
 
@@ -176,11 +176,11 @@ row2: 左移 2
 row3: 左移 3
 ```
 
-它把字节打散到不同列，为 MixColumns 扩散做准备。
+它把字节打散到不同列，为 MixColumns 扩散做准备
 
 ### 4.5 MixColumns
 
-每一列会按固定矩阵混合。资料里经常说这是在 `GF(2^8)` 上做乘法，新手第一次看不用急着深究有限域，先把它理解成“把一列 4 个字节搅在一起”的扩散步骤就行：
+每一列会按固定矩阵混合，资料里经常说这是在 `GF(2^8)` 上做乘法，新手第一次看不用急着深究有限域，先把它理解成“把一列 4 个字节搅在一起”的扩散步骤就行：
 
 ```
 [02 03 01 01]
@@ -189,7 +189,7 @@ row3: 左移 3
 [03 01 01 02]
 ```
 
-作用是列内扩散。
+作用是列内扩散
 
 ### 4.6 AddRoundKey
 
@@ -201,7 +201,7 @@ state = state XOR round_key
 
 ### 4.7 AES 密钥扩展
 
-AES 不直接重复使用原始 key，而是生成轮密钥。以 AES-128 为例，原始 key 是 16 字节，也就是 4 个 word；扩展后会得到 44 个 word，刚好够 11 组轮密钥使用。扩展时主要围着 `RotWord`、`SubWord` 和 `Rcon` 转，前者负责字节循环，后者负责过 S 盒和引入轮常量。
+AES 不直接重复使用原始 key，而是生成轮密钥，以 AES-128 为例，原始 key 是 16 字节，也就是 4 个 word；扩展后会得到 44 个 word，刚好够 11 组轮密钥使用，扩展时主要围着 `RotWord`、`SubWord` 和 `Rcon` 转，前者负责字节循环，后者负责过 S 盒和引入轮常量
 
 ## 5. DES 与 AES 的结构关联
 
@@ -209,11 +209,11 @@ AES 不直接重复使用原始 key，而是生成轮密钥。以 AES-128 为例
 
 对照DESAES结构FeistelSPN状态L/R 两半4x4 字节矩阵轮函数是否必须可逆不需要需要可逆变换解密子密钥倒序逆变换非线性S 盒S 盒扩散E/P 置换和多轮交换ShiftRows/MixColumns
 
-二者虽然结构不同，但都绕不开 Shannon 说的混淆和扩散。混淆主要靠 S 盒，让 key 和 ciphertext 的关系别那么线性；扩散则靠置换、行移位、列混合、多轮迭代，让明文里一点变化慢慢扩到很多位置。
+二者虽然结构不同，但都绕不开 Shannon 说的混淆和扩散，混淆主要靠 S 盒，让 key 和 ciphertext 的关系别那么线性；扩散则靠置换、行移位、列混合、多轮迭代，让明文里一点变化慢慢扩到很多位置
 
 ### 5.2 AES 为什么替代 DES
 
-DES 被 AES 替代，不是因为 Feistel 这个想法突然不行了，而是参数撑不住了：56 bit 密钥太短，64 bit 分组也太小，暴力破解成本随着硬件发展越来越低。AES 把分组拉到 128 bit，密钥也给到 128/192/256 bit，同时软件和硬件实现都比较舒服，所以成了后来的主流。
+DES 被 AES 替代，不是因为 Feistel 这个想法突然不行了，而是参数撑不住了：56 bit 密钥太短，64 bit 分组也太小，暴力破解成本随着硬件发展越来越低，AES 把分组拉到 128 bit，密钥也给到 128/192/256 bit，同时软件和硬件实现都比较舒服，所以成了后来的主流
 
 ## 6. 工作模式
 
@@ -223,7 +223,7 @@ DES 被 AES 替代，不是因为 Feistel 这个想法突然不行了，而是�
 C_i = E_K(P_i)
 ```
 
-ECB 的问题一句话就够：相同明文块会产生相同密文块，结构藏不住。看到密文里重复块很多，就该怀疑 ECB。后面常见玩法就是块替换、cut-and-paste token，AES 里还经常考 byte-at-a-time。
+ECB 的问题一句话就够：相同明文块会产生相同密文块，结构藏不住，看到密文里重复块很多，就该怀疑 ECB，后面常见玩法就是块替换、cut-and-paste token，AES 里还经常考 byte-at-a-time
 
 ### 6.2 CBC
 
@@ -232,7 +232,7 @@ C_i = E_K(P_i XOR C_{i-1})
 P_i = D_K(C_i) XOR C_{i-1}
 ```
 
-CBC 第一块用 IV，后面的每一块都会和上一块密文发生关系。也正因为这个结构，改 IV 可以影响第一块明文，改 `C_{i-1}` 可以影响 `P_i`。padding oracle 也是从这里长出来的：服务端把 padding 对错泄露出来，攻击者就能一点点逼出明文。
+CBC 第一块用 IV，后面的每一块都会和上一块密文发生关系，也正因为这个结构，改 IV 可以影响第一块明文，改 `C_{i-1}` 可以影响 `P_i`，padding oracle 也是从这里长出来的：服务端把 padding 对错泄露出来，攻击者就能一点点逼出明文
 
 ### 6.3 CTR
 
@@ -241,7 +241,7 @@ keystream_i = E_K(nonce || counter_i)
 C_i = P_i XOR keystream_i
 ```
 
-CTR 不需要 padding，但 nonce/counter 不能复用。复用后：
+CTR 不需要 padding，但 nonce/counter 不能复用，复用后：
 
 ```
 C1 XOR C2 = P1 XOR P2
@@ -255,11 +255,11 @@ GCM 常用于 AES：
 GCM = CTR 加密 + GHASH 认证
 ```
 
-GCM 可以先理解成“加密的同时还带校验”。正常用的时候，它不只保护明文不被看见，也能发现密文有没有被改过；但它对 nonce 复用非常敏感，同一个 key 下 nonce 撞了，问题会比普通 CTR 复用还大。
+GCM 可以先理解成“加密的同时还带校验”，正常用的时候，它不只保护明文不被看见，也能发现密文有没有被改过；但它对 nonce 复用非常敏感，同一个 key 下 nonce 撞了，问题会比普通 CTR 复用还大
 
 ## 7. Padding
 
-ECB/CBC 要求明文长度是分组长度倍数。
+ECB/CBC 要求明文长度是分组长度倍数
 
 PKCS#7：
 
@@ -267,11 +267,11 @@ PKCS#7：
 缺 n 字节就补 n 个值为 n 的字节
 ```
 
-AES block size 是 16，DES block size 是 8。padding 这里不用背太多花样，先把 PKCS#7 认准。零填充、ISO/IEC 7816-4、NoPadding 也会遇到，但多数时候是解密后末尾不对劲，才回头检查具体是哪一种。
+AES block size 是 16，DES block size 是 8，padding 这里不用背太多花样，先把 PKCS#7 认准，零填充、ISO/IEC 7816-4、NoPadding 也会遇到，但多数时候是解密后末尾不对劲，才回头检查具体是哪一种
 
 padding特点PKCS#7最常见Zero padding补 `\x00`ISO/IEC 7816-4先补 `0x80` 再补 `0x00`NoPadding输入必须已对齐
 
-逆向里最稳的路线是先把“调用点”找出来。库调用题可以在 `EVP_DecryptUpdate`、`CryptDecrypt`、`BCryptDecrypt`、`Cipher.doFinal` 这类函数附近下断，观察传进去的 key、iv、密文和返回后的明文。自实现题可以在最终比较前下断，看程序拿什么东西和你的输入结果比较。这样做不丢人，逆向本来就是能动态拿就别硬熬静态。
+逆向里最稳的路线是先把“调用点”找出来，库调用题可以在 `EVP_DecryptUpdate`、`CryptDecrypt`、`BCryptDecrypt`、`Cipher.doFinal` 这类函数附近下断，观察传进去的 key、iv、密文和返回后的明文，自实现题可以在最终比较前下断，看程序拿什么东西和你的输入结果比较，这样做不丢人，逆向本来就是能动态拿就别硬熬静态
 
 ## 8. 代码实现：Python 调用
 
@@ -330,11 +330,11 @@ dec.update(aad)
 assert dec.decrypt_and_verify(ct, tag) == pt
 ```
 
-GCM 解密必须验证 tag。只 `decrypt()` 不 `verify()` 等于丢掉认证。
+GCM 解密必须验证 tag，只 `decrypt()` 不 `verify()` 等于丢掉认证
 
 ## 9. 代码实现：C 语言 OpenSSL EVP 调用
 
-EVP 接口统一，AES/DES 只需要换 `EVP_aes_128_cbc()` 或 `EVP_des_cbc()`。
+EVP 接口统一，AES/DES 只需要换 `EVP_aes_128_cbc()` 或 `EVP_des_cbc()`
 
 ```
 #include <openssl/evp.h>
@@ -386,11 +386,11 @@ int main(void) {
 gcc aes_des_evp_demo.c -o aes_des_evp_demo -lcrypto
 ```
 
-OpenSSL 3.x 中 DES 可能受 legacy provider 影响。如果报 `unsupported`，先检查 provider 配置。
+OpenSSL 3.x 中 DES 可能受 legacy provider 影响，如果报 `unsupported`，先检查 provider 配置
 
 ## 10. 代码实现：AES/DES 离线工具脚本
 
-保存为 `aes_des_tool.py`。依赖 `pycryptodome`，支持 AES、DES、3DES 的 ECB/CBC/CTR，以及 AES-GCM。
+保存为 `aes_des_tool.py`，依赖 `pycryptodome`，支持 AES、DES、3DES 的 ECB/CBC/CTR，以及 AES-GCM
 
 ```
 #!/usr/bin/env python3
@@ -496,7 +496,7 @@ blocks = [ct[i:i+16] for i in range(0, len(ct), 16)]
 print(len(blocks), len(set(blocks)))
 ```
 
-重复块多就怀疑 ECB。AES 题按 16 字节切，DES 题按 8 字节切，切错了就会误判。
+重复块多就怀疑 ECB，AES 题按 16 字节切，DES 题按 8 字节切，切错了就会误判
 
 ### 11.2 CBC bit flipping
 
@@ -504,11 +504,11 @@ print(len(blocks), len(set(blocks)))
 P_i = D_K(C_i) XOR C_{i-1}
 ```
 
-修改 `C_{i-1}` 可以定点翻转 `P_i`。如果目标字段在第一块，就不要去动密文块，直接改 IV。很多权限伪造题就是把 `admin=0` 一类字段翻成 `admin=1`。
+修改 `C_{i-1}` 可以定点翻转 `P_i`，如果目标字段在第一块，就不要去动密文块，直接改 IV，很多权限伪造题就是把 `admin=0` 一类字段翻成 `admin=1`
 
 ### 11.3 Padding oracle
 
-padding oracle 这个词听起来吓人，其实先记住一句话就行：程序如果把“padding 对”和“padding 错”表现得不一样，攻击者就可能拿这个差异反推 CBC 明文。HTTP 状态码、错误信息、响应长度、响应时间、连接是否断开，都可能成为这种差异。新手阶段不一定要马上手搓完整攻击，但看到 CBC + padding 报错不同，要知道这是危险信号。
+padding oracle 这个词听起来吓人，其实先记住一句话就行：程序如果把“padding 对”和“padding 错”表现得不一样，攻击者就可能拿这个差异反推 CBC 明文，HTTP 状态码、错误信息、响应长度、响应时间、连接是否断开，都可能成为这种差异，新手阶段不一定要马上手搓完整攻击，但看到 CBC + padding 报错不同，要知道这是危险信号
 
 ### 11.4 CTR/GCM nonce 复用
 
@@ -518,7 +518,7 @@ CTR 复用 nonce：
 C1 XOR C2 = P1 XOR P2
 ```
 
-CTR 复用 nonce 会复用密钥流，两个密文一 XOR 就会露出两个明文的 XOR。GCM 底层也用了 CTR 思路，所以 nonce 复用同样很危险；至于更深入的 tag 伪造，先知道“会比 CTR 更严重”就够了，后面遇到专题题再展开。
+CTR 复用 nonce 会复用密钥流，两个密文一 XOR 就会露出两个明文的 XOR，GCM 底层也用了 CTR 思路，所以 nonce 复用同样很危险；至于更深入的 tag 伪造，先知道“会比 CTR 更严重”就够了，后面遇到专题题再展开
 
 ### 11.5 key/iv 编码坑
 
@@ -527,4 +527,4 @@ key = b"00112233445566778899aabbccddeeff"              # 32 字节 ASCII，AES-2
 key = bytes.fromhex("00112233445566778899aabbccddeeff") # 16 字节，AES-128
 ```
 
-DES key 必须 8 字节，AES key 必须 16/24/32 字节。长度不对时，先查 MD5/SHA256/base64/hex。
+DES key 必须 8 字节，AES key 必须 16/24/32 字节，长度不对时，先查 MD5/SHA256/base64/hex

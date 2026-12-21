@@ -1,0 +1,305 @@
+---
+import type { TreeNode } from '@/data/taxonomy';
+
+interface Props {
+  tree: TreeNode[];
+  totalCount: number;
+  mode: 'filter' | 'nav';
+  currentSlug?: string;
+  instanceId?: string;
+}
+
+const { tree, totalCount, mode, currentSlug = '', instanceId = 'kt-main' } = Astro.props;
+
+function hasActiveSlug(node: TreeNode, slug: string): boolean {
+  if (!slug) return false;
+  if (node.posts.some((p) => p.id === slug)) return true;
+  return node.children.some((c) => hasActiveSlug(c, slug));
+}
+---
+
+<div
+  class="knowledge-tree term-panel rounded-lg flex flex-col overflow-hidden"
+  data-kt-root={instanceId}
+  data-kt-mode={mode}
+>
+  <!-- Header -->
+  <div class="px-3.5 py-3 border-b border-[var(--border-dim)] flex items-center justify-between gap-2 shrink-0">
+    <div class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+      <span class="text-[var(--accent)]">&gt;_</span>
+      <span>KNOWLEDGE</span>
+    </div>
+    <button
+      type="button"
+      data-kt-toggle-all
+      class="font-term text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors"
+      title="展开或收起全部目录"
+    >
+      展开/收起
+    </button>
+  </div>
+
+  <!-- Scrollable Tree Body -->
+  <nav
+    aria-label="知识库目录树"
+    class="kt-scroll p-2.5 space-y-1.5 overflow-y-auto max-h-[calc(100vh-12.5rem)]"
+  >
+    {/* All Posts entry */}
+    {mode === 'filter' ? (
+      <button
+        type="button"
+        data-kt-cat="ALL"
+        class="kt-cat-trigger w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] border border-[var(--border-mid)]"
+      >
+        <span class="flex items-center gap-2 truncate">
+          <span>📚</span>
+          <span>全部文章与笔记</span>
+        </span>
+        <span class="font-term text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-subtle)] text-[var(--accent-soft)]">
+          {totalCount}
+        </span>
+      </button>
+    ) : (
+      <a
+        href="/posts"
+        class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)] transition-colors"
+      >
+        <span class="flex items-center gap-2 truncate">
+          <span>📚</span>
+          <span>全部知识库索引</span>
+        </span>
+        <span class="font-term text-[10px] opacity-80">{totalCount}</span>
+      </a>
+    )}
+
+    {/* Level 1 Folders */}
+    {tree.map((root) => {
+      const rootActive = hasActiveSlug(root, currentSlug);
+      const rootOpen = root.defaultOpen || rootActive || mode === 'filter';
+      return (
+        <div class="kt-group pt-1" data-kt-node={root.key} data-kt-open={rootOpen ? 'true' : 'false'}>
+          <div class="flex items-center gap-0.5 rounded-md group">
+            <button
+              type="button"
+              data-kt-branch={root.key}
+              aria-expanded={rootOpen ? 'true' : 'false'}
+              class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
+              title={`折叠/展开 ${root.label}`}
+            >
+              <svg
+                class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', rootOpen && 'rotate-90']}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+
+            {mode === 'filter' ? (
+              <button
+                type="button"
+                data-kt-cat={root.key}
+                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded-md text-xs font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
+              >
+                <span class="flex items-center gap-1.5 truncate">
+                  <span class="text-sm leading-none">{root.icon}</span>
+                  <span class="truncate">{root.label}</span>
+                </span>
+                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-kt-branch={root.key}
+                class="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded-md text-xs font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left"
+              >
+                <span class="flex items-center gap-1.5 truncate">
+                  <span class="text-sm leading-none">{root.icon}</span>
+                  <span class="truncate">{root.label}</span>
+                </span>
+                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Level 1 Children container */}
+          <div
+            data-kt-children={root.key}
+            class:list={['kt-guide ml-3 pl-2.5 mt-0.5 space-y-1', !rootOpen && 'hidden']}
+          >
+            {/* Direct posts on Level 1 if any */}
+            {root.posts.map((leaf) => {
+              const isCurrent = leaf.id === currentSlug;
+              return (
+                <a
+                  href={`/posts/${leaf.id}`}
+                  title={leaf.title}
+                  data-kt-leaf={leaf.id}
+                  class:list={[
+                    'block px-2 py-1 rounded text-[12px] leading-snug transition-colors truncate',
+                    isCurrent
+                      ? 'bg-[rgba(var(--accent-rgb),0.15)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
+                      : 'text-[var(--text-body)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
+                  ]}
+                >
+                  {leaf.shortTitle}
+                </a>
+              );
+            })}
+
+            {/* Level 2 Subfolders */}
+            {root.children.map((sub) => {
+              const subActive = hasActiveSlug(sub, currentSlug);
+              const subOpen = sub.defaultOpen || subActive;
+              return (
+                <div class="kt-subgroup" data-kt-node={sub.key} data-kt-open={subOpen ? 'true' : 'false'}>
+                  <div class="flex items-center gap-0.5 rounded-md">
+                    <button
+                      type="button"
+                      data-kt-branch={sub.key}
+                      aria-expanded={subOpen ? 'true' : 'false'}
+                      class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
+                      title={`折叠/展开 ${sub.label}`}
+                    >
+                      <svg
+                        class:list={['kt-chevron w-3 h-3 transition-transform duration-150', subOpen && 'rotate-90']}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+
+                    {mode === 'filter' ? (
+                      <button
+                        type="button"
+                        data-kt-cat={sub.key}
+                        class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded text-[12px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
+                      >
+                        <span class="flex items-center gap-1.5 truncate">
+                          <span class="text-xs leading-none">{sub.icon}</span>
+                          <span class="truncate">{sub.label}</span>
+                        </span>
+                        <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        data-kt-branch={sub.key}
+                        class:list={[
+                          'flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded text-[12px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
+                          subActive ? 'text-[var(--accent-bright)]' : 'text-[var(--text-main)]',
+                        ]}
+                      >
+                        <span class="flex items-center gap-1.5 truncate">
+                          <span class="text-xs leading-none">{sub.icon}</span>
+                          <span class="truncate">{sub.label}</span>
+                        </span>
+                        <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Level 2 Leaf Articles */}
+                  <div
+                    data-kt-children={sub.key}
+                    class:list={['kt-guide ml-2.5 pl-2.5 mt-0.5 space-y-0.5', !subOpen && 'hidden']}
+                  >
+                    {sub.posts.map((leaf) => {
+                      const isCurrent = leaf.id === currentSlug;
+                      return (
+                        <a
+                          href={`/posts/${leaf.id}`}
+                          title={leaf.title}
+                          data-kt-leaf={leaf.id}
+                          class:list={[
+                            'block px-2 py-1 rounded text-[11.5px] leading-snug transition-colors truncate',
+                            isCurrent
+                              ? 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
+                          ]}
+                        >
+                          {leaf.shortTitle}
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    })}
+  </nav>
+</div>
+
+<script is:inline>
+  if (!window.__SENRIZAN_KT_BOUND__) {
+    window.__SENRIZAN_KT_BOUND__ = true;
+
+    function initKnowledgeTrees() {
+      const trees = document.querySelectorAll('[data-kt-root]');
+      trees.forEach((tree) => {
+        if (tree.dataset.ktInit === '1') return;
+        tree.dataset.ktInit = '1';
+
+        function setNodeOpen(key, open) {
+          const node = tree.querySelector(`[data-kt-node="${CSS.escape(key)}"]`);
+          const box = tree.querySelector(`[data-kt-children="${CSS.escape(key)}"]`);
+          if (!node || !box) return;
+          node.dataset.ktOpen = open ? 'true' : 'false';
+          box.classList.toggle('hidden', !open);
+          const btns = node.querySelectorAll(`:scope > div > [data-kt-branch="${CSS.escape(key)}"]`);
+          btns.forEach((b) => {
+            b.setAttribute('aria-expanded', open ? 'true' : 'false');
+            const svg = b.querySelector('.kt-chevron');
+            if (svg) svg.classList.toggle('rotate-90', open);
+          });
+        }
+
+        tree.addEventListener('click', (e) => {
+          const target = e.target;
+          if (!(target instanceof Element)) return;
+
+          const toggleAll = target.closest('[data-kt-toggle-all]');
+          if (toggleAll) {
+            const nodes = Array.from(tree.querySelectorAll('[data-kt-node]'));
+            const anyClosed = nodes.some((n) => n.dataset.ktOpen !== 'true');
+            nodes.forEach((n) => {
+              const key = n.dataset.ktNode;
+              if (key) setNodeOpen(key, anyClosed);
+            });
+            return;
+          }
+
+          const branchBtn = target.closest('[data-kt-branch]');
+          if (branchBtn) {
+            const key = branchBtn.getAttribute('data-kt-branch');
+            if (!key) return;
+            const node = tree.querySelector(`[data-kt-node="${CSS.escape(key)}"]`);
+            const isOpen = node?.dataset.ktOpen === 'true';
+            setNodeOpen(key, !isOpen);
+            return;
+          }
+
+          const catBtn = target.closest('[data-kt-cat]');
+          if (catBtn && tree.dataset.ktMode === 'filter') {
+            const key = catBtn.getAttribute('data-kt-cat') || 'ALL';
+            if (key !== 'ALL') {
+              setNodeOpen(key, true);
+            }
+            window.dispatchEvent(new CustomEvent('senrizan:kt-filter', { detail: { category: key } }));
+          }
+        });
+      });
+    }
+
+    document.addEventListener('astro:page-load', initKnowledgeTrees);
+    initKnowledgeTrees();
+  }
+</script>

@@ -13,6 +13,8 @@ const posts = defineCollection({
     description: z.string().default(''),
     cover: z.string().optional(),
     coverPosition: z.string().default('50% 20%'),
+    shortTitle: z.string().optional(),
+    order: z.number().optional(),
     draft: z.boolean().default(false),
     pinned: z.boolean().default(false),
   }),

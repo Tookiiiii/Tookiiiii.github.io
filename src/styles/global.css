@@ -671,3 +671,33 @@ html[data-transition-fx="iris"]::view-transition-new(page-main) {
     animation: none !important;
   }
 }
+
+
+/* =========================================================
+   知识库多级目录树（Knowledge Tree）轻量样式
+   ========================================================= */
+.kt-guide {
+  border-left: 1px solid var(--border-dim);
+}
+
+.kt-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-mid) transparent;
+}
+
+.kt-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.kt-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kt-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-dim);
+  border-radius: 999px;
+}
+
+.kt-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border-mid);
+}
