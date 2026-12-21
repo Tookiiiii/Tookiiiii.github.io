@@ -101,6 +101,7 @@ function parseScalar(v) {
   const s = v.trim();
   if (s === 'true') return true;
   if (s === 'false') return false;
+  if (/^-?\d+(?:\.\d+)?$/.test(s)) return Number(s);
   if (s === '[]') return [];
   if (s.startsWith('[') && s.endsWith(']')) {
     try {

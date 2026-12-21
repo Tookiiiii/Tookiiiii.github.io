@@ -227,20 +227,144 @@
     .md-preview {
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 12px 14px;
+      padding: 14px 16px;
       background: var(--input-bg);
-      min-height: 320px;
-      max-height: 520px;
+      min-height: 360px;
+      max-height: 620px;
       overflow: auto;
-      font-size: 13px;
-      line-height: 1.75;
+      font-size: 13.5px;
+      line-height: 1.78;
     }
-    .md-preview h1, .md-preview h2, .md-preview h3 { color: var(--accent-hi); margin: 12px 0 6px; }
-    .md-preview pre { background: var(--console-bg); color: var(--console-text); padding: 10px; border-radius: 5px; overflow: auto; font-family: var(--mono); font-size: 12px; }
-    .md-preview code { background: var(--panel2); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); font-size: 12px; }
-    .md-preview pre code { background: transparent; padding: 0; }
-    .md-preview blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--panel2); color: var(--muted); }
-    .md-preview img { max-width: 100%; border-radius: 5px; border: 1px solid var(--border); margin: 6px 0; }
+    .md-preview.visual-full {
+      max-height: none;
+      min-height: 520px;
+      padding: 20px 26px 40px;
+      border-radius: 0 0 6px 6px;
+    }
+    .md-preview h1, .md-preview h2, .md-preview h3, .md-preview h4 { color: var(--accent-hi); margin: 10px 0 6px; line-height: 1.35; }
+    .md-preview h1 { font-size: 21px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .md-preview h2 { font-size: 17px; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
+    .md-preview h3 { font-size: 15px; }
+    .md-preview pre { background: var(--console-bg); color: var(--console-text); padding: 11px 13px; border-radius: 6px; overflow: auto; font-family: var(--mono); font-size: 12px; margin: 6px 0; position: relative; }
+    .md-preview code { background: var(--panel2); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); font-size: 12px; color: var(--accent-soft); }
+    .md-preview pre code { background: transparent; padding: 0; color: inherit; }
+    .md-preview blockquote { margin: 6px 0; padding: 8px 13px; border-left: 3px solid var(--accent); background: var(--panel2); color: var(--muted); border-radius: 0 5px 5px 0; }
+    .md-preview img { max-width: 100%; border-radius: 6px; border: 1px solid var(--border); margin: 6px 0; display: block; }
+    .md-preview hr { border: none; border-top: 1px dashed var(--border-hi); margin: 14px 0; }
+    .md-preview ul, .md-preview ol { margin: 4px 0; padding-left: 22px; }
+    .md-preview li { margin: 3px 0; }
+    .md-preview table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+    .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; }
+    .md-preview th { background: var(--panel2); color: var(--accent-hi); font-weight: 600; }
+    /* Interactive Visual Block Editor */
+    .visual-sticky-bar {
+      position: sticky;
+      top: 54px;
+      z-index: 30;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px 6px 0 0;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .toc-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+    .toc-chip {
+      flex-shrink: 0;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toc-chip:hover { border-color: var(--accent-hi); color: var(--accent-hi); }
+    .toc-chip.h3 { opacity: 0.85; font-size: 10.5px; }
+    .pv-block {
+      position: relative;
+      padding: 6px 10px;
+      margin: 4px -10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+    }
+    .pv-block:hover {
+      border-color: var(--border-hi);
+      background: rgba(5, 150, 105, 0.055);
+    }
+    .pv-block.hit {
+      border-color: var(--warn);
+      background: rgba(217, 119, 6, 0.09);
+    }
+    .pv-block.flash {
+      animation: pvFlash 1.1s ease;
+    }
+    @keyframes pvFlash {
+      0% { box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.55); background: rgba(5, 150, 105, 0.16); }
+      100% { box-shadow: none; }
+    }
+    .pv-block-tag {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      color: var(--accent-hi);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s;
+    }
+    .pv-block:hover .pv-block-tag { opacity: 1; }
+    .pv-block-editor {
+      margin: 8px -10px;
+      padding: 10px;
+      border-radius: 7px;
+      border: 1.5px solid var(--accent-hi);
+      background: var(--panel);
+      box-shadow: 0 8px 24px rgba(5, 150, 105, 0.15);
+    }
+    .pv-block-editor textarea {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      min-height: 76px;
+      margin-bottom: 8px;
+    }
+    .pv-code-lang {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      opacity: 0.8;
+    }
+    .quick-push-drawer {
+      margin-top: 8px;
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      background: var(--panel2);
+      padding: 10px 12px;
+    }
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin-top: 10px; }
     .photo-box {
       border: 1px solid var(--border);
@@ -306,8 +430,8 @@
     <div class="brand">
       <img src="/favicon.png" alt="favicon" />
       <span class="dot"></span>
-      <span class="mono" style="color:var(--accent-hi)">T00k1 // STUDIO v2</span>
-      <span style="color:var(--muted);font-weight:400;font-size:12px">单仓直改控制台 · Ctrl+S 保存 · Ctrl+V 粘图</span>
+      <span class="mono" style="color:var(--accent-hi)">T00k1 // STUDIO v2.5</span>
+      <span style="color:var(--muted);font-weight:400;font-size:12px">预览直编 · 目录速跳 · Ctrl+S 保存 · 一键直推 GitHub</span>
       <span id="dirty-pill" class="dirty-pill">● 未保存</span>
     </div>
     <div class="row">
@@ -351,7 +475,12 @@
     let logQuery = '';
     let logKindFilter = 'all';
     let mediaFilter = 'all';
-    let postSplitPreview = false;
+    let postEditorMode = localStorage.getItem('studio_post_mode') || 'visual'; // 'visual' | 'split' | 'source'
+    let activeEditBlockIdx = null;
+    let previewFindQuery = '';
+    let previewFindCursor = -1;
+    let postMetaCollapsed = localStorage.getItem('studio_meta_collapsed') === '1';
+    let lastQuickPushLog = '';
     let isDirty = false;
 
     function applyStudioTheme(theme) {
@@ -471,27 +600,423 @@
       return `${total} 字 · 约 ${mins} 分钟`;
     }
 
-    function renderMiniMarkdown(md) {
-      let src = esc(md || '');
-      const blocks = [];
-      src = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-        blocks.push(`<pre><code>${code}</code></pre>`);
-        return `@@CODE_${blocks.length - 1}@@`;
+    function renderInlineMd(text) {
+      let s = esc(text || '');
+      const codes = [];
+      s = s.replace(/`([^`]+)`/g, (_, c) => {
+        codes.push(`<code>${c}</code>`);
+        return `@@IC_${codes.length - 1}@@`;
       });
-      src = src
-        .replace(/^###\s+(.*)$/gm, '<h3>$1</h3>')
-        .replace(/^##\s+(.*)$/gm, '<h2>$1</h2>')
-        .replace(/^#\s+(.*)$/gm, '<h1>$1</h1>')
-        .replace(/^&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>')
+      s = s
         .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />')
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent-hi)">$1</a>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/^\s*[-*]\s+(.*)$/gm, '<li>$1</li>')
-        .replace(/\n{2,}/g, '</p><p>')
-        .replace(/\n/g, '<br/>');
-      src = `<p>${src}</p>`.replace(/@@CODE_(\d+)@@/g, (_, i) => blocks[Number(i)]);
-      return src;
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+      return s.replace(/@@IC_(\d+)@@/g, (_, i) => codes[Number(i)]);
+    }
+
+    function parseMarkdownBlocks(md) {
+      const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+      const blocks = [];
+      let i = 0;
+      const isTableStart = (idx) =>
+        idx + 1 < lines.length &&
+        lines[idx].includes('|') &&
+        /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[idx + 1]);
+      const isListLine = (line) => /^\s*(?:[-*+]|\d+\.)\s+/.test(line);
+      const isHrLine = (line) => /^\s*(?:---+|===+|\*\*\*+)\s*$/.test(line);
+
+      while (i < lines.length) {
+        if (!lines[i].trim()) { i++; continue; }
+        const start = i;
+
+        // 1. Fenced code block
+        const fenceM = lines[i].match(/^(`{3,}|~{3,})(.*)$/);
+        if (fenceM) {
+          const ch = fenceM[1][0];
+          const len = fenceM[1].length;
+          const lang = fenceM[2].trim();
+          const closeRe = new RegExp(`^${ch}{${len},}\\s*$`);
+          i++;
+          let closed = false;
+          while (i < lines.length) {
+            if (closeRe.test(lines[i])) { closed = true; i++; break; }
+            i++;
+          }
+          const end = i - 1;
+          blocks.push({
+            type: 'code',
+            lang,
+            start,
+            end,
+            raw: lines.slice(start, end + 1).join('\n'),
+            code: lines.slice(start + 1, closed ? end : end + 1).join('\n'),
+          });
+          continue;
+        }
+
+        // 2. Heading
+        const headM = lines[i].match(/^(#{1,6})\s+(.*)$/);
+        if (headM) {
+          blocks.push({
+            type: 'heading',
+            level: headM[1].length,
+            text: headM[2],
+            start,
+            end: i,
+            raw: lines[i],
+          });
+          i++;
+          continue;
+        }
+
+        // 3. Horizontal rule
+        if (isHrLine(lines[i])) {
+          blocks.push({ type: 'hr', start, end: i, raw: lines[i] });
+          i++;
+          continue;
+        }
+
+        // 4. Table
+        if (isTableStart(i)) {
+          i += 2;
+          while (i < lines.length && lines[i].trim() && lines[i].includes('|')) i++;
+          const end = i - 1;
+          blocks.push({ type: 'table', start, end, raw: lines.slice(start, end + 1).join('\n') });
+          continue;
+        }
+
+        // 5. Blockquote
+        if (/^\s*>/.test(lines[i])) {
+          i++;
+          while (i < lines.length && lines[i].trim() && (/^\s*>/.test(lines[i]) || !/^(?:#{1,6}\s|```|~~~)/.test(lines[i]))) {
+            if (!/^\s*>/.test(lines[i]) && (isHrLine(lines[i]) || isListLine(lines[i]))) break;
+            i++;
+          }
+          const end = i - 1;
+          blocks.push({ type: 'quote', start, end, raw: lines.slice(start, end + 1).join('\n') });
+          continue;
+        }
+
+        // 6. List
+        if (isListLine(lines[i])) {
+          i++;
+          while (i < lines.length) {
+            if (!lines[i].trim()) break;
+            if (/^(?:#{1,6}\s|```|~~~)/.test(lines[i]) || isHrLine(lines[i]) || isTableStart(i)) break;
+            i++;
+          }
+          const end = i - 1;
+          blocks.push({ type: 'list', start, end, raw: lines.slice(start, end + 1).join('\n') });
+          continue;
+        }
+
+        // 7. Paragraph
+        i++;
+        while (i < lines.length) {
+          if (!lines[i].trim()) break;
+          if (/^(?:#{1,6}\s|```|~~~|\s*>)/.test(lines[i]) || isHrLine(lines[i]) || isListLine(lines[i]) || isTableStart(i)) break;
+          i++;
+        }
+        const end = i - 1;
+        blocks.push({ type: 'para', start, end, raw: lines.slice(start, end + 1).join('\n') });
+      }
+      return blocks;
+    }
+
+    function renderBlockHtml(b) {
+      if (b.type === 'heading') {
+        const tag = `h${Math.min(4, Math.max(1, b.level))}`;
+        return `<${tag}>${renderInlineMd(b.text)}</${tag}>`;
+      }
+      if (b.type === 'hr') return '<hr/>';
+      if (b.type === 'code') {
+        return `<pre>${b.lang ? `<span class="pv-code-lang">${esc(b.lang)}</span>` : ''}<code>${esc(b.code)}</code></pre>`;
+      }
+      if (b.type === 'quote') {
+        const inner = b.raw.split('\n').map((l) => l.replace(/^\s*>\s?/, '')).join('\n');
+        return `<blockquote>${renderInlineMd(inner).replace(/\n/g, '<br/>')}</blockquote>`;
+      }
+      if (b.type === 'table') {
+        const rows = b.raw.split('\n').map((r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()));
+        if (rows.length < 2) return `<p>${renderInlineMd(b.raw)}</p>`;
+        const thead = `<thead><tr>${rows[0].map((c) => `<th>${renderInlineMd(c)}</th>`).join('')}</tr></thead>`;
+        const tbody = `<tbody>${rows.slice(2).map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        return `<table>${thead}${tbody}</table>`;
+      }
+      if (b.type === 'list') {
+        const lines = b.raw.split('\n');
+        const ordered = /^\s*\d+\.\s+/.test(lines[0]);
+        const tag = ordered ? 'ol' : 'ul';
+        const items = [];
+        for (const l of lines) {
+          const m = l.match(/^\s*(?:[-*+]|\d+\.)\s+(.*)$/);
+          if (m) items.push(m[1]);
+          else if (items.length) items[items.length - 1] += '\n' + l.trim();
+        }
+        return `<${tag}>${items.map((it) => `<li>${renderInlineMd(it).replace(/\n/g, '<br/>')}</li>`).join('')}</${tag}>`;
+      }
+      return `<p style="margin:4px 0">${renderInlineMd(b.raw).replace(/\n/g, '<br/>')}</p>`;
+    }
+
+    function countProsePeriods(md) {
+      const blocks = parseMarkdownBlocks(md);
+      let count = 0;
+      for (const b of blocks) {
+        if (b.type === 'code') continue;
+        const m = b.raw.match(/。/g);
+        if (m) count += m.length;
+      }
+      return count;
+    }
+
+    function cleanPostPeriods() {
+      commitInlineBlock(false);
+      const ta = document.getElementById('p-body');
+      if (!ta) return;
+      const blocks = parseMarkdownBlocks(ta.value);
+      const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
+      let removed = 0;
+      for (const b of blocks) {
+        if (b.type === 'code') continue;
+        for (let ln = b.start; ln <= b.end; ln++) {
+          const hit = (lines[ln].match(/。/g) || []).length;
+          if (hit) {
+            removed += hit;
+            lines[ln] = lines[ln].replace(/。(?=\s*$)/g, '').replace(/。/g, '，');
+          }
+        }
+      }
+      if (!removed) return toast('✓ 正文已经是 0 句号啦');
+      ta.value = lines.join('\n');
+      setDirty(true);
+      syncPostLivePreview();
+      toast(`🧹 已自动清理正文中的 ${removed} 个中文句号（已保护代码块）`);
+    }
+
+    function getPostBodyValue() {
+      const ta = document.getElementById('p-body');
+      return ta ? ta.value : '';
+    }
+
+    function setPostBodyValue(next) {
+      const ta = document.getElementById('p-body');
+      if (ta) ta.value = next;
+      setDirty(true);
+    }
+
+    function commitInlineBlock(rerender = true) {
+      if (activeEditBlockIdx === null) return;
+      const ed = document.getElementById('pv-inline-ta');
+      const ta = document.getElementById('p-body');
+      if (!ed || !ta) { activeEditBlockIdx = null; return; }
+      const blocks = parseMarkdownBlocks(ta.value);
+      const b = blocks[activeEditBlockIdx];
+      if (b) {
+        const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
+        const repl = ed.value.replace(/\r\n/g, '\n').split('\n');
+        lines.splice(b.start, b.end - b.start + 1, ...repl);
+        ta.value = lines.join('\n');
+        setDirty(true);
+      }
+      activeEditBlockIdx = null;
+      if (rerender) syncPostLivePreview();
+    }
+
+    function cancelInlineBlock() {
+      activeEditBlockIdx = null;
+      syncPostLivePreview();
+    }
+
+    function openInlineBlock(idx) {
+      if (activeEditBlockIdx === idx) return;
+      if (activeEditBlockIdx !== null) commitInlineBlock(false);
+      activeEditBlockIdx = idx;
+      syncPostLivePreview();
+      const ed = document.getElementById('pv-inline-ta');
+      if (ed) {
+        autoResizeTa(ed);
+        ed.focus();
+        ed.setSelectionRange(ed.value.length, ed.value.length);
+      }
+    }
+
+    function autoResizeTa(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(76, Math.min(460, el.scrollHeight + 8)) + 'px';
+    }
+
+    function insertBlockRelative(idx, dir) {
+      if (activeEditBlockIdx !== null) commitInlineBlock(false);
+      const ta = document.getElementById('p-body');
+      if (!ta) return;
+      const blocks = parseMarkdownBlocks(ta.value);
+      const b = blocks[idx];
+      const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
+      const placeholder = '在这里输入新内容...';
+      let nextIdx = idx;
+      if (!b) {
+        lines.push('', placeholder);
+        nextIdx = blocks.length;
+      } else if (dir === 'before') {
+        lines.splice(b.start, 0, placeholder, '');
+        nextIdx = idx;
+      } else {
+        lines.splice(b.end + 1, 0, '', placeholder);
+        nextIdx = idx + 1;
+      }
+      ta.value = lines.join('\n');
+      setDirty(true);
+      activeEditBlockIdx = nextIdx;
+      syncPostLivePreview();
+      const ed = document.getElementById('pv-inline-ta');
+      if (ed) { autoResizeTa(ed); ed.focus(); ed.select(); }
+    }
+
+    function deleteBlockAt(idx) {
+      if (!confirm('确认删除这一段内容吗？')) return;
+      activeEditBlockIdx = null;
+      const ta = document.getElementById('p-body');
+      if (!ta) return;
+      const blocks = parseMarkdownBlocks(ta.value);
+      const b = blocks[idx];
+      if (!b) return;
+      const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
+      let count = b.end - b.start + 1;
+      if (lines[b.start + count] === '') count++;
+      lines.splice(b.start, count);
+      ta.value = lines.join('\n').replace(/\n{3,}/g, '\n\n');
+      setDirty(true);
+      syncPostLivePreview();
+      toast('🗑️ 已删除该区块');
+    }
+
+    function jumpToSourceLines(startLine, endLine) {
+      const ta = document.getElementById('p-body');
+      if (!ta) return;
+      const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
+      let startPos = 0;
+      for (let i = 0; i < startLine && i < lines.length; i++) startPos += lines[i].length + 1;
+      let endPos = startPos;
+      for (let i = startLine; i <= endLine && i < lines.length; i++) endPos += lines[i].length + (i < endLine ? 1 : 0);
+      ta.focus();
+      ta.setSelectionRange(startPos, endPos);
+      const ratio = lines.length ? startLine / lines.length : 0;
+      ta.scrollTop = Math.max(0, ta.scrollHeight * ratio - 90);
+      toast(`📍 已定位到源码第 ${startLine + 1} ~ ${endLine + 1} 行`);
+    }
+
+    function handlePreviewBlockClick(idx, startLine, endLine) {
+      if (postEditorMode === 'split') {
+        jumpToSourceLines(startLine, endLine);
+      } else {
+        openInlineBlock(idx);
+      }
+    }
+
+    function scrollToPreviewBlock(idx, openEdit = false) {
+      if (activeEditBlockIdx !== null && activeEditBlockIdx !== idx) commitInlineBlock(false);
+      if (openEdit) {
+        openInlineBlock(idx);
+      }
+      const el = document.querySelector(`[data-block-idx="${idx}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+      }
+    }
+
+    function findNextInPreview(step = 1) {
+      const q = previewFindQuery.trim().toLowerCase();
+      if (!q) return;
+      const blocks = parseMarkdownBlocks(getPostBodyValue());
+      const hits = blocks.map((b, i) => (b.raw.toLowerCase().includes(q) ? i : -1)).filter((i) => i >= 0);
+      if (!hits.length) return toast(`未找到 “${previewFindQuery}”`, true);
+      previewFindCursor = (previewFindCursor + step + hits.length) % hits.length;
+      const targetIdx = hits[previewFindCursor];
+      scrollToPreviewBlock(targetIdx, false);
+      toast(`🔍 匹配 ${previewFindCursor + 1} / ${hits.length}（点击该块即可编辑）`);
+    }
+
+    function setPostEditorMode(mode) {
+      commitInlineBlock(false);
+      postEditorMode = mode;
+      localStorage.setItem('studio_post_mode', mode);
+      const curBody = getPostBodyValue();
+      const curPost = STATE.posts.find((p) => p.slug === selectedPostSlug);
+      if (curPost) curPost.body = curBody;
+      render();
+    }
+
+    function renderInteractivePreviewHtml(md) {
+      const blocks = parseMarkdownBlocks(md);
+      const q = previewFindQuery.trim().toLowerCase();
+      if (!blocks.length) {
+        return `<div style="text-align:center;padding:36px 0;color:var(--muted)">
+          <div>正文为空，点击下方按钮开始写作～</div>
+          <button type="button" class="primary sm" style="margin-top:10px" onclick="insertBlockRelative(0,'after')">+ 添加第一段</button>
+        </div>`;
+      }
+      return (
+        blocks
+          .map((b, idx) => {
+            if (activeEditBlockIdx === idx) {
+              return `
+              <div class="pv-block-editor" data-block-idx="${idx}">
+                <div class="row" style="margin-bottom:6px">
+                  <span class="badge">正在编辑第 ${b.start + 1}~${b.end + 1} 行 · ${b.type.toUpperCase()}</span>
+                  <div class="spacer"></div>
+                  <button type="button" class="sm" onclick="insertBlockRelative(${idx},'before')">↑ 上方插块</button>
+                  <button type="button" class="sm" onclick="insertBlockRelative(${idx},'after')">↓ 下方插块</button>
+                  <input type="file" id="pv-block-img" accept="image/*" style="display:none" onchange="insertMarkdownImage(this,'pv-inline-ta')" />
+                  <button type="button" class="sm" onclick="document.getElementById('pv-block-img').click()">🖼️ 插图</button>
+                  <button type="button" class="danger sm" onclick="deleteBlockAt(${idx})">删块</button>
+                </div>
+                <textarea id="pv-inline-ta" oninput="autoResizeTa(this);setDirty(true)" onpaste="handleTextareaPaste(event,'pv-inline-ta')" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();commitInlineBlock(true);}else if(event.key==='Escape'){event.preventDefault();cancelInlineBlock();}">${esc(b.raw)}</textarea>
+                <div class="row">
+                  <span class="mono" style="font-size:11px;color:var(--muted)">Ctrl+Enter 应用预览 · Ctrl+V 粘贴截图 · Esc 取消</span>
+                  <div class="spacer"></div>
+                  <button type="button" class="sm" onclick="cancelInlineBlock()">取消</button>
+                  <button type="button" class="primary sm" onclick="commitInlineBlock(true)">✓ 完成此块</button>
+                </div>
+              </div>`;
+            }
+            const hit = q && b.raw.toLowerCase().includes(q) ? 'hit' : '';
+            const hint = postEditorMode === 'split'
+              ? `L${b.start + 1}${b.end > b.start ? '-' + (b.end + 1) : ''} · 单击定位 / 双击直编`
+              : `L${b.start + 1}${b.end > b.start ? '-' + (b.end + 1) : ''} · ✏️ 点击编辑`;
+            return `
+            <div class="pv-block ${hit}" data-block-idx="${idx}" onclick="handlePreviewBlockClick(${idx},${b.start},${b.end})" ondblclick="openInlineBlock(${idx})">
+              <span class="pv-block-tag">${hint}</span>
+              ${renderBlockHtml(b)}
+            </div>`;
+          })
+          .join('') +
+        `<div class="row" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);justify-content:center">
+          <button type="button" class="sm" onclick="insertBlockRelative(${blocks.length - 1},'after')">+ 在文末追加新段落</button>
+        </div>`
+      );
+    }
+
+    function renderTocStripHtml(md) {
+      const blocks = parseMarkdownBlocks(md);
+      const headings = blocks
+        .map((b, idx) => ({ ...b, idx }))
+        .filter((b) => b.type === 'heading' && b.level <= 3);
+      if (!headings.length) return '<span class="mono" style="font-size:11px;color:var(--muted)">📑 暂无小节标题（用 ## 添加标题后可一键目录速跳）</span>';
+      return (
+        `<span class="mono" style="font-size:11px;color:var(--accent-hi);flex-shrink:0">📑 目录(${headings.length}):</span>` +
+        headings
+          .map(
+            (h) =>
+              `<button type="button" class="toc-chip ${h.level >= 3 ? 'h3' : ''}" onclick="scrollToPreviewBlock(${h.idx}, false)" title="跳到第 ${h.start + 1} 行">${esc(h.text)}</button>`,
+          )
+          .join('')
+      );
     }
 
     function mdInsert(taId, before, after = '', placeholder = '') {
@@ -529,8 +1054,18 @@
       const ta = document.getElementById('p-body');
       const wc = document.getElementById('p-wordcount');
       const pv = document.getElementById('p-md-preview');
+      const toc = document.getElementById('p-toc-strip');
+      const pBadge = document.getElementById('p-period-badge');
       if (ta && wc) wc.textContent = countWords(ta.value);
-      if (ta && pv && postSplitPreview) pv.innerHTML = renderMiniMarkdown(ta.value);
+      if (ta && pBadge) {
+        const cnt = countProsePeriods(ta.value);
+        pBadge.textContent = cnt === 0 ? '✓ 0 句号' : `⚠ ${cnt} 个句号 · 点击清理`;
+        pBadge.className = cnt === 0 ? 'badge' : 'badge warn';
+      }
+      if (ta && toc) toc.innerHTML = renderTocStripHtml(ta.value);
+      if (ta && pv && (postEditorMode === 'visual' || postEditorMode === 'split')) {
+        pv.innerHTML = renderInteractivePreviewHtml(ta.value);
+      }
     }
 
     function render() {
@@ -559,14 +1094,17 @@
       });
       const cur = STATE.posts.find((p) => p.slug === selectedPostSlug) || {
         slug: '',
-        data: { title: '', date: nowStr(), category: 'CTF / Crypto', tags: [], description: '', cover: '', coverPosition: '50% 20%', pinned: false, draft: false },
+        data: { title: '', shortTitle: '', date: nowStr(), category: 'CTF / Reverse', order: '', tags: [], description: '', cover: '', coverPosition: '50% 20%', pinned: false, draft: false },
         body: '',
         isNew: true,
       };
       const [fxInit, fyInit] = parsePos(cur.data.coverPosition || '50% 20%');
+      const periodCnt = countProsePeriods(cur.body);
+      const isVisual = postEditorMode === 'visual';
+      const isSplit = postEditorMode === 'split';
       root.innerHTML = `
         <div class="split-editor">
-          <div class="card">
+          <div class="card" style="position:sticky;top:68px;max-height:calc(100vh - 86px);overflow:auto">
             <div class="card-title">
               <span>POSTS (${filtered.length}/${STATE.posts.length})</span>
               <button class="primary sm" onclick="newPost()">+ 新文章</button>
@@ -577,7 +1115,7 @@
                 (p) => `
               <div class="list-item ${p.slug === cur.slug ? 'selected' : ''}" onclick="selectPost('${esc(p.slug)}')">
                 <div style="font-weight:600;margin-bottom:3px">
-                  ${p.data.pinned ? '📌 ' : ''}${p.data.draft ? '[草稿] ' : ''}${esc(p.data.title || p.slug)}
+                  ${p.data.pinned ? '📌 ' : ''}${p.data.draft ? '[草稿] ' : ''}${esc(p.data.shortTitle || p.data.title || p.slug)}
                 </div>
                 <div class="mono" style="font-size:10px;color:var(--muted)">${esc(String(p.data.date || '').slice(0, 10))} · ${esc(p.data.category || '')}</div>
               </div>`,
@@ -589,85 +1127,124 @@
             <div class="card-title">
               <span>${cur.isNew ? 'NEW_POST // 新建文章' : `EDIT // ${esc(cur.slug)}.md`}</span>
               <div class="row">
-                ${!cur.isNew ? `<a href="http://127.0.0.1:4321/posts/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 预览此文</button></a>` : ''}
+                <button type="button" class="sm" onclick="togglePostMeta()">${postMetaCollapsed ? '📋 展开元信息' : '📋 收起元信息'}</button>
+                ${!cur.isNew ? `<a href="http://127.0.0.1:4321/posts/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 4321 预览</button></a>` : ''}
                 ${!cur.isNew ? `<button class="danger sm" onclick="deletePost('${esc(cur.slug)}')">删除</button>` : ''}
-                <button id="btn-save-post" class="primary" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
-              </div>
-            </div>
-            <div class="grid-2" style="margin-bottom:10px">
-              <div><label>文章标题</label><input id="p-title" value="${esc(cur.data.title)}" placeholder="例如：RSA 常见攻击套路总结" /></div>
-              <div><label>文件 Slug（URL 路径）</label><input id="p-slug" value="${esc(cur.slug)}" placeholder="例如：rsa-attacks" /></div>
-              <div><label>发布时间</label><input id="p-date" value="${esc(cur.data.date)}" /></div>
-              <div><label>分类</label><input id="p-cat" value="${esc(cur.data.category || 'CTF / Crypto')}" /></div>
-              <div><label>标签（英文逗号分隔）</label><input id="p-tags" value="${esc((cur.data.tags || []).join(', '))}" placeholder="CTF, Crypto, Reverse" /></div>
-              <div>
-                <label>封面图路径（上传自动压成百 KB WebP）</label>
-                <div class="row">
-                  <input id="p-cover" value="${esc(cur.data.cover || '')}" style="flex:1" oninput="syncCoverPreview()" />
-                  <input type="file" id="p-cover-file" accept="image/*" style="display:none" onchange="handlePostCoverUpload(this)" />
-                  <button type="button" onclick="document.getElementById('p-cover-file').click()">上传封面</button>
-                </div>
+                <button id="btn-save-post" class="sm" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
+                <button id="btn-push-post" class="primary sm" onclick="saveAndPushPost('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推 GitHub</button>
               </div>
             </div>
 
-            <!-- Interactive Cover Focal-Point Cropper (Click/Drag crosshair + X/Y sliders) -->
-            <div id="cover-focal-box" style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--panel2);display:${cur.data.cover ? 'block' : 'none'}">
-              <div class="row" style="margin-bottom:8px">
-                <label style="margin:0;color:var(--accent-hi)">🎯 封面展示焦点（点击或拖动，调整列表/文章页展示部位）</label>
-                <div class="spacer"></div>
-                <span class="mono" style="font-size:11px;color:var(--accent-soft)" id="p-pos-label">${fxInit}% ${fyInit}%</span>
-                <input type="hidden" id="p-cover-pos" value="${fxInit}% ${fyInit}%" />
-              </div>
-              <div class="grid-2" style="align-items:center">
-                <div id="cover-picker-stage" style="position:relative;height:150px;border:1px solid var(--border-hi);border-radius:5px;overflow:hidden;cursor:crosshair;user-select:none" onpointerdown="startPickCover(event)">
-                  <img id="cover-preview-img" src="${esc(cur.data.cover || '')}" style="width:100%;height:100%;object-fit:cover;object-position:${fxInit}% ${fyInit}%;pointer-events:none;display:block" />
-                  <div id="cover-crosshair" style="position:absolute;left:${fxInit}%;top:${fyInit}%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #10b981;border-radius:99px;box-shadow:0 0 10px #10b981,inset 0 0 4px #000;pointer-events:none"></div>
+            <div id="p-meta-panel" style="display:${postMetaCollapsed ? 'none' : 'block'}">
+              <div class="grid-2" style="margin-bottom:10px">
+                <div><label>文章标题</label><input id="p-title" value="${esc(cur.data.title)}" placeholder="例如：RSA 常见攻击套路总结" /></div>
+                <div><label>侧边栏短标题（shortTitle，可选）</label><input id="p-short-title" value="${esc(cur.data.shortTitle || '')}" placeholder="留空则默认用文章标题" /></div>
+                <div><label>文件 Slug（URL 路径）</label><input id="p-slug" value="${esc(cur.slug)}" placeholder="例如：rsa-attacks" /></div>
+                <div><label>发布时间</label><input id="p-date" value="${esc(cur.data.date)}" /></div>
+                <div><label>分类（如 CTF / Reverse、CTF / Writeup）</label><input id="p-cat" value="${esc(cur.data.category || 'CTF / Reverse')}" /></div>
+                <div class="grid-2">
+                  <div><label>排序权重 (order)</label><input id="p-order" type="number" value="${esc(cur.data.order ?? '')}" placeholder="自动按日期" /></div>
+                  <div><label>标签（英文逗号分隔）</label><input id="p-tags" value="${esc((cur.data.tags || []).join(', '))}" placeholder="CTF, Reverse" /></div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:8px">
-                  <div>
-                    <label>水平焦点 X (<span id="p-fx-val">${fxInit}</span>%)</label>
-                    <input id="p-fx" type="range" min="0" max="100" value="${fxInit}" oninput="updateCoverFocal()" />
-                  </div>
-                  <div>
-                    <label>垂直焦点 Y (<span id="p-fy-val">${fyInit}</span>% — 越小越靠上保住人物头部)</label>
-                    <input id="p-fy" type="range" min="0" max="100" value="${fyInit}" oninput="updateCoverFocal()" />
-                  </div>
+              </div>
+              <div class="grid-2" style="margin-bottom:10px">
+                <div><label>简介（列表页展示）</label><input id="p-desc" value="${esc(cur.data.description || '')}" /></div>
+                <div>
+                  <label>封面图路径（上传自动压成百 KB WebP）</label>
                   <div class="row">
-                    <button type="button" class="sm" onclick="setCoverPreset(50,15)">偏上 (保脸)</button>
-                    <button type="button" class="sm" onclick="setCoverPreset(50,50)">居中</button>
-                    <button type="button" class="sm" onclick="setCoverPreset(50,82)">偏下</button>
+                    <input id="p-cover" value="${esc(cur.data.cover || '')}" style="flex:1" oninput="syncCoverPreview()" />
+                    <input type="file" id="p-cover-file" accept="image/*" style="display:none" onchange="handlePostCoverUpload(this)" />
+                    <button type="button" onclick="document.getElementById('p-cover-file').click()">上传封面</button>
                   </div>
                 </div>
               </div>
-            </div>
-            <div style="margin-bottom:10px"><label>简介（列表页展示）</label><input id="p-desc" value="${esc(cur.data.description || '')}" /></div>
-            <div class="row" style="margin-bottom:10px">
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
-                <input type="checkbox" id="p-pinned" style="width:auto" ${cur.data.pinned ? 'checked' : ''} /> 置顶文章
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
-                <input type="checkbox" id="p-draft" style="width:auto" ${cur.data.draft ? 'checked' : ''} /> 草稿（暂不公开）
-              </label>
-              <div class="spacer"></div>
-              <span id="p-wordcount" class="mono" style="font-size:11px;color:var(--muted)">${countWords(cur.body)}</span>
-              <button type="button" class="sm ${postSplitPreview ? 'primary' : ''}" onclick="postSplitPreview=!postSplitPreview;render()">${postSplitPreview ? '📐 关闭分屏预览' : '📐 开启分屏预览'}</button>
-            </div>
-            <div>
-              <div class="md-toolbar">
-                <button type="button" onclick="mdInsert('p-body','\\n## ','','小节标题')">H2</button>
-                <button type="button" onclick="mdInsert('p-body','**','**','加粗文字')">B</button>
-                <button type="button" onclick="mdInsert('p-body','\`','\`','code')">\`code\`</button>
-                <button type="button" onclick="mdInsert('p-body','\\n\`\`\`python\\n','\\n\`\`\`\\n','# code')">代码块</button>
-                <button type="button" onclick="mdInsert('p-body','$','$','x^2 + y^2 = r^2')">$公式$</button>
-                <button type="button" onclick="mdInsert('p-body','\\n> ','','引用笔记')">引用</button>
-                <button type="button" onclick="mdInsert('p-body','\\n| 列1 | 列2 |\\n| --- | --- |\\n| 值1 | 值2 |\\n','','')">表格</button>
-                <div class="spacer"></div>
-                <input type="file" id="p-inline-img" accept="image/*" style="display:none" onchange="insertMarkdownImage(this, 'p-body')" />
-                <button type="button" onclick="document.getElementById('p-inline-img').click()">🖼️ 传图插正文 (也支持 Ctrl+V 粘截图)</button>
+
+              <!-- Interactive Cover Focal-Point Cropper -->
+              <div id="cover-focal-box" style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--panel2);display:${cur.data.cover ? 'block' : 'none'}">
+                <div class="row" style="margin-bottom:8px">
+                  <label style="margin:0;color:var(--accent-hi)">🎯 封面展示焦点（点击或拖动，调整列表/文章页展示部位）</label>
+                  <div class="spacer"></div>
+                  <span class="mono" style="font-size:11px;color:var(--accent-soft)" id="p-pos-label">${fxInit}% ${fyInit}%</span>
+                  <input type="hidden" id="p-cover-pos" value="${fxInit}% ${fyInit}%" />
+                </div>
+                <div class="grid-2" style="align-items:center">
+                  <div id="cover-picker-stage" style="position:relative;height:150px;border:1px solid var(--border-hi);border-radius:5px;overflow:hidden;cursor:crosshair;user-select:none" onpointerdown="startPickCover(event)">
+                    <img id="cover-preview-img" src="${esc(cur.data.cover || '')}" style="width:100%;height:100%;object-fit:cover;object-position:${fxInit}% ${fyInit}%;pointer-events:none;display:block" />
+                    <div id="cover-crosshair" style="position:absolute;left:${fxInit}%;top:${fyInit}%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #10b981;border-radius:99px;box-shadow:0 0 10px #10b981,inset 0 0 4px #000;pointer-events:none"></div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div>
+                      <label>水平焦点 X (<span id="p-fx-val">${fxInit}</span>%)</label>
+                      <input id="p-fx" type="range" min="0" max="100" value="${fxInit}" oninput="updateCoverFocal()" />
+                    </div>
+                    <div>
+                      <label>垂直焦点 Y (<span id="p-fy-val">${fyInit}</span>% — 越小越靠上保住人物头部)</label>
+                      <input id="p-fy" type="range" min="0" max="100" value="${fyInit}" oninput="updateCoverFocal()" />
+                    </div>
+                    <div class="row">
+                      <button type="button" class="sm" onclick="setCoverPreset(50,15)">偏上 (保脸)</button>
+                      <button type="button" class="sm" onclick="setCoverPreset(50,50)">居中</button>
+                      <button type="button" class="sm" onclick="setCoverPreset(50,82)">偏下</button>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="md-wrap ${postSplitPreview ? 'split' : ''}">
-                <textarea id="p-body" rows="20" class="mono" style="border-radius:0 0 5px 5px" oninput="syncPostLivePreview()" onpaste="handleTextareaPaste(event,'p-body')">${esc(cur.body)}</textarea>
-                ${postSplitPreview ? `<div id="p-md-preview" class="md-preview">${renderMiniMarkdown(cur.body)}</div>` : ''}
+              <div class="row" style="margin-bottom:10px">
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+                  <input type="checkbox" id="p-pinned" style="width:auto" ${cur.data.pinned ? 'checked' : ''} /> 置顶文章
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+                  <input type="checkbox" id="p-draft" style="width:auto" ${cur.data.draft ? 'checked' : ''} /> 草稿（暂不公开）
+                </label>
+              </div>
+            </div>
+
+            <!-- Sticky Editor Mode, Search, TOC & Quick-Push Action Bar -->
+            <div class="visual-sticky-bar">
+              <div class="row">
+                <button type="button" class="sm ${isVisual ? 'primary' : ''}" onclick="setPostEditorMode('visual')" title="全宽渲染预览，点击任意段落/代码块/表格就地编辑">✨ 预览直编</button>
+                <button type="button" class="sm ${isSplit ? 'primary' : ''}" onclick="setPostEditorMode('split')" title="左源码 + 右预览，单击预览块直跳对应源码行">📐 分屏联动</button>
+                <button type="button" class="sm ${postEditorMode === 'source' ? 'primary' : ''}" onclick="setPostEditorMode('source')" title="经典纯 Markdown 源码编辑">📝 纯源码</button>
+                <span id="p-wordcount" class="mono" style="font-size:11px;color:var(--muted);margin-left:4px">${countWords(cur.body)}</span>
+                <button type="button" id="p-period-badge" class="${periodCnt === 0 ? 'badge' : 'badge warn'}" style="cursor:pointer" onclick="cleanPostPeriods()" title="点击自动清理正文中的中文句号（跳过代码块）">${periodCnt === 0 ? '✓ 0 句号' : `⚠ ${periodCnt} 个句号 · 点击清理`}</button>
+                <div class="spacer"></div>
+                ${isVisual || isSplit ? `
+                  <input id="p-find-input" placeholder="🔍 预览内找词回车..." value="${esc(previewFindQuery)}" style="width:165px;padding:3px 8px;font-size:11.5px" oninput="previewFindQuery=this.value;previewFindCursor=-1;syncPostLivePreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();findNextInPreview(1);}" />
+                  <button type="button" class="sm" onclick="findNextInPreview(1)">找下处</button>
+                ` : ''}
+                <button type="button" class="sm" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存</button>
+                <button type="button" class="primary sm" onclick="saveAndPushPost('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
+              </div>
+              ${isVisual || isSplit ? `<div id="p-toc-strip" class="toc-strip">${renderTocStripHtml(cur.body)}</div>` : ''}
+            </div>
+
+            ${lastQuickPushLog ? `
+              <div id="quick-push-drawer" class="quick-push-drawer">
+                <div class="row" style="margin-bottom:6px">
+                  <strong class="mono" style="font-size:11px;color:var(--accent-hi)">🚀 最近一次直推日志</strong>
+                  <div class="spacer"></div>
+                  <button type="button" class="sm" onclick="lastQuickPushLog='';render()">关闭</button>
+                </div>
+                <pre class="console" style="max-height:140px;margin:0">${esc(lastQuickPushLog)}</pre>
+              </div>` : ''}
+
+            <div style="margin-top:0">
+              ${!isVisual ? `
+                <div class="md-toolbar" style="border-radius:0;border-top:none">
+                  <button type="button" onclick="mdInsert('p-body','\\n## ','','小节标题')">H2</button>
+                  <button type="button" onclick="mdInsert('p-body','**','**','加粗文字')">B</button>
+                  <button type="button" onclick="mdInsert('p-body','\`','\`','code')">\`code\`</button>
+                  <button type="button" onclick="mdInsert('p-body','\\n\`\`\`python\\n','\\n\`\`\`\\n','# code')">代码块</button>
+                  <button type="button" onclick="mdInsert('p-body','$','$','x^2 + y^2 = r^2')">$公式$</button>
+                  <button type="button" onclick="mdInsert('p-body','\\n> ','','引用笔记')">引用</button>
+                  <button type="button" onclick="mdInsert('p-body','\\n| 列1 | 列2 |\\n| --- | --- |\\n| 值1 | 值2 |\\n','','')">表格</button>
+                  <div class="spacer"></div>
+                  <input type="file" id="p-inline-img" accept="image/*" style="display:none" onchange="insertMarkdownImage(this, 'p-body')" />
+                  <button type="button" onclick="document.getElementById('p-inline-img').click()">🖼️ 传图插正文 (支持 Ctrl+V 粘图)</button>
+                </div>` : ''}
+              <div class="md-wrap ${isSplit ? 'split' : ''}">
+                <textarea id="p-body" rows="24" class="mono" style="border-radius:0 0 5px 5px;display:${isVisual ? 'none' : 'block'}" oninput="syncPostLivePreview()" onpaste="handleTextareaPaste(event,'p-body')">${esc(cur.body)}</textarea>
+                ${isVisual || isSplit ? `<div id="p-md-preview" class="md-preview ${isVisual ? 'visual-full' : ''}">${renderInteractivePreviewHtml(cur.body)}</div>` : ''}
               </div>
             </div>
           </div>
@@ -723,8 +1300,29 @@
       window.addEventListener('pointerup', onUp);
     }
 
-    function selectPost(slug) { selectedPostSlug = slug; render(); }
-    function newPost() { selectedPostSlug = '__NEW__'; render(); }
+    function togglePostMeta() {
+      postMetaCollapsed = !postMetaCollapsed;
+      localStorage.setItem('studio_meta_collapsed', postMetaCollapsed ? '1' : '0');
+      const curBody = getPostBodyValue();
+      const curPost = STATE.posts.find((p) => p.slug === selectedPostSlug);
+      if (curPost) curPost.body = curBody;
+      render();
+    }
+    function selectPost(slug) {
+      activeEditBlockIdx = null;
+      previewFindQuery = '';
+      previewFindCursor = -1;
+      lastQuickPushLog = '';
+      selectedPostSlug = slug;
+      render();
+    }
+    function newPost() {
+      activeEditBlockIdx = null;
+      postMetaCollapsed = false;
+      lastQuickPushLog = '';
+      selectedPostSlug = '__NEW__';
+      render();
+    }
     async function handlePostCoverUpload(input) {
       if (!input.files[0]) return;
       try {
@@ -740,31 +1338,67 @@
         const res = await uploadAsset(input.files[0], 'media');
         const ta = document.getElementById(textareaId);
         const snippet = `\n![配图](${res.url})\n`;
-        const pos = ta.selectionStart || ta.value.length;
+        const pos = ta.selectionStart ?? ta.value.length;
         ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+        if (textareaId === 'pv-inline-ta') autoResizeTa(ta);
+        setDirty(true);
         toast(`🖼️ 已插入轻量 WebP (${res.sizeKb} KB)`);
       } catch (e) { toast(e.message, true); }
     }
-    async function savePost(originalSlug) {
+    async function savePost(originalSlug, reload = true) {
       try {
+        commitInlineBlock(false);
+        const existing = STATE.posts.find((p) => p.slug === originalSlug);
+        const shortTitle = document.getElementById('p-short-title')?.value.trim();
+        const orderRaw = document.getElementById('p-order')?.value.trim();
+        const orderVal = orderRaw !== '' && orderRaw !== undefined ? Number(orderRaw) : undefined;
         const data = {
+          ...(existing?.data || {}),
           title: document.getElementById('p-title').value.trim() || '未命名文章',
+          shortTitle: shortTitle || undefined,
           date: document.getElementById('p-date').value.trim() || nowStr(),
-          category: document.getElementById('p-cat').value.trim() || 'CTF',
-          tags: document.getElementById('p-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
           description: document.getElementById('p-desc').value.trim(),
+          tags: document.getElementById('p-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
+          category: document.getElementById('p-cat').value.trim() || 'CTF / Reverse',
+          order: Number.isFinite(orderVal) ? orderVal : undefined,
           cover: document.getElementById('p-cover').value.trim() || undefined,
           coverPosition: document.getElementById('p-cover-pos')?.value || '50% 20%',
           pinned: document.getElementById('p-pinned').checked,
           draft: document.getElementById('p-draft').checked,
         };
+        if (!data.cover) delete data.coverPosition;
         const slug = document.getElementById('p-slug').value.trim() || data.title;
         const body = document.getElementById('p-body').value;
         const res = await api('/api/posts', { method: 'POST', body: JSON.stringify({ slug, originalSlug, data, body }) });
         selectedPostSlug = res.slug;
         toast(`✅ 已保存 src/content/posts/${res.slug}.md`);
+        if (reload) await loadState();
+        return { ok: true, slug: res.slug, title: data.title };
+      } catch (e) {
+        toast(e.message, true);
+        return { ok: false };
+      }
+    }
+    async function saveAndPushPost(originalSlug) {
+      const titleNow = document.getElementById('p-title')?.value.trim() || originalSlug || '文章更新';
+      const msg = prompt('输入本次推送的 Commit 说明（留空将使用默认说明）：', `edit(post): ${titleNow}`);
+      if (msg === null) return;
+      const saved = await savePost(originalSlug, false);
+      if (!saved.ok) return;
+      try {
+        toast('🚀 正在直接提交并推送到 GitHub...');
+        const res = await api('/api/git/push', {
+          method: 'POST',
+          body: JSON.stringify({ message: msg.trim() || `edit(post): ${saved.title}` }),
+        });
+        lastQuickPushLog = res.output;
+        toast('🚀 已保存并推送到 GitHub！Vercel 正在更新 tookiii.me');
         await loadState();
-      } catch (e) { toast(e.message, true); }
+      } catch (e) {
+        lastQuickPushLog = e.message;
+        toast('❌ 推送失败，请查看上方日志', true);
+        render();
+      }
     }
     async function deletePost(slug) {
       if (!confirm(`确认删除文章 ${slug}.md 吗？`)) return;
@@ -828,7 +1462,8 @@
               <div class="row">
                 ${!cur.isNew ? `<a href="http://127.0.0.1:4321/logs/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 独立页预览</button></a>` : ''}
                 ${!cur.isNew ? `<button class="danger sm" onclick="deleteLog('${esc(cur.slug)}')">删除</button>` : ''}
-                <button id="btn-save-log" class="primary" onclick="saveLog('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
+                <button id="btn-save-log" class="sm" onclick="saveLog('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
+                <button type="button" class="primary sm" onclick="saveAndPushLog('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
               </div>
             </div>
             <div class="grid-3" style="margin-bottom:10px">
@@ -1006,7 +1641,7 @@
       input.value = '';
       renderLogPhotosGrid();
     }
-    async function saveLog(originalSlug) {
+    async function saveLog(originalSlug, reload = true) {
       try {
         const data = {
           title: document.getElementById('l-title').value.trim() || '发癫实录',
@@ -1024,8 +1659,30 @@
         const res = await api('/api/logs', { method: 'POST', body: JSON.stringify({ slug, originalSlug, data, body }) });
         selectedLogSlug = res.slug;
         toast(`✅ 已保存 src/content/logs/${res.slug}.md`);
+        if (reload) await loadState();
+        return { ok: true, slug: res.slug, title: data.title };
+      } catch (e) {
+        toast(e.message, true);
+        return { ok: false };
+      }
+    }
+    async function saveAndPushLog(originalSlug) {
+      const titleNow = document.getElementById('l-title')?.value.trim() || originalSlug || '日常更新';
+      const msg = prompt('输入本次推送的 Commit 说明（留空将使用默认说明）：', `edit(log): ${titleNow}`);
+      if (msg === null) return;
+      const saved = await saveLog(originalSlug, false);
+      if (!saved.ok) return;
+      try {
+        toast('🚀 正在直接提交并推送到 GitHub...');
+        await api('/api/git/push', {
+          method: 'POST',
+          body: JSON.stringify({ message: msg.trim() || `edit(log): ${saved.title}` }),
+        });
+        toast('🚀 已保存并推送到 GitHub！Vercel 正在更新 tookiii.me');
         await loadState();
-      } catch (e) { toast(e.message, true); }
+      } catch (e) {
+        toast(`❌ 推送失败: ${e.message}`, true);
+      }
     }
     async function deleteLog(slug) {
       if (!confirm(`确认删除这条纪录 ${slug}.md 吗？`)) return;
