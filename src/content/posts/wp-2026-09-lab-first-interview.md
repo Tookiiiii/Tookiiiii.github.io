@@ -1,11 +1,11 @@
 ---
-title: "2026 实验室招新「一面」完整官解与底层知识点复盘"
-shortTitle: "2026 招新「一面」完整官解"
+title: "ZYPC-SEC 2026 招新「一面」完整官解与知识点讲解"
+shortTitle: "ZYPC-SEC 2026 一面官解"
 date: "2026-09-21 22:00:00"
-description: "智邮普创 SEC 组 2026 秋季招新一面完整官方题解与新生复盘手册：全题实测覆盖 0x01~0x09 九道 C/Linux 语义陷阱与 27 条隐藏追问、0x0A Check A~C 完整 C11 代码与 Base64URL 位运算、0x0B 五方向自选题（Pwn/Web/Crypto/Re/Misc）全解，以及 0x0C 十道计网与 OS 基础辨析"
+description: "ZYPC-SEC 2026 秋季招新一面完整官解与知识点讲解：覆盖 0x01~0x09 九道 C/Linux 语义陷阱与 27 条隐藏追问、0x0A Check A~C 完整 C11 代码与 Base64URL 位运算、0x0B 五方向自选题（Pwn/Web/Crypto/Re/Misc）全解，以及 0x0C 十道计网与 OS 基础辨析"
 tags: ["Writeup", "Reverse", "汇编", "Web", "Crypto", "Misc", "出题"]
-category: "CTF / Writeup"
-order: 6
+category: "CTF / Official"
+order: 3
 draft: false
 ---
 

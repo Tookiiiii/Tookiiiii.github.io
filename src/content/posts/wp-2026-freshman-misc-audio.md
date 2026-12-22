@@ -1,11 +1,11 @@
 ---
-title: "新生赛 Misc 与音频隐写官方 WP 与底层格式复盘：图片容器、ZIP/Office、PCAP 重组与立体声差分"
-shortTitle: "新生赛 Misc & 音频官解与格式"
+title: "ZYPC × ADCTF 2026 新生赛 Misc 与音频隐写官解与格式讲解"
+shortTitle: "ZYPC×ADCTF 新生赛 Misc & 音频"
 date: "2026-09-18 22:00:00"
-description: "实验室新生赛全部 7 道 Misc 题（签到二维码、JPEG 尾附加、三层套娃 ZIP 与残缺 QR 修复、PNG 魔数修复与 4K 暗部藏字、PCAPNG 三协议交错隐写、Minecraft 日志审计与 MOTD 协议、Office 加密掩码爆破与自定义 TCP 流 SYNCP 重组）外加立体声 Mid/Side 摩斯音频题《礎の花冠》的完整实测官解与底层格式复盘"
+description: "ZYPC × ADCTF 新生赛全部 7 道 Misc 题（签到二维码、JPEG 尾附加、三层套娃 ZIP 与残缺 QR 修复、PNG 魔数修复与 4K 暗部藏字、PCAPNG 三协议交错隐写、Minecraft 日志审计与 MOTD 协议、Office 加密掩码爆破与自定义 TCP 流 SYNCP 重组）外加立体声 Mid/Side 摩斯音频题《礎の花冠》的官解与格式原理讲解"
 tags: ["Writeup", "Misc", "Crypto", "Python", "出题"]
-category: "CTF / Writeup"
-order: 5
+category: "CTF / Official"
+order: 2
 draft: false
 ---
 

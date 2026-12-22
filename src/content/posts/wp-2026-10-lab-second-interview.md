@@ -1,11 +1,11 @@
 ---
-title: "2026 实验室招新「二面」逆向三题深度官解：PE 结构、UPX 脱壳、魔改 TEA 与动静双破 SMC"
-shortTitle: "2026 招新「二面」逆向三题官解"
+title: "ZYPC-SEC 2026 招新「二面」逆向三题官解与 PE 原理讲解"
+shortTitle: "ZYPC-SEC 2026 二面官解"
 date: "2026-10-18 22:00:00"
-description: "ZYPC-SEC 2026 招新二面三道逆向题（01_upx_z3、02_tea、03_debug）的新生复盘深度官解：从 Windows PE 文件骨架、区段（.text/.rdata/.data/.bss/.idata）与信息熵讲起，逐题实拆 UPX 加壳机理与 Z3 位向量建模、GCC 模减法优化下的错位 TEA 逆推，以及 IsDebuggerPresent/PEB、DEP/W^X 内存权限和 03_debug 的动调截胡与纯静态 VM 双解法"
+description: "ZYPC-SEC 2026 招新二面三道逆向题（01_upx_z3、02_tea、03_debug）的官解与原理讲解：从 Windows PE 结构、区段（.text/.rdata/.data/.bss/.idata）与信息熵讲起，逐题拆解 UPX 加壳原理与 Z3 位向量建模、GCC 模减法优化下的错位 TEA 逆推，以及 IsDebuggerPresent/PEB、DEP/W^X 与 03_debug 的动静双解法"
 tags: ["Writeup", "Reverse", "Z3", "汇编", "反调试", "出题"]
-category: "CTF / Writeup"
-order: 7
+category: "CTF / Official"
+order: 4
 draft: false
 ---
 

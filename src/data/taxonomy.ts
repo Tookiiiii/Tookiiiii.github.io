@@ -35,15 +35,15 @@ interface SegmentMeta {
  * 规范化映射：兼容现有文章的英文/简写 category，无需强改旧 Frontmatter，
  * 新增任何自定义 "A / B" 分类也会自动生成对应树枝。
  */
-const CATEGORY_ROUTE_MAP: Record<string, [SegmentMeta, SegmentMeta?]> = {
+const CATEGORY_ROUTE_MAP: Record<string, SegmentMeta[]> = {
   // CTF 安全笔记体系
   'ctf / basics': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
-    { key: 'ctf/basics', label: '入门与刷题记', icon: '🌱', rank: 10, defaultOpen: false },
+    { key: 'ctf/basics', label: '入门历程', icon: '🌱', rank: 10, defaultOpen: false },
   ],
   'ctf / 入门基础': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
-    { key: 'ctf/basics', label: '入门与刷题记', icon: '🌱', rank: 10, defaultOpen: false },
+    { key: 'ctf/basics', label: '入门历程', icon: '🌱', rank: 10, defaultOpen: false },
   ],
   'ctf / reverse': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
@@ -52,6 +52,16 @@ const CATEGORY_ROUTE_MAP: Record<string, [SegmentMeta, SegmentMeta?]> = {
   'ctf / 逆向工程': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
     { key: 'ctf/reverse', label: '逆向体系', icon: '🎯', rank: 20, defaultOpen: true },
+  ],
+  'ctf / reverse / practice': [
+    { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
+    { key: 'ctf/reverse', label: '逆向体系', icon: '🎯', rank: 20, defaultOpen: true },
+    { key: 'ctf/reverse/practice', label: '逆向实践', icon: '🛠️', rank: 90, defaultOpen: true },
+  ],
+  'ctf / 逆向工程 / 实践': [
+    { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
+    { key: 'ctf/reverse', label: '逆向体系', icon: '🎯', rank: 20, defaultOpen: true },
+    { key: 'ctf/reverse/practice', label: '逆向实践', icon: '🛠️', rank: 90, defaultOpen: true },
   ],
   'ctf / crypto': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
@@ -87,7 +97,15 @@ const CATEGORY_ROUTE_MAP: Record<string, [SegmentMeta, SegmentMeta?]> = {
   ],
   'ctf / writeup': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
-    { key: 'ctf/writeup', label: '比赛与实战 WP', icon: '🏆', rank: 70, defaultOpen: false },
+    { key: 'ctf/writeup', label: '比赛与刷题 WP', icon: '🏆', rank: 70, defaultOpen: false },
+  ],
+  'ctf / official': [
+    { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
+    { key: 'ctf/official', label: '招新与命题官解', icon: '✍️', rank: 75, defaultOpen: false },
+  ],
+  'ctf / 命题官解': [
+    { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },
+    { key: 'ctf/official', label: '招新与命题官解', icon: '✍️', rank: 75, defaultOpen: false },
   ],
   'ctf / appendix': [
     { key: 'ctf', label: 'CTF 安全笔记', icon: '🚩', rank: 10, defaultOpen: true },

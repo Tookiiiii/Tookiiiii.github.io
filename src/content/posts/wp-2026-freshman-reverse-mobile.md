@@ -1,11 +1,11 @@
 ---
-title: "新生赛 Reverse & Mobile 官方 WP 与底层架构复盘：PE、ELF、PyInstaller 与 APK 全拆解"
-shortTitle: "新生赛 RE & Mobile 官解与架构"
+title: "ZYPC × ADCTF 2026 新生赛 Reverse & Mobile 官解与原理讲解"
+shortTitle: "ZYPC×ADCTF 新生赛 RE & Mobile"
 date: "2026-09-18 20:00:00"
-description: "实验室新生赛全部 5 道逆向题（IDA.exe、B4se_64.exe、The_Ma2e.exe、PyInstaller+Z3 多项约束、去花 SMC 压轴题 chal）与 2 道安卓题（apkChallenge.apk、ZhuCe_App.apk）的完整官方 WP 与新生架构复盘：一次讲透 PE/ELF 区段骨架、PyInstaller Overlay 打包原理、.pyc 字节码与 APK 分层结构"
+description: "ZYPC × ADCTF 新生赛全部 5 道逆向题（IDA.exe、B4se_64.exe、The_Ma2e.exe、PyInstaller+Z3 多项约束、去花 SMC 压轴题 chal）与 2 道安卓题（apkChallenge.apk、ZhuCe_App.apk）的官方 WP 与原理讲解：一次讲透 PE/ELF 区段结构、PyInstaller Overlay 打包、.pyc 字节码与 APK 分层拆解"
 tags: ["Writeup", "Reverse", "Android", "Z3", "汇编", "反调试", "出题"]
-category: "CTF / Writeup"
-order: 4
+category: "CTF / Official"
+order: 1
 draft: false
 ---
 
@@ -263,7 +263,7 @@ Correct! You got it!
 
 ## 五、`re5 (第五回)` `chal`：Linux ELF64 架构、去花指令与 `mmap` SMC 实测
 
-关于这道压轴题的 20 页讲义心路和三类花指令完整设计思路，我在 [《第一次站到出题桌后面》](/posts/first-ctf-problem-setting) 里已经详细写过一篇长复盘，这里站在**新生拆解 Linux ELF 二进制**的实操角度，补上 `TIMU.7z` 正式版 `chal` 的实测架构体检与闭环验证：
+这道压轴题是我当年第一次给新生赛出题时花心思最多的一道，连附件都做成了双结局联动（解不出来可以打开 `normal_end` 触发熔毁逃生，无缝衔接去 Misc 区打第六回流量题；拿到真 flag 解压 `happy_end.zip` 才会定格在 `00:01` 迎来真结局），下面站在**拆解 Linux ELF 二进制**的实操角度，把 `chal` 的节区结构、三类花指令和运行时 SMC 一步步拆清楚：
 
 ### 5.1 先读 `readelf -S` / `readelf -s` 看懂 ELF64 布局
 
@@ -281,6 +281,7 @@ Correct! You got it!
 
 1. **第一关（`ptrace` 反调试）**：`anti_debug()` 调用 `ptrace(PTRACE_TRACEME, 0, 1, 0) == -1` 检测调试器（Linux 同一进程只能被 attach 一次），静态分析直接无视，动调则 NOP 掉调用点
 2. **第二关（三类内联花指令干碎 F5）**：`main` 里共埋了 6 处混淆——不透明谓词（`xor rax, rax; jz/jnz; db 0xE8`）、指令重叠（`clc; jnc; db 0xEB`），以及真正触发 `sp-analysis failed` 的栈顶返回地址篡改（`call $+5; add [rsp], 0x0C; retn; db 0xE8, 01..05`），在 IDA 里按 **Patch 成 `0x90` (NOP) → `U` 取消定义 → `C` 重建代码 → 删幽灵函数后在 `0x4011DC` 按 `P` 重建 `main`** 即可一键恢复干净 F5！
+   > **顺手留一笔出题勘误花絮**：翻留档源码 `last.c` 时发现我早期宏里错写成过 `addq $6, (%%rsp)`，而实际编译发给选手的二进制 `chal` 里修正成了 `add [rsp], 0x0C`（`add` 5 字节 + `ret` 1 字节 + 6 字节垃圾数据 = 必须跳过 12 字节，只加 6 会一头撞死在 `0xE8` 上），正好当活教材提醒大家：**永远以二进制里的真实指令为准，别迷信二手源码或注释**
 3. **第三关（`mmap` RWX 运行时 SMC）**：程序调用 `mmap(NULL, 0x34, 7 /*RWX*/, 34 /*PRIVATE|ANON*/, -1, 0)` 申请可执行内存，把 `.data` `0x404060` 处的 52 字节拷贝过去逐字节 **`^= 0x66`**，再强转为 `int (*check)(char *input, int len, unsigned char *expected)` 调用执行（System V AMD64 调用约定：`rdi = input, rsi = len, rdx = expected`）
 
 直接从 ELF `.data` 偏移 `0x3060` 抠出 52 字节异或 `0x66` 反汇编，校验规则纤毫毕现：
@@ -322,6 +323,8 @@ xxx.apk (标准 ZIP 容器)
 
 ### 6.1 `mobile1`《克苏鲁的救世密码》（`apkChallenge.apk`）
 
+> **幕后小花絮**：最早春季社团赛初版打包 `apkChallenge.apk` 时，我忘了给 APK 加签名，结果真机压根装不上，当时尴尬得不行，干脆一拍大腿在克苏鲁题面剧情里加了句嘴硬吐槽——“你要是装不上，那是你的理智值还不够硬！！”把一个小翻车揉成了整套题最有记忆点的彩蛋（到了秋季 ZYPC 重制版已经老老实实补上 `META-INF/TIMU-DEB.RSA` 签名啦）
+
 把 `TIMU.7z` 里的 `apkChallenge.apk`（7.84 MB）拆开体检：
 - 共有 **5 个 DEX**（`classes.dex ~ classes5.dex`，因为用了 Jetpack Compose 框架带来大量 AndroidX 支持类），**无 `lib/` 目录**（纯 Java/Kotlin 战场）
 - 别傻傻从 `classes.dex` 从头翻！先用 `jadx` 打开 **`AndroidManifest.xml`**，一秒锁定业务包名 `com.example.hidden` 和入口 `MainActivity`（落在极小的 **`classes3.dex`** 里），顺着题面“代码、资源、图片”三处暗示各个击破：
@@ -353,6 +356,8 @@ print(flag)  # ZYPC{Suan_Fa_Da_Shi_But_Not_Android_Da_Shi}
 
 ---
 
-把这 7 道题连着容器架构一口气过下来，你会发现逆向入门真正要建立的不是“记住十个工具的按钮在哪”，而是一套**遇到任何未知二进制时的分层视角**：先判容器（PE / PyInstaller / ELF / APK）→ 再看区段与入口（`.text`、`.rdata`/`.rodata`、`.data`、`Manifest`/DEX）→ 接着判断有没有保护层（壳、花指令、反调试、SMC）→ 最后静下心把核心算法还原成干净的数学逆变换
+把这 7 道题连着容器结构一口气过下来，其实出题人自己回头复盘也能一眼看出给新生赛留的“温柔破绽”——比如 `re5` 忘了加 `-s` 去符号、检测到 `ptrace` 失败直接大喇叭喊 `Debugger detected!`、校验循环各字节彼此独立；以后要是面向更有经验的选手出防 AK 场，把去符号、静默污染密钥和字节间状态耦合加上，含金量就能再升一级
 
-接下来另一篇，咱们接着把同场新生赛的 7 道 Misc 题和立体声摩斯音频题也按这套“先吃透底层格式、再拆题”的办法全部盘透
+对刚入门的新生来说，最重要的是建立一套**遇到未知二进制时的分层视角**：先判容器（PE / PyInstaller / ELF / APK）→ 再看区段与入口（`.text`、`.rdata`/`.rodata`、`.data`、`Manifest`/DEX）→ 接着判断有没有保护层（壳、花指令、反调试、SMC）→ 最后静下心把核心算法还原成干净的数学逆变换
+
+接下来另一篇，咱们接着把同场新生赛的 7 道 Misc 题和立体声摩斯音频题也按这套“先吃透格式原理、再拆题”的办法全部盘透
