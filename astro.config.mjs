@@ -8,6 +8,13 @@ import tailwindcss from '@tailwindcss/vite';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import {
+  remarkDevSourceLines,
+  rehypeDevSourceLines,
+  localLiveEditVitePlugin,
+} from './scripts/local-live-edit-plugin.mjs';
+
+const isAstroDev = process.argv.includes('dev');
 
 export default defineConfig({
   site: 'https://tookiii.me',
@@ -22,8 +29,10 @@ export default defineConfig({
   integrations: [react(), sitemap()],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkCjkFriendly, remarkMath],
-      rehypePlugins: [rehypeKatex],
+      remarkPlugins: isAstroDev
+        ? [remarkCjkFriendly, remarkMath, remarkDevSourceLines]
+        : [remarkCjkFriendly, remarkMath],
+      rehypePlugins: isAstroDev ? [rehypeKatex, rehypeDevSourceLines] : [rehypeKatex],
     }),
     shikiConfig: {
       theme: 'vitesse-dark',
@@ -31,6 +40,6 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: isAstroDev ? [tailwindcss(), localLiveEditVitePlugin()] : [tailwindcss()],
   },
 });

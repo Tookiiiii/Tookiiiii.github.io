@@ -153,7 +153,12 @@ const fmtDate = (d: Date) =>
             </header>
 
             <!-- Markdown Body -->
-            <div id="article-prose" class="prose-cyber">
+            <div
+              id="article-prose"
+              class="prose-cyber"
+              data-live-collection={import.meta.env.DEV ? 'posts' : undefined}
+              data-live-slug={import.meta.env.DEV ? post.id : undefined}
+            >
               <Content />
             </div>
 

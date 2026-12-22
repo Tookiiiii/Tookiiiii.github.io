@@ -1,0 +1,1220 @@
+---
+/**
+ * 千里山中 // Dev-Only On-Page Live Editor & Direct Push Dock
+ *
+ * 仅在 `import.meta.env.DEV`（本地 `npm run dev`）渲染，生产构建完全剔除。
+ * 让你像正常访客一样逛真实博客（完整左侧知识树 + Shiki 高亮 + 右侧目录 + 五十铃怜），
+ * 开启「✏️ 就地编辑」后，点击正文中任意段落、标题、表格、代码块即可原地编辑保存，
+ * 并可直接在页面里修改元信息、清理句号、一键 Push 到 GitHub！
+ */
+---
+
+<div id="local-live-root" transition:persist="local-live-editor" class="lle-root" aria-live="polite">
+  <!-- Bottom-center floating dock (avoids bottom-left BGM & bottom-right Ren mascot) -->
+  <div id="lle-dock" class="lle-dock">
+    <span class="lle-dot" title="仅本地 dev 可见，不会打包进线上博客"></span>
+    <span class="lle-brand">LIVE</span>
+
+    <div id="lle-doc-actions" class="lle-group" style="display:none">
+      <button type="button" id="lle-toggle-edit" class="lle-btn" title="快捷键 Alt+E：开启后点击正文任意段落/代码块直接修改">
+        ✏️ 就地编辑
+      </button>
+      <button type="button" id="lle-btn-meta" class="lle-btn" title="编辑标题、短标题、分类、排序、标签、简介">
+        📋 元信息
+      </button>
+      <button type="button" id="lle-btn-periods" class="lle-btn" title="检测并一键清理正文中文句号（跳过代码块）">
+        ✓ 0句号
+      </button>
+      <button type="button" id="lle-btn-fullsrc" class="lle-btn" title="打开整篇 Markdown 源码弹窗">
+        📄 源码
+      </button>
+    </div>
+
+    <span class="lle-sep"></span>
+
+    <button type="button" id="lle-btn-push" class="lle-btn lle-btn-primary" title="查看改动并一键提交推送到 GitHub">
+      🚀 推送
+    </button>
+    <button type="button" id="lle-btn-collapse" class="lle-btn lle-btn-icon" title="收起/展开悬浮条">
+      ▾
+    </button>
+  </div>
+
+  <!-- Compact collapsed pill -->
+  <button type="button" id="lle-mini-pill" class="lle-mini-pill" style="display:none" title="展开本地实时编辑条 (Alt+E)">
+    <span class="lle-dot"></span>
+    <span>✏️ LIVE</span>
+  </button>
+
+  <!-- Modal Backdrop (Meta / Full Source / Git Push) -->
+  <div id="lle-modal-mask" class="lle-modal-mask" style="display:none">
+    <div id="lle-modal-box" class="lle-modal-box" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="lle-toast" class="lle-toast"></div>
+</div>
+
+<style is:global>
+  /* Floating Dock */
+  .lle-dock {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-panel, #0a1410) 90%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border-mid, rgba(16, 185, 129, 0.45));
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(16, 185, 129, 0.12);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--text-main, #e6f4ed);
+    max-width: calc(100vw - 24px);
+    flex-wrap: nowrap;
+  }
+  .lle-mini-pill {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-panel, #0a1410) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-mid, rgba(16, 185, 129, 0.45));
+    color: var(--accent-bright, #10b981);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  }
+  .lle-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+    flex-shrink: 0;
+  }
+  .lle-brand {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--accent, #10b981);
+    margin-right: 2px;
+  }
+  .lle-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .lle-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border-dim, rgba(16, 185, 129, 0.25));
+    margin: 0 2px;
+  }
+  .lle-btn {
+    border: 1px solid var(--border-dim, rgba(16, 185, 129, 0.28));
+    background: var(--bg-subtle, rgba(16, 185, 129, 0.08));
+    color: var(--text-main, #d1fae5);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .lle-btn:hover {
+    border-color: var(--accent, #10b981);
+    color: var(--accent-bright, #34d399);
+  }
+  .lle-btn.active {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: #10b981;
+    color: var(--accent-bright, #10b981);
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+  }
+  .lle-btn.warn {
+    border-color: #f59e0b;
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.12);
+  }
+  .lle-btn-primary {
+    background: var(--accent, #059669);
+    border-color: var(--accent-bright, #10b981);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .lle-btn-primary:hover {
+    filter: brightness(1.08);
+    color: #ffffff;
+  }
+  .lle-btn-icon {
+    padding: 4px 7px;
+    font-size: 11px;
+    opacity: 0.78;
+  }
+
+  /* On-Page Editable Highlight States (ONLY when edit mode is active) */
+  html[data-lle-editing="1"] [data-live-collection] > .lle-editable-block {
+    position: relative;
+    border-radius: 6px;
+    outline: 1.5px dashed transparent;
+    outline-offset: 4px;
+    cursor: pointer;
+    transition: outline-color 0.14s ease, background-color 0.14s ease;
+  }
+  html[data-lle-editing="1"] [data-live-collection] > .lle-editable-block:hover {
+    outline-color: #10b981;
+    background-color: rgba(16, 185, 129, 0.065);
+  }
+  html[data-lle-editing="1"] [data-live-collection] > .lle-editable-block::after {
+    content: attr(data-lle-badge);
+    position: absolute;
+    top: -11px;
+    right: 6px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    background: #064e3b;
+    color: #a7f3d0;
+    border: 1px solid #10b981;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+    transition: opacity 0.12s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  html[data-lle-editing="1"] [data-live-collection] > .lle-editable-block:hover::after {
+    opacity: 1;
+  }
+  html[data-lle-editing="1"] article header h1,
+  html[data-lle-editing="1"] article header p {
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 0.14s;
+  }
+  html[data-lle-editing="1"] article header h1:hover,
+  html[data-lle-editing="1"] article header p:hover {
+    background-color: rgba(16, 185, 129, 0.08);
+    outline: 1.5px dashed #10b981;
+    outline-offset: 4px;
+  }
+
+  /* Flash after HMR save */
+  .lle-saved-flash {
+    animation: lleFlash 1.4s ease;
+  }
+  @keyframes lleFlash {
+    0% {
+      outline: 2px solid #10b981;
+      outline-offset: 4px;
+      background-color: rgba(16, 185, 129, 0.18);
+    }
+    100% {
+      outline-color: transparent;
+      background-color: transparent;
+    }
+  }
+
+  /* Inline Block Editor Card (injected right inside the real rendered article!) */
+  .lle-inline-editor {
+    margin: 14px -8px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1.5px solid #10b981;
+    background: var(--bg-panel, #0b1611);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 0 0 3px rgba(16, 185, 129, 0.14);
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .lle-inline-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+  }
+  .lle-inline-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--accent-bright, #10b981);
+    font-weight: 700;
+  }
+  .lle-inline-ta {
+    width: 100%;
+    min-height: 92px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-mid, rgba(16, 185, 129, 0.35));
+    background: var(--bg-subtle, #060d0a);
+    color: var(--text-main, #e6f4ed);
+    font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    outline: none;
+    resize: vertical;
+    tab-size: 2;
+  }
+  .lle-inline-ta:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+  }
+  .lle-inline-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-muted, #6b9080);
+  }
+  .lle-btn-danger {
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+  }
+  .lle-btn-danger:hover {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: #ef4444;
+    color: #ef4444;
+  }
+  .lle-append-bar {
+    margin-top: 20px;
+    padding: 10px;
+    border: 1.5px dashed var(--border-mid, rgba(16, 185, 129, 0.4));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(16, 185, 129, 0.04);
+  }
+
+  /* Modal (Meta / Full Source / Git Push) */
+  .lle-modal-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .lle-modal-box {
+    width: min(820px, 100%);
+    max-height: 88vh;
+    overflow: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border-mid, rgba(16, 185, 129, 0.45));
+    background: var(--bg-panel, #0a1410);
+    color: var(--text-main, #e6f4ed);
+    padding: 18px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+  }
+  .lle-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-dim, rgba(16, 185, 129, 0.22));
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--accent-bright, #10b981);
+  }
+  .lle-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lle-field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted, #6b9080);
+    margin-bottom: 4px;
+  }
+  .lle-field input,
+  .lle-field textarea,
+  .lle-field select {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dim, rgba(16, 185, 129, 0.3));
+    background: var(--bg-subtle, #060d0a);
+    color: var(--text-main, #e6f4ed);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .lle-field input:focus,
+  .lle-field textarea:focus {
+    border-color: #10b981;
+  }
+  .lle-console {
+    background: #040907;
+    color: #a7f3d0;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    max-height: 210px;
+    overflow: auto;
+    line-height: 1.55;
+  }
+  .lle-toast {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translate(-50%, -8px);
+    z-index: 10100;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: #06130e;
+    border: 1px solid #10b981;
+    color: #a7f3d0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.18s ease;
+  }
+  .lle-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .lle-toast.err {
+    border-color: #ef4444;
+    color: #fecaca;
+  }
+  @media (max-width: 720px) {
+    .lle-grid-2 { grid-template-columns: 1fr; }
+    .lle-dock { gap: 4px; padding: 5px 8px; }
+    .lle-btn { padding: 4px 7px; font-size: 11px; }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_LOCAL_LIVE_EDIT__) return;
+    window.__SENRIZAN_LOCAL_LIVE_EDIT__ = true;
+
+    let editMode = localStorage.getItem('senrizan_lle_mode') === '1';
+    let dockCollapsed = localStorage.getItem('senrizan_lle_collapsed') === '1';
+    let currentDoc = null; // { collection, slug, relPath, data, body, periodCount }
+    let currentBlocks = [];
+    let activeEditorState = null; // { el, box, startLine, endLine }
+    let gitState = { isRepo: true, branch: 'main', files: [], lastCommit: '' };
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('lle-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('err', !!isErr);
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    async function localApi(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || json.output || `HTTP ${res.status}`);
+      return json;
+    }
+
+    function parseMdBodyBlocks(md) {
+      const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+      const blocks = [];
+      let i = 0;
+      const isTableStart = (idx) =>
+        idx + 1 < lines.length &&
+        lines[idx].includes('|') &&
+        /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[idx + 1]);
+      const isListLine = (line) => /^\s*(?:[-*+]|\d+\.)\s+/.test(line);
+      const isHrLine = (line) => /^\s*(?:---+|===+|\*\*\*+)\s*$/.test(line);
+
+      while (i < lines.length) {
+        if (!lines[i].trim()) { i++; continue; }
+        const start = i + 1; // 1-based!
+
+        const fenceM = lines[i].match(/^(`{3,}|~{3,})(.*)$/);
+        if (fenceM) {
+          const ch = fenceM[1][0];
+          const len = fenceM[1].length;
+          const closeRe = new RegExp(`^${ch}{${len},}\\s*$`);
+          i++;
+          let closed = false;
+          while (i < lines.length) {
+            if (closeRe.test(lines[i])) { closed = true; i++; break; }
+            i++;
+          }
+          blocks.push({
+            type: 'code',
+            start,
+            end: i,
+            raw: lines.slice(start - 1, i).join('\n'),
+            code: lines.slice(start, closed ? i - 1 : i).join('\n'),
+          });
+          continue;
+        }
+        if (/^(#{1,6})\s+/.test(lines[i])) {
+          blocks.push({ type: 'heading', start, end: start, raw: lines[i] });
+          i++;
+          continue;
+        }
+        if (isHrLine(lines[i])) {
+          blocks.push({ type: 'hr', start, end: start, raw: lines[i] });
+          i++;
+          continue;
+        }
+        if (isTableStart(i)) {
+          i += 2;
+          while (i < lines.length && lines[i].trim() && lines[i].includes('|')) i++;
+          blocks.push({ type: 'table', start, end: i, raw: lines.slice(start - 1, i).join('\n') });
+          continue;
+        }
+        if (/^\s*>/.test(lines[i])) {
+          i++;
+          while (i < lines.length && lines[i].trim() && (/^\s*>/.test(lines[i]) || !/^(?:#{1,6}\s|```|~~~)/.test(lines[i]))) {
+            if (!/^\s*>/.test(lines[i]) && (isHrLine(lines[i]) || isListLine(lines[i]))) break;
+            i++;
+          }
+          blocks.push({ type: 'quote', start, end: i, raw: lines.slice(start - 1, i).join('\n') });
+          continue;
+        }
+        if (isListLine(lines[i])) {
+          i++;
+          while (i < lines.length) {
+            if (!lines[i].trim()) break;
+            if (/^(?:#{1,6}\s|```|~~~)/.test(lines[i]) || isHrLine(lines[i]) || isTableStart(i)) break;
+            i++;
+          }
+          blocks.push({ type: 'list', start, end: i, raw: lines.slice(start - 1, i).join('\n') });
+          continue;
+        }
+        i++;
+        while (i < lines.length) {
+          if (!lines[i].trim()) break;
+          if (/^(?:#{1,6}\s|```|~~~|\s*>)/.test(lines[i]) || isHrLine(lines[i]) || isListLine(lines[i]) || isTableStart(i)) break;
+          i++;
+        }
+        blocks.push({ type: 'para', start, end: i, raw: lines.slice(start - 1, i).join('\n') });
+      }
+      return blocks;
+    }
+
+    function autoResizeTa(ta) {
+      if (!ta) return;
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(92, Math.min(520, ta.scrollHeight + 10)) + 'px';
+    }
+
+    function updateDockUi() {
+      const dock = document.getElementById('lle-dock');
+      const mini = document.getElementById('lle-mini-pill');
+      const docActions = document.getElementById('lle-doc-actions');
+      const toggleBtn = document.getElementById('lle-toggle-edit');
+      const periodBtn = document.getElementById('lle-btn-periods');
+      const pushBtn = document.getElementById('lle-btn-push');
+
+      if (dock && mini) {
+        dock.style.display = dockCollapsed ? 'none' : 'flex';
+        mini.style.display = dockCollapsed ? 'inline-flex' : 'none';
+      }
+      if (docActions) {
+        docActions.style.display = currentDoc ? 'inline-flex' : 'none';
+      }
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('active', editMode && !!currentDoc);
+        toggleBtn.textContent = editMode ? '✏️ 编辑中 (点正文修改)' : '✏️ 就地编辑';
+      }
+      if (periodBtn && currentDoc) {
+        const cnt = currentDoc.periodCount || 0;
+        periodBtn.textContent = cnt === 0 ? '✓ 0句号' : `⚠ ${cnt}句号·清理`;
+        periodBtn.classList.toggle('warn', cnt > 0);
+      }
+      if (pushBtn) {
+        const n = gitState?.files?.length || 0;
+        pushBtn.textContent = n > 0 ? `🚀 推送 (${n})` : '🚀 推送';
+      }
+      document.documentElement.dataset.lleEditing = editMode && currentDoc ? '1' : '0';
+      syncAppendBar();
+    }
+
+    function syncAppendBar() {
+      const container = document.querySelector('[data-live-collection][data-live-slug]');
+      const existing = document.getElementById('lle-append-bar');
+      if (!container || !editMode || !currentDoc) {
+        if (existing) existing.remove();
+        return;
+      }
+      if (existing) return;
+      const bar = document.createElement('div');
+      bar.id = 'lle-append-bar';
+      bar.className = 'lle-append-bar';
+      bar.innerHTML = `
+        <button type="button" class="lle-btn" data-act="append-para">+ 文末追加段落</button>
+        <button type="button" class="lle-btn" data-act="append-code">+ 文末追加代码块</button>
+      `;
+      bar.querySelector('[data-act="append-para"]').addEventListener('click', () => openAppendEditor(''));
+      bar.querySelector('[data-act="append-code"]').addEventListener('click', () => openAppendEditor('```bash\n\n```'));
+      container.appendChild(bar);
+    }
+
+    function closeActiveInlineEditor() {
+      if (!activeEditorState) return;
+      const { el, box } = activeEditorState;
+      if (box && box.parentNode) box.remove();
+      if (el) el.style.display = '';
+      activeEditorState = null;
+    }
+
+    async function refreshGitStatus() {
+      try {
+        gitState = await localApi('/__local_edit/git/status');
+        updateDockUi();
+      } catch {}
+    }
+
+    function bindProseBlocks(container) {
+      const children = Array.from(container.children).filter(
+        (el) => !el.classList.contains('lle-inline-editor') && el.id !== 'lle-append-bar',
+      );
+      if (!children.length || !currentDoc) return;
+
+      // Auto-calibrate Remark 1-based offset against doc.body lines
+      let lineOffset = 0;
+      const firstStamped = children.find((el) => el.dataset.mdStart);
+      if (firstStamped && currentBlocks.length) {
+        const rawStart = Number(firstStamped.dataset.mdStart);
+        const firstIdx = children.indexOf(firstStamped);
+        if (firstIdx === 0 && currentBlocks[0]) {
+          lineOffset = currentBlocks[0].start - rawStart;
+        }
+      }
+
+      // Resolve exact [start, end] for every top-level rendered element (including Shiki <pre> fallback)
+      const usedCodeIdx = new Set();
+      children.forEach((el, idx) => {
+        let s = el.dataset.mdStart ? Number(el.dataset.mdStart) + lineOffset : 0;
+        let e = el.dataset.mdEnd ? Number(el.dataset.mdEnd) + lineOffset : 0;
+
+        if (!s || !e) {
+          // Fallback for Shiki <pre> or wrapper nodes whose AST position was stripped
+          if (el.tagName === 'PRE') {
+            const prevEnd = idx > 0 ? Number(children[idx - 1].dataset.lleEnd || 0) : 0;
+            let nextStart = Infinity;
+            for (let k = idx + 1; k < children.length; k++) {
+              if (children[k].dataset.mdStart) {
+                nextStart = Number(children[k].dataset.mdStart) + lineOffset;
+                break;
+              }
+            }
+            // 1. Best: exact positional bracket between previous and next stamped blocks
+            let found = currentBlocks.findIndex(
+              (b, bi) => b.type === 'code' && !usedCodeIdx.has(bi) && b.start > prevEnd && b.end < nextStart,
+            );
+            // 2. Fallback: exact code content match
+            if (found === -1) {
+              const codeText = (el.querySelector('code')?.textContent || '').trim();
+              found = currentBlocks.findIndex(
+                (b, bi) => b.type === 'code' && !usedCodeIdx.has(bi) && b.code.trim() === codeText,
+              );
+            }
+            if (found === -1) {
+              found = currentBlocks.findIndex((b, bi) => b.type === 'code' && !usedCodeIdx.has(bi) && b.start > prevEnd);
+            }
+            if (found >= 0) {
+              usedCodeIdx.add(found);
+              s = currentBlocks[found].start;
+              e = currentBlocks[found].end;
+            }
+          } else if (currentBlocks[idx]) {
+            s = currentBlocks[idx].start;
+            e = currentBlocks[idx].end;
+          }
+        }
+
+        if (!s || !e) return;
+        el.dataset.lleStart = String(s);
+        el.dataset.lleEnd = String(e);
+        el.dataset.lleBadge = `L${s}${e > s ? '-' + e : ''} · ✏️ 点击就地修改`;
+        el.classList.add('lle-editable-block');
+
+        if (!el.dataset.lleClickBound) {
+          el.dataset.lleClickBound = '1';
+          el.addEventListener(
+            'click',
+            (ev) => {
+              if (!editMode || !currentDoc) return;
+              // Do not hijack link click only if user holds Ctrl/Cmd
+              if ((ev.ctrlKey || ev.metaKey) && ev.target.closest('a')) return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              openInlineBlockEditor(el, Number(el.dataset.lleStart), Number(el.dataset.lleEnd));
+            },
+            true,
+          );
+        }
+      });
+
+      // Clicking article H1 / description in Edit Mode opens Meta editor
+      const header = container.closest('article')?.querySelector('header');
+      if (header && !header.dataset.lleBound) {
+        header.dataset.lleBound = '1';
+        header.addEventListener('click', (ev) => {
+          if (!editMode || !currentDoc) return;
+          if (ev.target.closest('h1, p')) {
+            ev.preventDefault();
+            openMetaModal();
+          }
+        });
+      }
+
+      // Restore scroll & flash saved block after Astro HMR refresh
+      try {
+        const savedRaw = sessionStorage.getItem('senrizan_lle_restore');
+        if (savedRaw) {
+          sessionStorage.removeItem('senrizan_lle_restore');
+          const info = JSON.parse(savedRaw);
+          if (info && info.slug === currentDoc.slug) {
+            window.scrollTo({ top: info.scrollY || 0, behavior: 'instant' });
+            const target = children.find(
+              (c) => Number(c.dataset.lleStart) <= info.line && Number(c.dataset.lleEnd) >= info.line,
+            ) || children.find((c) => Number(c.dataset.lleStart) >= info.line);
+            if (target) {
+              target.classList.add('lle-saved-flash');
+              setTimeout(() => target.classList.remove('lle-saved-flash'), 1500);
+            }
+          }
+        }
+      } catch {}
+    }
+
+    function insertTextAtCursor(ta, snippet) {
+      const s = ta.selectionStart ?? ta.value.length;
+      const e = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, s) + snippet + ta.value.slice(e);
+      ta.selectionStart = ta.selectionEnd = s + snippet.length;
+      autoResizeTa(ta);
+      ta.focus();
+    }
+
+    async function uploadAndInsertImage(file, ta) {
+      try {
+        showToast('⏳ 正在将图片压缩成 WebP...');
+        const dataBase64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        const res = await localApi('/__local_edit/upload', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name || 'paste.png', dataBase64 }),
+        });
+        insertTextAtCursor(ta, `\n![截图](${res.url})\n`);
+        showToast(`🖼️ 已插入轻量 WebP (${res.sizeKb} KB)`);
+      } catch (e) {
+        showToast(`上传失败: ${e.message}`, true);
+      }
+    }
+
+    function openInlineBlockEditor(el, startLine, endLine, presetMode = 'replace', presetContent = null) {
+      closeActiveInlineEditor();
+      if (!currentDoc) return;
+      const lines = currentDoc.body.replace(/\r\n/g, '\n').split('\n');
+      const initial = presetContent !== null ? presetContent : lines.slice(startLine - 1, endLine).join('\n');
+
+      const box = document.createElement('div');
+      box.className = 'lle-inline-editor';
+      const label =
+        presetMode === 'insert-before'
+          ? `在第 ${startLine} 行上方插入新块`
+          : presetMode === 'insert-after'
+            ? `在第 ${endLine} 行下方插入新块`
+            : presetMode === 'append'
+              ? '在文末追加新块'
+              : `就地编辑 L${startLine}${endLine > startLine ? '~L' + endLine : ''}`;
+
+      box.innerHTML = `
+        <div class="lle-inline-bar">
+          <span class="lle-inline-tag">${esc(label)}</span>
+          <span style="flex:1"></span>
+          ${presetMode === 'replace' ? `
+            <button type="button" class="lle-btn" data-act="ins-before">↑ 上方插块</button>
+            <button type="button" class="lle-btn" data-act="ins-after">↓ 下方插块</button>
+          ` : ''}
+          <input type="file" accept="image/*" style="display:none" data-act="img-file" />
+          <button type="button" class="lle-btn" data-act="img-btn">🖼️ 插图</button>
+          ${presetMode === 'replace' ? `<button type="button" class="lle-btn lle-btn-danger" data-act="del">🗑️ 删块</button>` : ''}
+        </div>
+        <textarea class="lle-inline-ta">${esc(initial)}</textarea>
+        <div class="lle-inline-foot">
+          <span>Ctrl+Enter / Ctrl+S 保存并热更新 · Ctrl+V 粘截图 · Esc 取消</span>
+          <span style="flex:1"></span>
+          <button type="button" class="lle-btn" data-act="cancel">取消</button>
+          <button type="button" class="lle-btn lle-btn-primary" data-act="save">✓ 保存生效</button>
+        </div>
+      `;
+
+      const ta = box.querySelector('textarea');
+      const imgInput = box.querySelector('[data-act="img-file"]');
+
+      if (presetMode === 'replace' && el) {
+        el.style.display = 'none';
+        el.insertAdjacentElement('afterend', box);
+      } else if (presetMode === 'insert-before' && el) {
+        el.insertAdjacentElement('beforebegin', box);
+      } else if (presetMode === 'insert-after' && el) {
+        el.insertAdjacentElement('afterend', box);
+      } else {
+        const container = document.querySelector('[data-live-collection][data-live-slug]');
+        const appendBar = document.getElementById('lle-append-bar');
+        if (appendBar) appendBar.insertAdjacentElement('beforebegin', box);
+        else if (container) container.appendChild(box);
+      }
+
+      activeEditorState = { el: presetMode === 'replace' ? el : null, box, startLine, endLine };
+      autoResizeTa(ta);
+      ta.focus();
+      if (presetContent === null) ta.setSelectionRange(ta.value.length, ta.value.length);
+
+      ta.addEventListener('input', () => autoResizeTa(ta));
+      ta.addEventListener('paste', (ev) => {
+        const items = Array.from(ev.clipboardData?.items || []);
+        const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+        if (!imgItem) return;
+        ev.preventDefault();
+        const f = imgItem.getAsFile();
+        if (f) uploadAndInsertImage(f, ta);
+      });
+      ta.addEventListener('keydown', (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'Enter' || ev.key.toLowerCase() === 's')) {
+          ev.preventDefault();
+          doSave();
+        } else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeActiveInlineEditor();
+        } else if (ev.key === 'Tab') {
+          ev.preventDefault();
+          insertTextAtCursor(ta, '  ');
+        }
+      });
+
+      box.querySelector('[data-act="cancel"]').addEventListener('click', closeActiveInlineEditor);
+      box.querySelector('[data-act="img-btn"]').addEventListener('click', () => imgInput.click());
+      imgInput.addEventListener('change', () => {
+        if (imgInput.files?.[0]) uploadAndInsertImage(imgInput.files[0], ta);
+        imgInput.value = '';
+      });
+
+      const insBeforeBtn = box.querySelector('[data-act="ins-before"]');
+      if (insBeforeBtn) {
+        insBeforeBtn.addEventListener('click', () =>
+          openInlineBlockEditor(el, startLine, endLine, 'insert-before', ''),
+        );
+      }
+      const insAfterBtn = box.querySelector('[data-act="ins-after"]');
+      if (insAfterBtn) {
+        insAfterBtn.addEventListener('click', () =>
+          openInlineBlockEditor(el, startLine, endLine, 'insert-after', ''),
+        );
+      }
+      const delBtn = box.querySelector('[data-act="del"]');
+      if (delBtn) {
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`确认删除第 ${startLine}~${endLine} 行这段内容吗？`)) return;
+          await commitPatch('delete', startLine, endLine, '');
+        });
+      }
+
+      async function doSave() {
+        await commitPatch(presetMode, startLine, endLine, ta.value);
+      }
+      box.querySelector('[data-act="save"]').addEventListener('click', doSave);
+    }
+
+    function openAppendEditor(preset = '') {
+      if (!currentDoc) return;
+      const endLine = (currentDoc.body.match(/\n/g) || []).length + 1;
+      openInlineBlockEditor(null, endLine, endLine, 'append', preset);
+    }
+
+    async function commitPatch(mode, startLine, endLine, content) {
+      if (!currentDoc) return;
+      try {
+        sessionStorage.setItem(
+          'senrizan_lle_restore',
+          JSON.stringify({ slug: currentDoc.slug, scrollY: window.scrollY, line: startLine }),
+        );
+        const res = await localApi('/__local_edit/patch', {
+          method: 'POST',
+          body: JSON.stringify({
+            collection: currentDoc.collection,
+            slug: currentDoc.slug,
+            mode,
+            startLine,
+            endLine,
+            content,
+          }),
+        });
+        closeActiveInlineEditor();
+        gitState = res.git || gitState;
+        showToast(
+          mode === 'clean-periods'
+            ? `🧹 已清理 ${res.removedPeriods} 个句号，页面实时刷新中...`
+            : '✅ 已写入磁盘，正在实时刷新真实排版...',
+        );
+        // Astro HMR reloads .md content automatically; soft fallback reload if HMR didn't fire
+        setTimeout(() => {
+          if (sessionStorage.getItem('senrizan_lle_restore')) {
+            window.location.reload();
+          }
+        }, 420);
+      } catch (e) {
+        sessionStorage.removeItem('senrizan_lle_restore');
+        showToast(`保存失败: ${e.message}`, true);
+      }
+    }
+
+    // ---------- Modals: Meta / Full Source / Direct Push ----------
+
+    function openModal(html) {
+      const mask = document.getElementById('lle-modal-mask');
+      const box = document.getElementById('lle-modal-box');
+      if (!mask || !box) return;
+      box.innerHTML = html;
+      mask.style.display = 'flex';
+    }
+
+    function closeModal() {
+      const mask = document.getElementById('lle-modal-mask');
+      if (mask) mask.style.display = 'none';
+    }
+
+    function openMetaModal() {
+      if (!currentDoc) return;
+      const d = currentDoc.data || {};
+      const isPost = currentDoc.collection === 'posts';
+      openModal(`
+        <div class="lle-modal-head">
+          <span>📋 编辑元信息 · ${esc(currentDoc.relPath)}</span>
+          <button type="button" class="lle-btn" id="lle-m-close">✕ 关闭</button>
+        </div>
+        <div class="lle-grid-2" style="margin-bottom:10px">
+          <div class="lle-field"><label>标题 (title)</label><input id="lle-m-title" value="${esc(d.title || '')}" /></div>
+          ${isPost
+            ? `<div class="lle-field"><label>侧边栏短标题 (shortTitle)</label><input id="lle-m-short" value="${esc(d.shortTitle || '')}" placeholder="留空默认用标题" /></div>`
+            : `<div class="lle-field"><label>心情 (mood)</label><input id="lle-m-mood" value="${esc(d.mood || '')}" /></div>`}
+          <div class="lle-field"><label>日期 (date)</label><input id="lle-m-date" value="${esc(d.date || '')}" /></div>
+          ${isPost
+            ? `<div class="lle-field"><label>分类 (category)</label><input id="lle-m-cat" value="${esc(d.category || '')}" /></div>`
+            : `<div class="lle-field"><label>类型 (kind)</label><select id="lle-m-kind"><option value="rant" ${d.kind==='rant'?'selected':''}>rant</option><option value="diary" ${d.kind==='diary'?'selected':''}>diary</option><option value="album" ${d.kind==='album'?'selected':''}>album</option></select></div>`}
+          ${isPost ? `<div class="lle-field"><label>排序权重 (order)</label><input id="lle-m-order" type="number" value="${esc(d.order ?? '')}" placeholder="留空按日期" /></div>` : ''}
+          <div class="lle-field"><label>标签 (英文逗号分隔)</label><input id="lle-m-tags" value="${esc((d.tags || []).join(', '))}" /></div>
+        </div>
+        <div class="lle-field" style="margin-bottom:12px">
+          <label>${isPost ? '简介 (description)' : '摘要 (summary)'}</label>
+          <input id="lle-m-desc" value="${esc(isPost ? d.description || '' : d.summary || '')}" />
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;font-size:12px">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="lle-m-pinned" ${d.pinned ? 'checked' : ''} style="width:auto" /> 置顶
+          </label>
+          ${isPost ? `
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="lle-m-draft" ${d.draft ? 'checked' : ''} style="width:auto" /> 草稿
+            </label>` : ''}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="lle-btn" id="lle-m-cancel">取消</button>
+          <button type="button" class="lle-btn lle-btn-primary" id="lle-m-save">💾 保存元信息</button>
+        </div>
+      `);
+      document.getElementById('lle-m-close').onclick = closeModal;
+      document.getElementById('lle-m-cancel').onclick = closeModal;
+      document.getElementById('lle-m-save').onclick = async () => {
+        try {
+          const patch = {
+            title: document.getElementById('lle-m-title').value.trim(),
+            date: document.getElementById('lle-m-date').value.trim(),
+            tags: document.getElementById('lle-m-tags').value.split(',').map((s) => s.trim()).filter(Boolean),
+            pinned: document.getElementById('lle-m-pinned').checked,
+          };
+          if (isPost) {
+            patch.shortTitle = document.getElementById('lle-m-short').value.trim();
+            patch.category = document.getElementById('lle-m-cat').value.trim();
+            const ord = document.getElementById('lle-m-order').value.trim();
+            patch.order = ord === '' ? '' : Number(ord);
+            patch.description = document.getElementById('lle-m-desc').value.trim();
+            patch.draft = document.getElementById('lle-m-draft').checked;
+          } else {
+            patch.mood = document.getElementById('lle-m-mood').value.trim();
+            patch.kind = document.getElementById('lle-m-kind').value;
+            patch.summary = document.getElementById('lle-m-desc').value.trim();
+          }
+          sessionStorage.setItem(
+            'senrizan_lle_restore',
+            JSON.stringify({ slug: currentDoc.slug, scrollY: window.scrollY, line: 1 }),
+          );
+          await localApi('/__local_edit/meta', {
+            method: 'POST',
+            body: JSON.stringify({ collection: currentDoc.collection, slug: currentDoc.slug, patch }),
+          });
+          closeModal();
+          showToast('✅ 元信息已更新，实时刷新中...');
+          setTimeout(() => {
+            if (sessionStorage.getItem('senrizan_lle_restore')) window.location.reload();
+          }, 420);
+        } catch (e) {
+          showToast(`保存失败: ${e.message}`, true);
+        }
+      };
+    }
+
+    function openFullSourceModal() {
+      if (!currentDoc) return;
+      closeActiveInlineEditor();
+      openModal(`
+        <div class="lle-modal-head">
+          <span>📄 整篇 Markdown 源码 · ${esc(currentDoc.relPath)}</span>
+          <button type="button" class="lle-btn" id="lle-s-close">✕ 关闭</button>
+        </div>
+        <textarea id="lle-s-ta" class="lle-inline-ta" style="min-height:58vh">${esc(currentDoc.body)}</textarea>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px">
+          <span style="font-size:11px;color:var(--text-muted)">Ctrl+S 保存 · 支持 Ctrl+V 直接粘贴截图压缩插入</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="lle-btn" id="lle-s-cancel">取消</button>
+            <button type="button" class="lle-btn lle-btn-primary" id="lle-s-save">💾 保存全文</button>
+          </div>
+        </div>
+      `);
+      const ta = document.getElementById('lle-s-ta');
+      document.getElementById('lle-s-close').onclick = closeModal;
+      document.getElementById('lle-s-cancel').onclick = closeModal;
+      ta.addEventListener('paste', (ev) => {
+        const items = Array.from(ev.clipboardData?.items || []);
+        const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+        if (!imgItem) return;
+        ev.preventDefault();
+        const f = imgItem.getAsFile();
+        if (f) uploadAndInsertImage(f, ta);
+      });
+      const doSaveFull = async () => {
+        closeModal();
+        await commitPatch('full-body', 1, 1, ta.value);
+      };
+      ta.addEventListener('keydown', (ev) => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+          ev.preventDefault();
+          doSaveFull();
+        }
+      });
+      document.getElementById('lle-s-save').onclick = doSaveFull;
+    }
+
+    async function openPushModal() {
+      closeActiveInlineEditor();
+      await refreshGitStatus();
+      const files = gitState?.files || [];
+      const defaultMsg = currentDoc
+        ? `edit(${currentDoc.collection === 'posts' ? 'post' : 'log'}): ${currentDoc.data?.shortTitle || currentDoc.data?.title || currentDoc.slug}`
+        : `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+      openModal(`
+        <div class="lle-modal-head">
+          <span>🚀 直接推送到 GitHub → 自动更新 tookiii.me</span>
+          <button type="button" class="lle-btn" id="lle-p-close">✕ 关闭</button>
+        </div>
+        <div class="lle-field" style="margin-bottom:10px">
+          <label>分支：${esc(gitState.branch || 'main')} · 待提交改动 (${files.length} 个文件)</label>
+          <pre class="lle-console" style="max-height:130px">${esc(files.length ? files.join('\n') : '✓ 工作区干净，暂无未提交改动')}</pre>
+        </div>
+        <div class="lle-field" style="margin-bottom:12px">
+          <label>Commit 说明</label>
+          <input id="lle-p-msg" value="${esc(defaultMsg)}" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button type="button" class="lle-btn" id="lle-p-check">🔍 先跑 astro check 预检</button>
+          <button type="button" class="lle-btn lle-btn-primary" id="lle-p-push">🚀 一键 Commit & Push</button>
+          <span style="flex:1"></span>
+          <span style="font-size:11px;color:var(--text-muted)">最近：${esc(gitState.lastCommit || '—')}</span>
+        </div>
+        <pre id="lle-p-log" class="lle-console">就绪：直接点击上方按钮即可在本地预览页一键推送上 GitHub</pre>
+      `);
+      document.getElementById('lle-p-close').onclick = closeModal;
+      const logEl = document.getElementById('lle-p-log');
+      document.getElementById('lle-p-check').onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        logEl.textContent = '⏳ 正在运行 npx astro check...';
+        try {
+          const r = await localApi('/__local_edit/git/check', { method: 'POST' });
+          logEl.textContent = r.output;
+          showToast('✅ astro check 校验通过');
+        } catch (e) {
+          logEl.textContent = e.message;
+          showToast('❌ 预检未通过，请查看日志', true);
+        } finally {
+          btn.disabled = false;
+        }
+      };
+      document.getElementById('lle-p-push').onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        const message = document.getElementById('lle-p-msg').value.trim();
+        logEl.textContent = '🚀 正在执行 git add -A / commit / push...';
+        try {
+          const r = await localApi('/__local_edit/git/push', {
+            method: 'POST',
+            body: JSON.stringify({ message }),
+          });
+          logEl.textContent = r.output;
+          gitState = r.git || gitState;
+          updateDockUi();
+          showToast('🚀 已推送到 GitHub！Vercel 正在部署 tookiii.me');
+        } catch (e) {
+          logEl.textContent = e.message;
+          showToast('❌ 推送失败，请看日志', true);
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    async function mountCurrentPage() {
+      closeActiveInlineEditor();
+      const container = document.querySelector('[data-live-collection][data-live-slug]');
+      if (!container) {
+        currentDoc = null;
+        currentBlocks = [];
+        updateDockUi();
+        refreshGitStatus();
+        return;
+      }
+      const collection = container.getAttribute('data-live-collection');
+      const slug = container.getAttribute('data-live-slug');
+      try {
+        currentDoc = await localApi(
+          `/__local_edit/doc?collection=${encodeURIComponent(collection)}&slug=${encodeURIComponent(slug)}`,
+        );
+        currentBlocks = parseMdBodyBlocks(currentDoc.body);
+        bindProseBlocks(container);
+      } catch (e) {
+        currentDoc = null;
+        currentBlocks = [];
+      }
+      updateDockUi();
+      refreshGitStatus();
+    }
+
+    function bindDockControls() {
+      const root = document.getElementById('local-live-root');
+      if (!root || root.dataset.bound) return;
+      root.dataset.bound = '1';
+
+      document.getElementById('lle-toggle-edit').addEventListener('click', () => {
+        editMode = !editMode;
+        localStorage.setItem('senrizan_lle_mode', editMode ? '1' : '0');
+        if (!editMode) closeActiveInlineEditor();
+        updateDockUi();
+        showToast(editMode ? '✏️ 就地编辑已开启：直接点击正文任意块即可修改' : '👁️ 已切回纯净阅读模式');
+      });
+
+      document.getElementById('lle-btn-meta').addEventListener('click', openMetaModal);
+      document.getElementById('lle-btn-fullsrc').addEventListener('click', openFullSourceModal);
+      document.getElementById('lle-btn-push').addEventListener('click', openPushModal);
+
+      document.getElementById('lle-btn-periods').addEventListener('click', async () => {
+        if (!currentDoc) return;
+        if (!currentDoc.periodCount) return showToast('✓ 本文正文已经是 0 句号啦');
+        await commitPatch('clean-periods', 1, 1, '');
+      });
+
+      document.getElementById('lle-btn-collapse').addEventListener('click', () => {
+        dockCollapsed = true;
+        localStorage.setItem('senrizan_lle_collapsed', '1');
+        updateDockUi();
+      });
+      document.getElementById('lle-mini-pill').addEventListener('click', () => {
+        dockCollapsed = false;
+        localStorage.setItem('senrizan_lle_collapsed', '0');
+        updateDockUi();
+      });
+
+      document.getElementById('lle-modal-mask').addEventListener('click', (ev) => {
+        if (ev.target.id === 'lle-modal-mask') closeModal();
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.altKey && ev.key.toLowerCase() === 'e') {
+          ev.preventDefault();
+          if (dockCollapsed) {
+            dockCollapsed = false;
+            localStorage.setItem('senrizan_lle_collapsed', '0');
+          }
+          editMode = !editMode;
+          localStorage.setItem('senrizan_lle_mode', editMode ? '1' : '0');
+          if (!editMode) closeActiveInlineEditor();
+          updateDockUi();
+          showToast(editMode ? '✏️ 就地编辑已开启' : '👁️ 已切回阅读模式');
+        } else if (ev.key === 'Escape') {
+          const mask = document.getElementById('lle-modal-mask');
+          if (mask && mask.style.display !== 'none') closeModal();
+        }
+      });
+    }
+
+    document.addEventListener('astro:page-load', () => {
+      bindDockControls();
+      mountCurrentPage();
+    });
+    if (document.readyState !== 'loading') {
+      bindDockControls();
+      mountCurrentPage();
+    }
+  })();
+</script>

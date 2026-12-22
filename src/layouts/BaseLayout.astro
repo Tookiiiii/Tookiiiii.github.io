@@ -8,6 +8,7 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import BgmPlayer from '@/components/BgmPlayer.astro';
 import RenAssistant from '@/components/ren/RenAssistant';
+import LocalLiveEditor from '@/components/LocalLiveEditor.astro';
 
 interface Props {
   title?: string;
@@ -138,6 +139,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
     <!-- 跨页持久化双灵魂挂件：左下 BGM 播放器 + 右下五十铃怜 AI 小人 -->
     <BgmPlayer />
+    {import.meta.env.DEV && <LocalLiveEditor />}
     <div id="ren-assistant-boot-host" transition:persist="ren-assistant-island">
       <RenAssistant client:load />
     </div>

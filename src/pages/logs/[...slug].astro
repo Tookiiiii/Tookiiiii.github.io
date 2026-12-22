@@ -84,7 +84,12 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
       </header>
 
       <!-- Markdown content -->
-      <div id="log-prose" class="prose-cyber">
+      <div
+        id="log-prose"
+        class="prose-cyber"
+        data-live-collection={import.meta.env.DEV ? 'logs' : undefined}
+        data-live-slug={import.meta.env.DEV ? entry.id : undefined}
+      >
         <Content />
       </div>
 
