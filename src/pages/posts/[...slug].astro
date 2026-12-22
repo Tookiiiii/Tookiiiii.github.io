@@ -53,7 +53,7 @@ const fmtDate = (d: Date) =>
 >
   <div class="flex flex-col xl:flex-row gap-6 items-start">
     <!-- Left Sticky Knowledge Base Tree (Desktop xl+) -->
-    <aside class="hidden xl:block w-[262px] shrink-0 sticky top-24">
+    <aside class="hidden xl:block w-[296px] 2xl:w-[312px] shrink-0 sticky top-24">
       <KnowledgeTree
         tree={tree}
         totalCount={totalCount}
@@ -69,7 +69,7 @@ const fmtDate = (d: Date) =>
       <article class="flex-1 min-w-0 w-full">
         <!-- Mobile / Tablet Collapsible Knowledge Tree -->
         <details class="xl:hidden mb-4 term-panel rounded-lg overflow-hidden group">
-          <summary class="px-4 py-2.5 font-term text-xs font-bold text-[var(--text-heading)] flex items-center justify-between cursor-pointer select-none list-none">
+          <summary class="px-4 py-3 font-term text-[13px] font-bold text-[var(--text-heading)] flex items-center justify-between cursor-pointer select-none list-none">
             <span class="flex items-center gap-2">
               <span class="text-[var(--accent)]">&gt;_</span>
               <span>📂 知识库目录树 ({totalCount})</span>

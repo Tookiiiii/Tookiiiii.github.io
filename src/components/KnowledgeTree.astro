@@ -24,15 +24,15 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
   data-kt-mode={mode}
 >
   <!-- Header -->
-  <div class="px-3.5 py-3 border-b border-[var(--border-dim)] flex items-center justify-between gap-2 shrink-0">
-    <div class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+  <div class="px-4 py-3 border-b border-[var(--border-dim)] flex items-center justify-between gap-2 shrink-0">
+    <div class="font-term text-[13px] font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
       <span class="text-[var(--accent)]">&gt;_</span>
       <span>KNOWLEDGE</span>
     </div>
     <button
       type="button"
       data-kt-toggle-all
-      class="font-term text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors"
+      class="font-term text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors"
       title="展开或收起全部目录"
     >
       展开/收起
@@ -42,33 +42,33 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
   <!-- Scrollable Tree Body -->
   <nav
     aria-label="知识库目录树"
-    class="kt-scroll p-2.5 space-y-1.5 overflow-y-auto max-h-[calc(100vh-12.5rem)]"
+    class="kt-scroll p-3 space-y-2 overflow-y-auto max-h-[calc(100vh-11.5rem)]"
   >
     {/* All Posts entry */}
     {mode === 'filter' ? (
       <button
         type="button"
         data-kt-cat="ALL"
-        class="kt-cat-trigger w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] border border-[var(--border-mid)]"
+        class="kt-cat-trigger w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-[13.5px] font-semibold transition-colors cursor-pointer bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] border border-[var(--border-mid)]"
       >
         <span class="flex items-center gap-2 truncate">
-          <span>📚</span>
+          <span class="text-base leading-none">📚</span>
           <span>全部文章与笔记</span>
         </span>
-        <span class="font-term text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-subtle)] text-[var(--accent-soft)]">
+        <span class="font-term text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--accent-soft)]">
           {totalCount}
         </span>
       </button>
     ) : (
       <a
         href="/posts"
-        class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)] transition-colors"
+        class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-[13.5px] font-medium text-[var(--text-body)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)] transition-colors"
       >
         <span class="flex items-center gap-2 truncate">
-          <span>📚</span>
+          <span class="text-base leading-none">📚</span>
           <span>全部知识库索引</span>
         </span>
-        <span class="font-term text-[10px] opacity-80">{totalCount}</span>
+        <span class="font-term text-[11px] text-[var(--text-muted)]">{totalCount}</span>
       </a>
     )}
 
@@ -78,7 +78,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
       const rootOpen = root.defaultOpen || rootActive || mode === 'filter';
       return (
         <div class="kt-group pt-1" data-kt-node={root.key} data-kt-open={rootOpen ? 'true' : 'false'}>
-          <div class="flex items-center gap-0.5 rounded-md group">
+          <div class="flex items-center gap-1 rounded-md group">
             <button
               type="button"
               data-kt-branch={root.key}
@@ -87,7 +87,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
               title={`折叠/展开 ${root.label}`}
             >
               <svg
-                class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', rootOpen && 'rotate-90']}
+                class:list={['kt-chevron w-4 h-4 transition-transform duration-150', rootOpen && 'rotate-90']}
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -101,25 +101,25 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
               <button
                 type="button"
                 data-kt-cat={root.key}
-                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded-md text-xs font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
+                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[14px] font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
               >
-                <span class="flex items-center gap-1.5 truncate">
-                  <span class="text-sm leading-none">{root.icon}</span>
+                <span class="flex items-center gap-2 truncate">
+                  <span class="text-base leading-none">{root.icon}</span>
                   <span class="truncate">{root.label}</span>
                 </span>
-                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
+                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
               </button>
             ) : (
               <button
                 type="button"
                 data-kt-branch={root.key}
-                class="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded-md text-xs font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left"
+                class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[14px] font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left"
               >
-                <span class="flex items-center gap-1.5 truncate">
-                  <span class="text-sm leading-none">{root.icon}</span>
+                <span class="flex items-center gap-2 truncate">
+                  <span class="text-base leading-none">{root.icon}</span>
                   <span class="truncate">{root.label}</span>
                 </span>
-                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
+                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
               </button>
             )}
           </div>
@@ -127,7 +127,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
           {/* Level 1 Children container */}
           <div
             data-kt-children={root.key}
-            class:list={['kt-guide ml-3 pl-2.5 mt-0.5 space-y-1', !rootOpen && 'hidden']}
+            class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !rootOpen && 'hidden']}
           >
             {/* Direct posts on Level 1 if any */}
             {root.posts.map((leaf) => {
@@ -138,7 +138,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                   title={leaf.title}
                   data-kt-leaf={leaf.id}
                   class:list={[
-                    'block px-2 py-1 rounded text-[12px] leading-snug transition-colors truncate',
+                    'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
                     isCurrent
                       ? 'bg-[rgba(var(--accent-rgb),0.15)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
                       : 'text-[var(--text-body)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
@@ -164,7 +164,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                       title={`折叠/展开 ${sub.label}`}
                     >
                       <svg
-                        class:list={['kt-chevron w-3 h-3 transition-transform duration-150', subOpen && 'rotate-90']}
+                        class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', subOpen && 'rotate-90']}
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -178,28 +178,28 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                       <button
                         type="button"
                         data-kt-cat={sub.key}
-                        class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded text-[12px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
+                        class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[13.5px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
                       >
-                        <span class="flex items-center gap-1.5 truncate">
-                          <span class="text-xs leading-none">{sub.icon}</span>
+                        <span class="flex items-center gap-2 truncate">
+                          <span class="text-sm leading-none">{sub.icon}</span>
                           <span class="truncate">{sub.label}</span>
                         </span>
-                        <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
+                        <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         data-kt-branch={sub.key}
                         class:list={[
-                          'flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded text-[12px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
+                          'flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[13.5px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
                           subActive ? 'text-[var(--accent-bright)]' : 'text-[var(--text-main)]',
                         ]}
                       >
-                        <span class="flex items-center gap-1.5 truncate">
-                          <span class="text-xs leading-none">{sub.icon}</span>
+                        <span class="flex items-center gap-2 truncate">
+                          <span class="text-sm leading-none">{sub.icon}</span>
                           <span class="truncate">{sub.label}</span>
                         </span>
-                        <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
+                        <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
                       </button>
                     )}
                   </div>
@@ -207,7 +207,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                   {/* Level 2 Leaf Articles & Level 3 Subfolders */}
                   <div
                     data-kt-children={sub.key}
-                    class:list={['kt-guide ml-2.5 pl-2.5 mt-0.5 space-y-0.5', !subOpen && 'hidden']}
+                    class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !subOpen && 'hidden']}
                   >
                     {sub.posts.map((leaf) => {
                       const isCurrent = leaf.id === currentSlug;
@@ -217,10 +217,10 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                           title={leaf.title}
                           data-kt-leaf={leaf.id}
                           class:list={[
-                            'block px-2 py-1 rounded text-[11.5px] leading-snug transition-colors truncate',
+                            'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
                             isCurrent
                               ? 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
-                              : 'text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
+                              : 'text-[var(--text-body)] opacity-85 hover:opacity-100 hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
                           ]}
                         >
                           {leaf.shortTitle}
@@ -239,11 +239,11 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                               type="button"
                               data-kt-branch={sub3.key}
                               aria-expanded={sub3Open ? 'true' : 'false'}
-                              class="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
+                              class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
                               title={`折叠/展开 ${sub3.label}`}
                             >
                               <svg
-                                class:list={['kt-chevron w-3 h-3 transition-transform duration-150', sub3Open && 'rotate-90']}
+                                class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', sub3Open && 'rotate-90']}
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
@@ -257,35 +257,35 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                               <button
                                 type="button"
                                 data-kt-cat={sub3.key}
-                                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded text-[11.5px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
+                                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1 rounded text-[13px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
                               >
                                 <span class="flex items-center gap-1.5 truncate">
-                                  <span class="text-xs leading-none">{sub3.icon}</span>
+                                  <span class="text-[13px] leading-none">{sub3.icon}</span>
                                   <span class="truncate">{sub3.label}</span>
                                 </span>
-                                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
+                                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 data-kt-branch={sub3.key}
                                 class:list={[
-                                  'flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded text-[11.5px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
+                                  'flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1 rounded text-[13px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
                                   sub3Active ? 'text-[var(--accent-bright)]' : 'text-[var(--text-main)]',
                                 ]}
                               >
                                 <span class="flex items-center gap-1.5 truncate">
-                                  <span class="text-xs leading-none">{sub3.icon}</span>
+                                  <span class="text-[13px] leading-none">{sub3.icon}</span>
                                   <span class="truncate">{sub3.label}</span>
                                 </span>
-                                <span class="font-term text-[10px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
+                                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
                               </button>
                             )}
                           </div>
 
                           <div
                             data-kt-children={sub3.key}
-                            class:list={['kt-guide ml-2.5 pl-2.5 mt-0.5 space-y-0.5', !sub3Open && 'hidden']}
+                            class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !sub3Open && 'hidden']}
                           >
                             {sub3.posts.map((leaf) => {
                               const isCurrent = leaf.id === currentSlug;
@@ -295,10 +295,10 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
                                   title={leaf.title}
                                   data-kt-leaf={leaf.id}
                                   class:list={[
-                                    'block px-2 py-1 rounded text-[11.5px] leading-snug transition-colors truncate',
+                                    'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
                                     isCurrent
                                       ? 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
-                                      : 'text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
+                                      : 'text-[var(--text-body)] opacity-85 hover:opacity-100 hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
                                   ]}
                                 >
                                   {leaf.shortTitle}
