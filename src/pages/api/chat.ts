@@ -20,13 +20,145 @@ interface ChatContext {
   isDoppel?: boolean;
   isNight?: boolean;
   action?: string;
+  pageTitle?: string;
+  selection?: string;
 }
 
-const jsonResponse = (body: unknown, status = 200) =>
+const jsonResponse = (body: unknown, status = 200, extraHeaders?: Record<string, string>) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
   });
+
+const ALLOWED_PROD_HOSTS = new Set(['tookiii.me', 'www.tookiii.me', 'tooki-blog.vercel.app']);
+const VERCEL_PREVIEW_HOST_RE = /^tooki-blog-[a-z0-9-]+\.vercel\.app$/i;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+const MAX_BODY_BYTES = 8192;
+const MIN_INTERVAL_MS = 2500;
+const MINUTE_WINDOW_MS = 60_000;
+const MAX_PER_MINUTE = 12;
+const HOUR_WINDOW_MS = 3_600_000;
+const MAX_PER_HOUR = 60;
+const MAX_TRACKED_IPS = 500;
+
+const ipHits = new Map<string, number[]>();
+
+const getClientIp = (request: Request): string => {
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  return 'unknown';
+};
+
+const isAllowedOrigin = (request: Request): boolean => {
+  const fetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (fetchSite === 'cross-site') return false;
+
+  const rawSource =
+    request.headers.get('origin')?.trim() || request.headers.get('referer')?.trim() || '';
+  if (!rawSource) return false;
+
+  let sourceUrl: URL;
+  try {
+    sourceUrl = new URL(rawSource);
+  } catch {
+    return false;
+  }
+
+  const host = sourceUrl.hostname.toLowerCase();
+  const isHttps = sourceUrl.protocol === 'https:';
+  const isHttp = sourceUrl.protocol === 'http:';
+
+  if (isHttps && (ALLOWED_PROD_HOSTS.has(host) || VERCEL_PREVIEW_HOST_RE.test(host))) {
+    return true;
+  }
+
+  const extraOrigins = readEnv('AI_ALLOWED_ORIGINS')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (extraOrigins.includes(sourceUrl.origin)) {
+    return true;
+  }
+
+  if ((isHttp || isHttps) && LOCAL_HOSTS.has(host)) {
+    let reqHost = '';
+    try {
+      reqHost = new URL(request.url).hostname.toLowerCase();
+    } catch {
+      reqHost = '';
+    }
+    const headerHost = (
+      request.headers.get('x-forwarded-host') ||
+      request.headers.get('host') ||
+      ''
+    )
+      .split(':')[0]
+      .trim()
+      .toLowerCase();
+    if (import.meta.env.DEV || LOCAL_HOSTS.has(reqHost) || LOCAL_HOSTS.has(headerHost)) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const checkRateLimit = (ip: string, now: number): { allowed: boolean; retryAfter: number } => {
+  if (ipHits.size >= MAX_TRACKED_IPS) {
+    for (const [key, list] of ipHits) {
+      const kept = list.filter((t) => now - t < HOUR_WINDOW_MS);
+      if (kept.length === 0) ipHits.delete(key);
+      else ipHits.set(key, kept);
+    }
+    while (ipHits.size >= MAX_TRACKED_IPS) {
+      const oldestKey = ipHits.keys().next().value;
+      if (oldestKey === undefined) break;
+      ipHits.delete(oldestKey);
+    }
+  }
+
+  const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < HOUR_WINDOW_MS);
+  const lastHit = recent[recent.length - 1];
+  if (lastHit !== undefined && now - lastHit < MIN_INTERVAL_MS) {
+    return {
+      allowed: false,
+      retryAfter: Math.max(1, Math.ceil((MIN_INTERVAL_MS - (now - lastHit)) / 1000)),
+    };
+  }
+
+  const inMinute = recent.filter((t) => now - t < MINUTE_WINDOW_MS);
+  if (inMinute.length >= MAX_PER_MINUTE) {
+    const oldestInMinute = inMinute[0];
+    return {
+      allowed: false,
+      retryAfter: Math.max(3, Math.ceil((MINUTE_WINDOW_MS - (now - oldestInMinute)) / 1000)),
+    };
+  }
+
+  if (recent.length >= MAX_PER_HOUR) {
+    const oldestInHour = recent[0];
+    return {
+      allowed: false,
+      retryAfter: Math.max(10, Math.ceil((HOUR_WINDOW_MS - (now - oldestInHour)) / 1000)),
+    };
+  }
+
+  recent.push(now);
+  ipHits.set(ip, recent);
+  return { allowed: true, retryAfter: 0 };
+};
 
 const MOOD_PROTOCOL_PROMPT = `
 [回复格式要求 - 严格遵守]
@@ -59,7 +191,7 @@ const cleanReplyText = (text: unknown): { reply: string; mood: RenMood | null } 
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 420);
+    .slice(0, 480);
 
   return { reply, mood: parsedMood };
 };
@@ -125,8 +257,15 @@ const extractGeminiReplyText = (data: Record<string, unknown>): string => {
 
 const DEFAULT_GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
-const needsLowThinking = (modelId: string): boolean =>
-  /^gemini-(?:4-|3\.[78]-)/i.test(modelId);
+const resolveThinkingLevel = (modelId: string): 'MINIMAL' | 'LOW' | null => {
+  if (/helium/i.test(modelId) || /flash-lite/i.test(modelId) || /^gemini-3\.5-flash$/i.test(modelId)) {
+    return 'MINIMAL';
+  }
+  if (/^gemini-(?:4-|3\.[678]-)/i.test(modelId)) {
+    return 'LOW';
+  }
+  return null;
+};
 
 const buildGoogleModelChain = (primaryModel: string): string[] => {
   const customFallbacks = readEnv('AI_FALLBACK_MODEL_ID')
@@ -150,14 +289,47 @@ const resolveRuntimeConfig = () => {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body = await request.json();
+    if (!isAllowedOrigin(request)) {
+      return jsonResponse({ error: 'Forbidden origin' }, 403);
+    }
+
+    const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
+    if (!contentType.includes('application/json')) {
+      return jsonResponse({ error: 'Unsupported media type' }, 415);
+    }
+
+    const contentLength = Number(request.headers.get('content-length') || '0');
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return jsonResponse({ error: 'Payload too large' }, 413);
+    }
+
+    const rawBodyText = await request.text();
+    if (rawBodyText.length > MAX_BODY_BYTES) {
+      return jsonResponse({ error: 'Payload too large' }, 413);
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(rawBodyText);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse({ error: 'Invalid JSON payload' }, 400);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON payload' }, 400);
+    }
+
     const rawMessage: unknown = body?.message;
-    const context: ChatContext | undefined = body?.context;
+    const context: ChatContext | undefined =
+      body?.context && typeof body.context === 'object'
+        ? (body.context as ChatContext)
+        : undefined;
 
     const { apiKey, baseUrl, modelId, googleNative, modelChain } = resolveRuntimeConfig();
 
     if (!apiKey) {
-      return jsonResponse({ error: 'Key missing' }, 500);
+      console.error('[api/chat] API key is not configured');
+      return jsonResponse({ error: 'Service not configured' }, 503);
     }
 
     if (!rawMessage || typeof rawMessage !== 'string') {
@@ -169,10 +341,27 @@ export const POST: APIRoute = async ({ request }) => {
       return jsonResponse({ error: 'Message empty' }, 400);
     }
 
+    const clientIp = getClientIp(request);
+    const rate = checkRateLimit(clientIp, Date.now());
+    if (!rate.allowed) {
+      return jsonResponse(
+        { error: 'Too many requests', retryAfter: rate.retryAfter },
+        429,
+        { 'Retry-After': String(rate.retryAfter) },
+      );
+    }
+
     const stateHint = context
       ? `\n[当前状态参考] 灵魂宝石清澈度=${context.purity ?? 100}/100，当前是否魔女化=${Boolean(context.isDoppel)}，是否深夜=${Boolean(context.isNight)}。`
       : '';
-    const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}`;
+    const cleanSel =
+      typeof context?.selection === 'string' ? context.selection.trim().slice(0, 380) : '';
+    const cleanTitle =
+      typeof context?.pageTitle === 'string' ? context.pageTitle.trim().slice(0, 120) : '';
+    const selectionHint = cleanSel
+      ? `\n[读者划词答疑上下文] 当前所在页面：《${cleanTitle || '千里山中博客'}》；读者选中的原文片段：\n"""\n${cleanSel}\n"""\n请紧扣这段上下文与读者的提问，先温柔接话，再用准确精炼、通俗易懂的语言讲清核心原理。`
+      : '';
+    const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}${selectionHint}`;
     const maxOutputTokens = Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512);
     const temperature = Math.min(Math.max(Number(siteConfig.aiConfig.temperature ?? 1.0), 0), 2);
 
@@ -198,8 +387,9 @@ export const POST: APIRoute = async ({ request }) => {
         maxOutputTokens,
         temperature,
       };
-      if (needsLowThinking(targetModel)) {
-        generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+      const thinkingLevel = resolveThinkingLevel(targetModel);
+      if (thinkingLevel) {
+        generationConfig.thinkingConfig = { thinkingLevel };
       }
 
       const res = await fetch(buildGoogleEndpoint(targetModel), {
@@ -227,7 +417,7 @@ export const POST: APIRoute = async ({ request }) => {
       for (let i = 0; i < modelChain.length; i++) {
         const candidateModel = modelChain[i];
         const isLast = i === modelChain.length - 1;
-        const timeoutMs = isLast ? 9000 : 6500;
+        const timeoutMs = isLast ? 8500 : /helium/i.test(candidateModel) ? 7200 : 5500;
 
         try {
           const { res, data } = await callGoogleModel(candidateModel, timeoutMs);
@@ -257,12 +447,16 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       if (!rawText.trim()) {
+        console.error('[api/chat] Google model chain failed:', {
+          status: lastStatus,
+          detail: lastErrorDetail,
+        });
+        const clientStatus = [429, 502, 503, 504].includes(lastStatus) ? lastStatus : 502;
         return jsonResponse(
-          {
-            error: `Model request failed: ${lastStatus}`,
-            details: lastErrorDetail,
-          },
-          lastStatus,
+          import.meta.env.DEV
+            ? { error: `Model request failed: ${lastStatus}`, details: lastErrorDetail }
+            : { error: 'Upstream service temporarily unavailable' },
+          clientStatus,
         );
       }
     } else {
@@ -286,13 +480,18 @@ export const POST: APIRoute = async ({ request }) => {
       const data = parseJsonSafe(await response.text());
       if (!response.ok) {
         const errObj = data.error as { message?: string } | undefined;
+        const errDetail =
+          errObj?.message || (typeof data.message === 'string' ? data.message : 'Unknown error');
+        console.error('[api/chat] OpenAI-compatible upstream failed:', {
+          status: response.status,
+          detail: errDetail,
+        });
+        const clientStatus = [429, 502, 503, 504].includes(response.status) ? response.status : 502;
         return jsonResponse(
-          {
-            error: `Model request failed: ${response.status}`,
-            details:
-              errObj?.message || (typeof data.message === 'string' ? data.message : 'Unknown error'),
-          },
-          response.status,
+          import.meta.env.DEV
+            ? { error: `Model request failed: ${response.status}`, details: errDetail }
+            : { error: 'Upstream service temporarily unavailable' },
+          clientStatus,
         );
       }
 
@@ -309,8 +508,13 @@ export const POST: APIRoute = async ({ request }) => {
       mood: finalMood,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return jsonResponse({ error: message }, 500);
+    console.error('[api/chat] Unexpected error:', error);
+    return jsonResponse(
+      import.meta.env.DEV
+        ? { error: error instanceof Error ? error.message : String(error) }
+        : { error: 'Internal server error' },
+      500,
+    );
   }
 };
 

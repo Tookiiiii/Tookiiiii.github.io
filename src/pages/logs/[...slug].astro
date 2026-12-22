@@ -177,83 +177,79 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
       <GiscusComments />
     </article>
   </section>
-
-  <!-- Native Lightweight Full-Color Image Lightbox -->
-  <div
-    id="log-lightbox"
-    class="hidden fixed inset-0 z-[10001] bg-black/88 backdrop-blur-md p-4 sm:p-8 flex flex-col items-center justify-center gap-3 cursor-zoom-out"
-    role="dialog"
-    aria-modal="true"
-    aria-label="原图预览"
-  >
-    <div class="max-w-5xl max-h-[82vh] rounded-md overflow-hidden border border-[var(--border-mid)] bg-[#060c09] shadow-2xl">
-      <img id="lightbox-img" src="" alt="" class="max-h-[78vh] max-w-full object-contain block" />
-    </div>
-    <div class="flex items-center gap-4 font-term text-xs text-[var(--accent-soft)]">
-      <span id="lightbox-caption"></span>
-      <span class="text-[var(--text-muted)]">[CLICK OR ESC TO CLOSE]</span>
-    </div>
-  </div>
 </BaseLayout>
 
 <script is:inline>
-  (function () {
-    if (!window.__SENRIZAN_LB_KEY__) {
-      window.__SENRIZAN_LB_KEY__ = true;
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          const curLb = document.getElementById('log-lightbox');
-          if (curLb) curLb.classList.add('hidden');
+  document.addEventListener('astro:page-load', () => {
+    // Terminal header bar + pinned COPY button on code blocks
+    document.querySelectorAll('#log-prose pre').forEach((pre) => {
+      if (pre.dataset.copyBound === '1') return;
+      pre.dataset.copyBound = '1';
+      if (pre.parentElement?.classList.contains('code-term-frame')) return;
+
+      const frame = document.createElement('div');
+      frame.className = 'code-term-frame';
+      Array.from(pre.attributes).forEach((attr) => {
+        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
+          frame.setAttribute(attr.name, attr.value);
         }
       });
-    }
 
-    document.addEventListener('astro:page-load', () => {
-      const lb = document.getElementById('log-lightbox');
-      const lbImg = document.getElementById('lightbox-img');
-      const lbCap = document.getElementById('lightbox-caption');
-      const triggers = document.querySelectorAll('.lightbox-trigger');
+      const bar = document.createElement('div');
+      bar.className = 'code-term-bar';
 
-      if (lb && lbImg && lbCap) {
-        triggers.forEach((t) => {
-          if (t.dataset.bound) return;
-          t.dataset.bound = '1';
-          t.addEventListener('click', () => {
-            lbImg.src = t.dataset.lightboxSrc || '';
-            lbImg.alt = t.dataset.lightboxCaption || '';
-            lbCap.textContent = t.dataset.lightboxCaption || '';
-            lb.classList.remove('hidden');
-          });
-        });
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2.5 min-w-0';
+      const dots = document.createElement('span');
+      dots.className = 'code-term-dots';
+      dots.innerHTML =
+        '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
+      const langEl = document.createElement('span');
+      const rawLang =
+        pre.getAttribute('data-language') ||
+        (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
+      langEl.textContent = (rawLang || 'text').toUpperCase();
+      langEl.className = 'truncate opacity-85 tracking-wider';
+      left.appendChild(dots);
+      left.appendChild(langEl);
 
-        if (!lb.dataset.bound) {
-          lb.dataset.bound = '1';
-          lb.addEventListener('click', () => lb.classList.add('hidden'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'COPY';
+      btn.className = 'code-term-copy shrink-0';
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = 'COPIED ✓';
+          setTimeout(() => {
+            btn.textContent = 'COPY';
+          }, 1500);
+        } catch {
+          btn.textContent = 'ERR';
         }
-      }
-
-      document.querySelectorAll('#log-prose pre').forEach((pre) => {
-        if (pre.dataset.copyBound) return;
-        pre.dataset.copyBound = '1';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'COPY';
-        btn.className =
-          'absolute top-2 right-2 px-2 py-0.5 rounded font-term text-[10px] border border-[var(--border-dim)] bg-[#060c09]/90 text-[var(--accent-soft)] hover:border-[var(--border-mid)] hover:text-white cursor-pointer transition-colors';
-        btn.addEventListener('click', async () => {
-          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
-          try {
-            await navigator.clipboard.writeText(code);
-            btn.textContent = 'COPIED ✓';
-            setTimeout(() => {
-              btn.textContent = 'COPY';
-            }, 1500);
-          } catch {
-            btn.textContent = 'ERR';
-          }
-        });
-        pre.appendChild(btn);
       });
+
+      bar.appendChild(left);
+      bar.appendChild(btn);
+
+      pre.parentNode?.insertBefore(frame, pre);
+      frame.appendChild(bar);
+      frame.appendChild(pre);
     });
-  })();
+
+    // Responsive table wrapper
+    document.querySelectorAll('#log-prose > table').forEach((tbl) => {
+      if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'prose-table-wrap';
+      Array.from(tbl.attributes).forEach((attr) => {
+        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
+          wrap.setAttribute(attr.name, attr.value);
+        }
+      });
+      tbl.parentNode?.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+  });
 </script>

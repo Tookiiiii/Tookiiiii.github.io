@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import RenLiveCanvas, { type RenLiveCanvasHandle } from "./live/RenLiveCanvas";
 import {
   BATTLE_SLASH_LINES,
@@ -127,16 +126,31 @@ export default function RenAssistant() {
   const [showInput, setShowInput] = useState(false);
   const [showTheater, setShowTheater] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const [quoteContext, setQuoteContext] = useState<{
+    selection: string;
+    pageTitle: string;
+  } | null>(null);
   const [isThinking, setIsThinking] = useState(false);
   const [isBubbleHovered, setIsBubbleHovered] = useState(false);
   const [isContainerHovered, setIsContainerHovered] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
   const liveCanvasRef = useRef<RenLiveCanvasHandle | null>(null);
 
-  const dragControls = useDragControls();
-  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    lastX: number;
+    lastY: number;
+    lastTs: number;
+    moved: boolean;
+  } | null>(null);
   const isHoveredRef = useRef(false);
   const speechTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -521,11 +535,25 @@ export default function RenAssistant() {
 
   const dispatchChat = async (
     userMessage: string,
-    action: "chat" | "clover" = "chat"
+    action: "chat" | "clover" = "chat",
+    overrideContext?: { selection?: string; pageTitle?: string }
   ) => {
     if (isThinking) return;
     markActivity();
     setShowTheater(false);
+
+    const activeQuote =
+      action === "chat"
+        ? overrideContext?.selection
+          ? {
+              selection: overrideContext.selection,
+              pageTitle: overrideContext.pageTitle || document.title,
+            }
+          : quoteContext
+        : null;
+    if (action === "chat" && quoteContext) {
+      setQuoteContext(null);
+    }
 
     const night = isNightHours();
     const hardPrompt = action === "chat" && isHardOrDoppelPrompt(userMessage);
@@ -667,9 +695,23 @@ export default function RenAssistant() {
             isDoppel,
             isNight: night,
             action,
+            ...(activeQuote?.selection
+              ? {
+                  selection: activeQuote.selection,
+                  pageTitle: activeQuote.pageTitle,
+                }
+              : {}),
           },
         }),
       });
+
+      if (res.status === 429) {
+        applyMoodResult(
+          "……慢、慢一点啦，我刚说完上一句还有点喘不过气呢，稍等几秒再问我好不好？",
+          "shy"
+        );
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
@@ -690,6 +732,51 @@ export default function RenAssistant() {
       if (isMountedRef.current) setIsThinking(false);
     }
   };
+
+  // Global ren:ask bridge (from article text selection popover & Ctrl+K palette)
+  const dispatchChatRef = useRef(dispatchChat);
+  dispatchChatRef.current = dispatchChat;
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          prompt?: string;
+          selection?: string;
+          pageTitle?: string;
+          autoSend?: boolean;
+        }>
+      ).detail;
+      if (!detail) return;
+      markActivity();
+      setIsCollapsed(false);
+      try {
+        localStorage.setItem(STORAGE_COLLAPSED_KEY, "0");
+      } catch {
+        // ignore
+      }
+      const sel = (detail.selection || "").trim();
+      const title = (detail.pageTitle || document.title || "").trim();
+      if (detail.autoSend) {
+        setShowInput(false);
+        setShowTheater(false);
+        setQuoteContext(null);
+        void dispatchChatRef.current(
+          detail.prompt || "请帮我通俗解释一下这段内容的核心原理",
+          "chat",
+          sel ? { selection: sel, pageTitle: title } : undefined
+        );
+      } else {
+        setShowTheater(false);
+        if (sel) {
+          setQuoteContext({ selection: sel, pageTitle: title });
+        }
+        setInputValue(detail.prompt || "");
+        setShowInput(true);
+      }
+    };
+    window.addEventListener("ren:ask", onAsk);
+    return () => window.removeEventListener("ren:ask", onAsk);
+  }, []);
 
   const handleCloverOrPurify = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -772,6 +859,90 @@ export default function RenAssistant() {
       markActivity();
       playOneShot("app");
       speak("……我回来啦，有什么需要随时叫我 🍀", 3600);
+      requestAnimationFrame(() => liveCanvasRef.current?.invalidateBounds());
+    }
+  };
+
+  // Clamp dynamic drag position inside the viewport when window resizes
+  useEffect(() => {
+    const onResize = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const minX = -(window.innerWidth - 140);
+      const minY = -(window.innerHeight - 190);
+      const cx = Math.max(minX, Math.min(16, dragOffsetRef.current.x));
+      const cy = Math.max(minY, Math.min(16, dragOffsetRef.current.y));
+      dragOffsetRef.current = { x: cx, y: cy };
+      root.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+      liveCanvasRef.current?.invalidateBounds();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: dragOffsetRef.current.x,
+      originY: dragOffsetRef.current.y,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastTs: performance.now(),
+      moved: false,
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    const root = rootRef.current;
+    if (!st || st.pointerId !== e.pointerId || !root) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) >= 6) {
+      st.moved = true;
+    }
+    if (!st.moved) return;
+
+    const minX = -(window.innerWidth - 140);
+    const minY = -(window.innerHeight - 190);
+    const nx = Math.max(minX, Math.min(16, st.originX + dx));
+    const ny = Math.max(minY, Math.min(16, st.originY + dy));
+    dragOffsetRef.current = { x: nx, y: ny };
+    root.style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
+
+    const now = performance.now();
+    const dtSec = Math.max(0.004, (now - st.lastTs) / 1000);
+    const vx = (e.clientX - st.lastX) / dtSec;
+    const vy = (e.clientY - st.lastY) / dtSec;
+    st.lastX = e.clientX;
+    st.lastY = e.clientY;
+    st.lastTs = now;
+    liveCanvasRef.current?.injectDragVelocity(vx, vy);
+  };
+
+  const handleStagePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    if (st.moved) {
+      liveCanvasRef.current?.invalidateBounds();
+    } else if (e.type === "pointerup") {
+      handleRenClick();
     }
   };
 
@@ -780,7 +951,7 @@ export default function RenAssistant() {
       <button
         type="button"
         onClick={() => toggleCollapsed(false)}
-        className="fixed bottom-4 right-4 z-[9999] flex items-center gap-1.5 rounded-full bg-[var(--bg-panel-solid)] px-3 py-1.5 text-xs font-medium text-[var(--accent-soft)] shadow-[var(--panel-accent-shadow)] border border-[var(--border-mid)] hover:border-[var(--border-bright)] transition-all cursor-pointer"
+        className="fixed bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] right-2.5 sm:bottom-4 sm:right-3 z-[9999] flex items-center gap-1.5 rounded-full bg-[var(--bg-panel-solid)] px-3 py-1.5 text-xs font-medium text-[var(--accent-soft)] shadow-[var(--panel-accent-shadow)] border border-[var(--border-mid)] hover:border-[var(--border-bright)] transition-[border-color,color,background-color] cursor-pointer"
         title="叫回五十铃怜"
       >
         <span>🍀</span>
@@ -790,72 +961,52 @@ export default function RenAssistant() {
   }
 
   return (
-    <motion.div
-      drag
-      dragControls={dragControls}
-      dragListener={false}
-      dragMomentum={false}
-      dragConstraints={{ left: -600, right: 20, top: -400, bottom: 20 }}
-      dragElastic={0.08}
-      whileDrag={{ scale: 1.03, cursor: "grabbing" }}
-      onDrag={(_, info) => {
-        liveCanvasRef.current?.injectDragVelocity(info.velocity.x, info.velocity.y);
-      }}
-      style={{ touchAction: "none" }}
+    <div
+      ref={rootRef}
+      style={{ touchAction: "none", willChange: "transform" }}
       onMouseEnter={() => setIsContainerHovered(true)}
       onMouseLeave={() => setIsContainerHovered(false)}
-      className="fixed bottom-4 right-3 z-[9999] flex flex-col items-end select-none"
+      className="fixed bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] right-1 sm:right-3 sm:bottom-4 z-[9999] flex flex-col items-end select-none"
     >
-      {/* Main row: [Left Speech Bubble + Tight-Bounds Sprite Stage] + [Right Hover-Reveal Action Dock] */}
-      <div className="relative flex items-end gap-2">
+      {/* Main row: [Left Speech Bubble/Input + Tight-Bounds Sprite Stage] + [Right Hover-Reveal Action Dock] */}
+      <div className="relative flex items-end gap-2 max-sm:scale-[0.84] max-sm:origin-bottom-right">
         <div className="relative">
-          {/* Speech Bubble anchored snugly to Ren's LEFT */}
-          <AnimatePresence>
-            {speech && (
-              <motion.div
-                key={speech}
-                initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.96, transition: { duration: 0.16 } }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseEnter={() => setIsBubbleHovered(true)}
-                onMouseLeave={() => setIsBubbleHovered(false)}
-                className="absolute right-full mr-2 bottom-[66px] w-[236px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5 z-30"
-                style={{ pointerEvents: "auto" }}
+          {/* Speech Bubble: overhead on mobile (zero left overflow), snug left on desktop (lifts gently when input is open) */}
+          {speech && (
+            <div
+              key={speech}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseEnter={() => setIsBubbleHovered(true)}
+              onMouseLeave={() => setIsBubbleHovered(false)}
+              className={`ren-pop-in absolute bottom-full right-0 mb-2 w-[min(248px,calc(100vw-1.5rem))] sm:right-full sm:mr-2 sm:mb-0 sm:w-[244px] rounded-lg border bg-[var(--bg-panel-solid)] text-[var(--text-main)] border-[var(--border-mid)] text-xs leading-relaxed break-words transition-colors shadow-[var(--panel-accent-shadow)] px-3.5 py-2.5 z-30 ${
+                showInput ? "sm:bottom-[86px]" : "sm:bottom-[66px]"
+              }`}
+              style={{ pointerEvents: "auto" }}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSpeech(null);
+                }}
+                aria-label="关闭气泡"
+                className="float-right ml-1.5 -mt-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] text-xs leading-none cursor-pointer"
               >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSpeech(null);
-                  }}
-                  aria-label="关闭气泡"
-                  className="float-right ml-1.5 -mt-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] text-xs leading-none cursor-pointer"
-                >
-                  ×
-                </button>
-                <p className="m-0 text-[12.5px]">{speech}</p>
-                <div className="absolute top-1/2 -right-[5px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
-              </motion.div>
-            )}
-          </AnimatePresence>
+                ×
+              </button>
+              <p className="m-0 text-[12.5px]">{speech}</p>
+              <div className="sm:hidden absolute -bottom-[5px] right-10 w-2.5 h-2.5 rotate-45 border-b border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
+              <div className="hidden sm:block absolute top-1/2 -right-[5px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
+            </div>
+          )}
 
-          {/* 60/120fps Live Skeletal Canvas Stage (tight hitbox, overflow-visible keeps 0-clip VFX) */}
+          {/* 60/120/300fps Live Skeletal Canvas Stage (tight hitbox, native Pointer Capture drag) */}
           <div
             ref={stageBoxRef}
-            onPointerDown={(e) => {
-              pointerStartRef.current = { x: e.clientX, y: e.clientY };
-              dragControls.start(e);
-            }}
-            onPointerUp={(e) => {
-              const start = pointerStartRef.current;
-              pointerStartRef.current = null;
-              if (!start) return;
-              const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-              if (dist < 6) {
-                handleRenClick();
-              }
-            }}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerEnd}
+            onPointerCancel={handleStagePointerEnd}
             onMouseEnter={() => {
               isHoveredRef.current = true;
               if (
@@ -876,9 +1027,15 @@ export default function RenAssistant() {
             style={{ width: STAGE_LAYOUT_WIDTH, height: STAGE_LAYOUT_HEIGHT }}
             className="relative cursor-pointer active:cursor-grabbing overflow-visible"
           >
-            {isDarkAura && (
+            {/* Static GPU-cached ground contact shadow (replaces costly per-frame canvas drop-shadow blur) */}
+            {isDarkAura ? (
               <div
-                className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-purple-500/30 blur-md"
+                className="pointer-events-none absolute left-1/2 bottom-1 -translate-x-1/2 w-28 h-5 rounded-full bg-[radial-gradient(closest-side,rgba(168,85,247,0.34),transparent)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <div
+                className="pointer-events-none absolute left-1/2 bottom-1.5 -translate-x-1/2 w-20 h-3.5 rounded-full bg-[radial-gradient(closest-side,rgba(12,38,28,0.22),transparent)]"
                 aria-hidden="true"
               />
             )}
@@ -890,15 +1047,70 @@ export default function RenAssistant() {
               containerRef={stageBoxRef}
             />
           </div>
+
+          {/* Desktop Chat Input Bar anchored left of Ren's feet (never lifts sprite into TOC!) */}
+          {showInput && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="ren-pop-in hidden sm:flex flex-col items-end gap-1.5 absolute right-full mr-2.5 bottom-0.5 w-[272px] z-30"
+            >
+              {quoteContext && (
+                <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-[var(--border-mid)] bg-[var(--bg-panel-solid)] text-[11px] text-[var(--accent-soft)] shadow-sm">
+                  <span className="truncate">
+                    📑 引用：「{quoteContext.selection.slice(0, 26)}
+                    {quoteContext.selection.length > 26 ? "…" : ""}」
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuoteContext(null)}
+                    aria-label="清除引用"
+                    className="shrink-0 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer leading-none"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              <form
+                onSubmit={handleChatSubmit}
+                className="p-1.5 rounded-full shadow-[var(--panel-accent-shadow)] flex items-center border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] w-full"
+              >
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setShowInput(false);
+                  }}
+                  placeholder={quoteContext ? "想问怜关于这段的什么…" : "和怜说点什么…"}
+                  className="bg-transparent border-none outline-none text-xs px-3 py-1 w-full text-[var(--text-main)] placeholder-[var(--text-muted)]"
+                  disabled={isThinking}
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  disabled={isThinking || !inputValue.trim()}
+                  aria-label="发送消息"
+                  className={`rounded-full px-2.5 py-1 ml-1 text-xs shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
+                    isThinking || !inputValue.trim()
+                      ? "bg-[var(--bg-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                      : "bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-btn-text)] font-semibold"
+                  }`}
+                >
+                  发送
+                </button>
+              </form>
+            </div>
+          )}
         </div>
 
-        {/* Right-Side Hover-Reveal Action Dock (strictly separated from left Speech Bubble) */}
+        {/* Right-Side Hover-Reveal Action Dock (hidden out of mobile flow when idle so Ren hugs right edge!) */}
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className={`relative flex flex-col items-center gap-1.5 mb-2 z-20 transition-all duration-200 ${
+          className={`relative flex-col items-center gap-1.5 mb-2 z-20 transition-[opacity,transform] duration-200 ${
             showControls
-              ? "opacity-100 translate-x-0 pointer-events-auto"
-              : "opacity-0 -translate-x-2 pointer-events-none"
+              ? "flex opacity-100 translate-x-0 pointer-events-auto"
+              : "hidden sm:flex opacity-0 -translate-x-2 pointer-events-none"
           }`}
         >
           <SoulGemBadge purity={purity} isDoppel={isDoppel} />
@@ -965,48 +1177,58 @@ export default function RenAssistant() {
             </button>
           </div>
 
-          <AnimatePresence>
-            {showTheater && (
-              <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 bottom-full mb-2 w-[236px] rounded-lg p-1.5 shadow-[var(--panel-accent-shadow)] border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] z-40"
-              >
-                <div className="grid grid-cols-2 gap-1">
-                  {THEATER_ACTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleTheaterPick(item)}
-                      className={`w-full text-left px-2 py-1.5 rounded-md text-[11.5px] leading-tight whitespace-nowrap transition-colors cursor-pointer ${
-                        anim === item.anim
-                          ? "bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] font-semibold"
-                          : "hover:bg-[var(--bg-subtle)] text-[var(--text-main)]"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {showTheater && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="ren-pop-in absolute right-0 bottom-full mb-2 w-[236px] rounded-lg p-1.5 shadow-[var(--panel-accent-shadow)] border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] z-40"
+            >
+              <div className="grid grid-cols-2 gap-1">
+                {THEATER_ACTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleTheaterPick(item)}
+                    className={`w-full text-left px-2 py-1.5 rounded-md text-[11.5px] leading-tight whitespace-nowrap transition-colors cursor-pointer ${
+                      anim === item.anim
+                        ? "bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)] font-semibold"
+                        : "hover:bg-[var(--bg-subtle)] text-[var(--text-main)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Chat Input Bar */}
-      <AnimatePresence>
-        {showInput && (
-          <motion.form
-            initial={{ opacity: 0, y: -6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.96 }}
+      {/* Mobile-only Chat Input Bar + Optional Quote Context Chip */}
+      {showInput && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="ren-pop-in sm:hidden mt-1.5 flex flex-col items-end gap-1.5 w-[min(264px,calc(100vw-1.5rem))] z-30"
+        >
+          {quoteContext && (
+            <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-[var(--border-mid)] bg-[var(--bg-panel-solid)] text-[11px] text-[var(--accent-soft)] shadow-sm">
+              <span className="truncate">
+                📑 引用：「{quoteContext.selection.slice(0, 26)}
+                {quoteContext.selection.length > 26 ? "…" : ""}」
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuoteContext(null)}
+                aria-label="清除引用"
+                className="shrink-0 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer leading-none"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          <form
             onSubmit={handleChatSubmit}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            className="mt-1.5 p-1.5 rounded-full shadow-[var(--panel-accent-shadow)] flex items-center border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] w-60 z-30"
+            className="p-1.5 rounded-full shadow-[var(--panel-accent-shadow)] flex items-center border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] w-full"
           >
             <input
               type="text"
@@ -1015,7 +1237,7 @@ export default function RenAssistant() {
               onKeyDown={(e) => {
                 if (e.key === "Escape") setShowInput(false);
               }}
-              placeholder="和怜说点什么…"
+              placeholder={quoteContext ? "想问怜关于这段的什么…" : "和怜说点什么…"}
               className="bg-transparent border-none outline-none text-xs px-3 py-1 w-full text-[var(--text-main)] placeholder-[var(--text-muted)]"
               disabled={isThinking}
               autoFocus
@@ -1024,7 +1246,7 @@ export default function RenAssistant() {
               type="submit"
               disabled={isThinking || !inputValue.trim()}
               aria-label="发送消息"
-              className={`rounded-full px-2.5 py-1 ml-1 text-[11px] flex items-center justify-center transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-1 ml-1 text-xs shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
                 isThinking || !inputValue.trim()
                   ? "bg-[var(--bg-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
                   : "bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-btn-text)] font-semibold"
@@ -1032,9 +1254,9 @@ export default function RenAssistant() {
             >
               发送
             </button>
-          </motion.form>
-        )}
-      </AnimatePresence>
-    </motion.div>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }

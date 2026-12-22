@@ -19,7 +19,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
 ---
 
 <div
-  class="knowledge-tree term-panel rounded-lg flex flex-col overflow-hidden"
+  class="knowledge-tree term-panel rounded-lg flex flex-col overflow-hidden lg:max-h-[calc(100vh-11.75rem)]"
   data-kt-root={instanceId}
   data-kt-mode={mode}
 >
@@ -32,17 +32,28 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
     <button
       type="button"
       data-kt-toggle-all
-      class="font-term text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors"
+      class="font-term text-xs px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors"
       title="展开或收起全部目录"
     >
       展开/收起
     </button>
   </div>
 
-  <!-- Scrollable Tree Body -->
+  <!-- Quick Tree Filter -->
+  <div class="px-3 pt-2.5 pb-1 shrink-0">
+    <input
+      type="search"
+      data-kt-filter-input
+      placeholder="筛选知识库目录…"
+      aria-label="筛选知识库目录"
+      class="w-full px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] bg-[var(--bg-subtle)] text-xs text-[var(--text-main)] placeholder-[var(--text-muted)]/75 focus:outline-none focus:border-[var(--border-bright)] transition-colors"
+    />
+  </div>
+
+  <!-- Scrollable Tree Body (outer panel caps total height to clear bottom-left BGM strip cleanly) -->
   <nav
     aria-label="知识库目录树"
-    class="kt-scroll p-3 space-y-2 overflow-y-auto max-h-[calc(100vh-11.5rem)]"
+    class="kt-scroll flex-1 min-h-0 p-3 pb-4 space-y-2 overflow-y-auto max-h-[60vh] lg:max-h-none"
   >
     {/* All Posts entry */}
     {mode === 'filter' ? (
@@ -378,6 +389,61 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
             window.dispatchEvent(new CustomEvent('senrizan:kt-filter', { detail: { category: key } }));
           }
         });
+
+        // Quick directory search filter inside Knowledge Tree
+        const filterInput = tree.querySelector('[data-kt-filter-input]');
+        if (filterInput) {
+          const allNodes = Array.from(tree.querySelectorAll('[data-kt-node]'));
+          const allLeaves = Array.from(tree.querySelectorAll('[data-kt-leaf]'));
+          let savedOpenState = null;
+
+          filterInput.addEventListener('input', () => {
+            const q = (filterInput.value || '').trim().toLowerCase();
+            if (!q) {
+              allLeaves.forEach((a) => a.classList.remove('hidden'));
+              allNodes.forEach((n) => n.classList.remove('hidden'));
+              if (savedOpenState) {
+                savedOpenState.forEach((wasOpen, key) => setNodeOpen(key, wasOpen));
+                savedOpenState = null;
+              }
+              return;
+            }
+            if (!savedOpenState) {
+              savedOpenState = new Map();
+              allNodes.forEach((n) => {
+                if (n.dataset.ktNode) savedOpenState.set(n.dataset.ktNode, n.dataset.ktOpen === 'true');
+              });
+            }
+            allLeaves.forEach((a) => {
+              const txt = `${a.textContent || ''} ${a.getAttribute('title') || ''}`.toLowerCase();
+              a.classList.toggle('hidden', !txt.includes(q));
+            });
+            // Show/hide folders bottom-up based on visible matching leaves
+            allNodes
+              .slice()
+              .reverse()
+              .forEach((node) => {
+                const key = node.dataset.ktNode;
+                const hasMatch = Boolean(node.querySelector('[data-kt-leaf]:not(.hidden)'));
+                node.classList.toggle('hidden', !hasMatch);
+                if (key && hasMatch) setNodeOpen(key, true);
+              });
+          });
+        }
+
+        // Auto-center active article leaf inside the tree scroll box (never scrolls window!)
+        const scrollNav = tree.querySelector('.kt-scroll');
+        const activeLeaf = tree.querySelector('[data-kt-leaf].font-semibold');
+        if (scrollNav && activeLeaf) {
+          requestAnimationFrame(() => {
+            const navRect = scrollNav.getBoundingClientRect();
+            const leafRect = activeLeaf.getBoundingClientRect();
+            if (leafRect.top < navRect.top + 12 || leafRect.bottom > navRect.bottom - 12) {
+              const delta = leafRect.top - navRect.top - scrollNav.clientHeight * 0.4;
+              scrollNav.scrollTop = Math.max(0, scrollNav.scrollTop + delta);
+            }
+          });
+        }
       });
     }
 

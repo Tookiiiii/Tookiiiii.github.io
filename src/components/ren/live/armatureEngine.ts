@@ -81,11 +81,12 @@ export interface LoadedRig {
   id: RigId;
   version: number;
   atlasScale: number;
-  image: HTMLImageElement;
+  image: ImageBitmap | HTMLImageElement;
   frames: Record<string, FrameRect>;
   bones: BoneData[];
   boneMap: Map<string, BoneData>;
   topoOrder: BoneData[];
+  parentTopoIdx: Int16Array;
   movs: Record<string, MovementData>;
 }
 
@@ -194,39 +195,36 @@ function blendScale(a: number, b: number, p: number): number {
   return a + p * (b - a);
 }
 
-function nodeToMat(x: number, y: number, sx: number, sy: number, kx: number, ky: number): [number, number, number, number, number, number] {
-  let m0: number, m1: number, m4: number, m5: number;
-  if (kx === -ky) {
-    const s = Math.sin(kx);
-    const c = Math.cos(kx);
-    m0 = sx * c;
-    m1 = sx * -s;
-    m4 = sy * s;
-    m5 = sy * c;
-  } else {
-    m0 = sx * Math.cos(ky);
-    m1 = sx * Math.sin(ky);
-    m4 = sy * Math.sin(kx);
-    m5 = sy * Math.cos(kx);
-  }
-  return [m0, m4, x, m1, m5, y];
-}
-
-function mulMat(
-  a00: number, a01: number, a02: number, a10: number, a11: number, a12: number,
-  b00: number, b01: number, b02: number, b10: number, b11: number, b12: number
-): [number, number, number, number, number, number] {
-  return [
-    a00 * b00 + a01 * b10,
-    a00 * b01 + a01 * b11,
-    a00 * b02 + a01 * b12 + a02,
-    a10 * b00 + a11 * b10,
-    a10 * b01 + a11 * b11,
-    a10 * b02 + a11 * b12 + a12,
-  ];
-}
-
 const rigCache = new Map<RigId, Promise<LoadedRig>>();
+
+async function decodeAtlasImage(url: string): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const resp = await fetch(url);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        return await createImageBitmap(blob);
+      }
+    } catch {
+      // Fallback to HTMLImageElement decode path
+    }
+  }
+  const img = new window.Image();
+  img.decoding = "async";
+  img.src = url;
+  await new Promise<void>((resolve, reject) => {
+    if (img.complete && img.naturalWidth > 0) {
+      resolve();
+      return;
+    }
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error(`Failed to load atlas ${url}`));
+  });
+  if (typeof img.decode === "function") {
+    await img.decode().catch(() => {});
+  }
+  return img;
+}
 
 export function loadRig(id: RigId): Promise<LoadedRig> {
   const existing = rigCache.get(id);
@@ -237,20 +235,7 @@ export function loadRig(id: RigId): Promise<LoadedRig> {
     if (!res.ok) throw new Error(`Failed to fetch rig ${id}: ${res.status}`);
     const json: RigJson = await res.json();
 
-    const img = new window.Image();
-    img.decoding = "async";
-    img.src = json.atlas;
-    await new Promise<void>((resolve, reject) => {
-      if (img.complete && img.naturalWidth > 0) {
-        resolve();
-        return;
-      }
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error(`Failed to load atlas ${json.atlas}`));
-    });
-    if (typeof img.decode === "function") {
-      await img.decode().catch(() => {});
-    }
+    const img = await decodeAtlasImage(json.atlas);
 
     const boneMap = new Map<string, BoneData>();
     for (const b of json.bones) boneMap.set(b.n, b);
@@ -267,6 +252,15 @@ export function loadRig(id: RigId): Promise<LoadedRig> {
     };
     for (const b of json.bones) visit(b.n);
 
+    // Precompute parent index in topological array for zero-Map hot-loop lookups
+    const topoIdxMap = new Map<string, number>();
+    for (let i = 0; i < topoOrder.length; i++) topoIdxMap.set(topoOrder[i].n, i);
+    const parentTopoIdx = new Int16Array(topoOrder.length);
+    for (let i = 0; i < topoOrder.length; i++) {
+      const pName = topoOrder[i].p;
+      parentTopoIdx[i] = pName !== undefined && topoIdxMap.has(pName) ? (topoIdxMap.get(pName) as number) : -1;
+    }
+
     return {
       id: json.id,
       version: json.v,
@@ -276,6 +270,7 @@ export function loadRig(id: RigId): Promise<LoadedRig> {
       bones: json.bones,
       boneMap,
       topoOrder,
+      parentTopoIdx,
       movs: json.movs,
     };
   })();
@@ -500,17 +495,39 @@ export interface AssembleOptions {
   boneOverrides?: Record<string, BoneOverride>;
 }
 
+// Zero-allocation reusable scratch buffers for 300Hz skeletal assembly
+// Layout per bone (stride 12): [wx, wy, wsx, wsy, wkx, wky, m0, m1, m2, m3, m4, m5]
+let worldBuf = new Float64Array(128 * 12);
+const drawItemPool: DrawItem[] = [];
+const activeDrawItems: DrawItem[] = [];
+const HIDDEN_TWEEN: TweenState = {
+  dI: -1, x: 0, y: 0, cX: 1, cY: 1, kX: 0, kY: 0, z: 0,
+  bdSrc: 1, bdDst: 771, a: 0, r: 255, g: 255, b: 255,
+};
+
 export function assembleDrawItems(
   rig: LoadedRig,
   tweens: Map<string, TweenState>,
   opts?: AssembleOptions
 ): DrawItem[] {
-  const world = new Map<string, { wx: number; wy: number; wsx: number; wsy: number; wkx: number; wky: number; m: [number, number, number, number, number, number] }>();
-  const items: DrawItem[] = [];
+  const topo = rig.topoOrder;
+  const pIdxs = rig.parentTopoIdx;
+  const boneCount = topo.length;
+  if (worldBuf.length < boneCount * 12) {
+    worldBuf = new Float64Array(boneCount * 12);
+  }
+  const hasVer3 = rig.version >= 0.3;
+  const ovMap = opts?.boneOverrides;
+  const ovDiMap = opts?.overrideDi;
+  const excludeBones = opts?.excludeBones;
+  const onlyBones = opts?.onlyBones;
 
-  for (const bone of rig.topoOrder) {
-    const tw = tweens.get(bone.n) ?? hiddenTween();
-    const ov = opts?.boneOverrides?.[bone.n];
+  let itemCount = 0;
+
+  for (let i = 0; i < boneCount; i++) {
+    const bone = topo[i];
+    const tw = tweens.get(bone.n) ?? HIDDEN_TWEEN;
+    const ov = ovMap ? ovMap[bone.n] : undefined;
 
     const tx = tw.x + (ov?.dx ?? 0);
     const ty = tw.y + (ov?.dy ?? 0);
@@ -519,37 +536,65 @@ export function assembleDrawItems(
     const tkx = tw.kX + (ov?.dkx ?? 0);
     const tky = tw.kY + (ov?.dky ?? 0);
 
-    let wx = rig.version >= 0.3 ? tx + (bone.x ?? 0) : tx;
-    let wy = rig.version >= 0.3 ? ty + (bone.y ?? 0) : ty;
-    let wsx = rig.version >= 0.3 ? tcx + (bone.cX ?? 1) - 1 : tcx;
-    let wsy = rig.version >= 0.3 ? tcy + (bone.cY ?? 1) - 1 : tcy;
-    let wkx = rig.version >= 0.3 ? tkx + (bone.kX ?? 0) : tkx;
-    let wky = rig.version >= 0.3 ? tky + (bone.kY ?? 0) : tky;
+    let wx = hasVer3 ? tx + (bone.x ?? 0) : tx;
+    let wy = hasVer3 ? ty + (bone.y ?? 0) : ty;
+    let wsx = hasVer3 ? tcx + (bone.cX ?? 1) - 1 : tcx;
+    let wsy = hasVer3 ? tcy + (bone.cY ?? 1) - 1 : tcy;
+    let wkx = hasVer3 ? tkx + (bone.kX ?? 0) : tkx;
+    let wky = hasVer3 ? tky + (bone.kY ?? 0) : tky;
 
-    if (bone.p) {
-      const pw = world.get(bone.p);
-      if (pw) {
-        const nx = wx * pw.m[0] + wy * pw.m[1] + pw.wx;
-        const ny = wx * pw.m[3] + wy * pw.m[4] + pw.wy;
-        wx = nx;
-        wy = ny;
-        wsx *= pw.wsx;
-        wsy *= pw.wsy;
-        wkx += pw.wkx;
-        wky += pw.wky;
-      }
+    const pIdx = pIdxs[i];
+    if (pIdx >= 0) {
+      const po = pIdx * 12;
+      const pwx = worldBuf[po];
+      const pwy = worldBuf[po + 1];
+      const nx = wx * worldBuf[po + 6] + wy * worldBuf[po + 7] + pwx;
+      const ny = wx * worldBuf[po + 9] + wy * worldBuf[po + 10] + pwy;
+      wx = nx;
+      wy = ny;
+      wsx *= worldBuf[po + 2];
+      wsy *= worldBuf[po + 3];
+      wkx += worldBuf[po + 4];
+      wky += worldBuf[po + 5];
     }
 
-    const mBone = nodeToMat(wx, wy, wsx, wsy, wkx, wky);
-    world.set(bone.n, { wx, wy, wsx, wsy, wkx, wky, m: mBone });
+    // Inline nodeToMat(wx, wy, wsx, wsy, wkx, wky)
+    let bm0: number, bm1: number, bm4: number, bm5: number;
+    if (wkx === -wky) {
+      const s = Math.sin(wkx);
+      const c = Math.cos(wkx);
+      bm0 = wsx * c;
+      bm1 = wsx * -s;
+      bm4 = wsy * s;
+      bm5 = wsy * c;
+    } else {
+      bm0 = wsx * Math.cos(wky);
+      bm1 = wsx * Math.sin(wky);
+      bm4 = wsy * Math.sin(wkx);
+      bm5 = wsy * Math.cos(wkx);
+    }
+
+    const o = i * 12;
+    worldBuf[o] = wx;
+    worldBuf[o + 1] = wy;
+    worldBuf[o + 2] = wsx;
+    worldBuf[o + 3] = wsy;
+    worldBuf[o + 4] = wkx;
+    worldBuf[o + 5] = wky;
+    worldBuf[o + 6] = bm0;
+    worldBuf[o + 7] = bm4;
+    worldBuf[o + 8] = wx;
+    worldBuf[o + 9] = bm1;
+    worldBuf[o + 10] = bm5;
+    worldBuf[o + 11] = wy;
 
     let dI = ov?.dI !== undefined ? ov.dI : tw.dI;
-    if (opts?.overrideDi && bone.n in opts.overrideDi && dI >= 0) {
-      dI = opts.overrideDi[bone.n];
+    if (ovDiMap && bone.n in ovDiMap && dI >= 0) {
+      dI = ovDiMap[bone.n];
     }
     if (dI < 0) continue;
-    if (opts?.excludeBones?.has(bone.n)) continue;
-    if (opts?.onlyBones && !opts.onlyBones.has(bone.n)) continue;
+    if (excludeBones && excludeBones.has(bone.n)) continue;
+    if (onlyBones && !onlyBones.has(bone.n)) continue;
 
     const a = (tw.a * (ov?.alphaMul ?? 1)) / 255;
     if (a <= 0.002 || Math.abs(wsx) < 1e-6 || Math.abs(wsy) < 1e-6) continue;
@@ -564,28 +609,77 @@ export function assembleDrawItems(
     const anchorX = (disp.px ?? 0.5) * pf.ow;
     const anchorY = (disp.py ?? 0.5) * pf.oh;
 
-    const mSkin = nodeToMat(disp.x ?? 0, disp.y ?? 0, disp.cX ?? 1, disp.cY ?? 1, disp.kX ?? 0, disp.kY ?? 0);
-    const mBS = mulMat(mBone[0], mBone[1], mBone[2], mBone[3], mBone[4], mBone[5], mSkin[0], mSkin[1], mSkin[2], mSkin[3], mSkin[4], mSkin[5]);
-    // Combine m_anchor * m_uv_to_local directly: [[1, 0, offX - anchorX], [0, -1, offY + fh - anchorY]]
-    const mArm = mulMat(mBS[0], mBS[1], mBS[2], mBS[3], mBS[4], mBS[5], 1, 0, offX - anchorX, 0, -1, offY + pf.fh - anchorY);
+    // Inline skin matrix
+    const skx = disp.kX ?? 0;
+    const sky = disp.kY ?? 0;
+    const ssx = disp.cX ?? 1;
+    const ssy = disp.cY ?? 1;
+    let sm0: number, sm1: number, sm4: number, sm5: number;
+    if (skx === -sky) {
+      const s = Math.sin(skx);
+      const c = Math.cos(skx);
+      sm0 = ssx * c;
+      sm1 = ssx * -s;
+      sm4 = ssy * s;
+      sm5 = ssy * c;
+    } else {
+      sm0 = ssx * Math.cos(sky);
+      sm1 = ssx * Math.sin(sky);
+      sm4 = ssy * Math.sin(skx);
+      sm5 = ssy * Math.cos(skx);
+    }
+    const sx = disp.x ?? 0;
+    const sy = disp.y ?? 0;
 
-    items.push({
-      bone: bone.n,
-      boneIdx: bone.i,
-      zOrder: (bone.z ?? 0) + tw.z,
-      frameName: disp.n,
-      m00: mArm[0], m01: mArm[1], m02: mArm[2],
-      m10: mArm[3], m11: mArm[4], m12: mArm[5],
-      a,
-      r: tw.r / 255,
-      g: tw.g / 255,
-      b: tw.b / 255,
-      additive: tw.bdDst === 1,
-    });
+    // mBS = mBone * mSkin (scalar expanded, zero array alloc)
+    const bs00 = bm0 * sm0 + bm4 * sm1;
+    const bs01 = bm0 * sm4 + bm4 * sm5;
+    const bs02 = bm0 * sx + bm4 * sy + wx;
+    const bs10 = bm1 * sm0 + bm5 * sm1;
+    const bs11 = bm1 * sm4 + bm5 * sm5;
+    const bs12 = bm1 * sx + bm5 * sy + wy;
+
+    // mArm = mBS * [[1, 0, offX - anchorX], [0, -1, offY + fh - anchorY]]
+    const txOff = offX - anchorX;
+    const tyOff = offY + pf.fh - anchorY;
+
+    let slot = drawItemPool[itemCount];
+    if (!slot) {
+      slot = {
+        bone: "",
+        boneIdx: 0,
+        zOrder: 0,
+        frameName: "",
+        m00: 0, m01: 0, m02: 0, m10: 0, m11: 0, m12: 0,
+        a: 1, r: 1, g: 1, b: 1,
+        additive: false,
+      };
+      drawItemPool[itemCount] = slot;
+    }
+    slot.bone = bone.n;
+    slot.boneIdx = bone.i;
+    slot.zOrder = (bone.z ?? 0) + tw.z;
+    slot.frameName = disp.n;
+    slot.m00 = bs00;
+    slot.m01 = -bs01;
+    slot.m02 = bs00 * txOff + bs01 * tyOff + bs02;
+    slot.m10 = bs10;
+    slot.m11 = -bs11;
+    slot.m12 = bs10 * txOff + bs11 * tyOff + bs12;
+    slot.a = a;
+    slot.r = tw.r / 255;
+    slot.g = tw.g / 255;
+    slot.b = tw.b / 255;
+    slot.additive = tw.bdDst === 1;
+    itemCount++;
   }
 
-  items.sort((a, b) => (a.zOrder - b.zOrder) || (a.boneIdx - b.boneIdx));
-  return items;
+  activeDrawItems.length = itemCount;
+  for (let i = 0; i < itemCount; i++) {
+    activeDrawItems[i] = drawItemPool[i];
+  }
+  activeDrawItems.sort((a, b) => (a.zOrder - b.zOrder) || (a.boneIdx - b.boneIdx));
+  return activeDrawItems;
 }
 
 // Reusable tiny offscreen canvas for rare tinted / silhouette pieces (meta collapse, dark overlays)

@@ -9,6 +9,9 @@ import Footer from '@/components/Footer.astro';
 import BgmPlayer from '@/components/BgmPlayer.astro';
 import RenAssistant from '@/components/ren/RenAssistant';
 import LocalLiveEditor from '@/components/LocalLiveEditor.astro';
+import ImageLightbox from '@/components/ImageLightbox.astro';
+import CommandPalette from '@/components/CommandPalette.astro';
+import SelectionAskBar from '@/components/SelectionAskBar.astro';
 
 interface Props {
   title?: string;
@@ -48,8 +51,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="theme-color" content="#f2faf6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#050907" media="(prefers-color-scheme: dark)" />
+    <meta id="dynamic-theme-color" name="theme-color" content="#f2faf6" />
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
@@ -80,6 +82,15 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         var theme =
           saved === 'dark' || saved === 'light' ? saved : mq && mq.matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
+        window.__syncSenrizanThemeColor = function () {
+          var meta = document.getElementById('dynamic-theme-color');
+          if (!meta) return;
+          var isDark = document.documentElement.dataset.theme === 'dark';
+          var isDoppel = document.documentElement.dataset.renDoppel === 'true';
+          var color = isDark ? (isDoppel ? '#07050c' : '#050907') : isDoppel ? '#f6f2ff' : '#f2faf6';
+          meta.setAttribute('content', color);
+        };
+        window.__syncSenrizanThemeColor();
         try {
           var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (!rm && !sessionStorage.getItem('senrizan_t00k1_boot_v5')) {
@@ -101,6 +112,9 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
             if (s === 'dark' || s === 'light') return;
             var next = e.matches ? 'dark' : 'light';
             document.documentElement.dataset.theme = next;
+            if (typeof window.__syncSenrizanThemeColor === 'function') {
+              window.__syncSenrizanThemeColor();
+            }
             window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: next } }));
           };
           if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
@@ -137,8 +151,11 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
     <Footer />
 
-    <!-- 跨页持久化双灵魂挂件：左下 BGM 播放器 + 右下五十铃怜 AI 小人 -->
+    <!-- 跨页持久化双灵魂挂件 + 公共交互套件 -->
     <BgmPlayer />
+    <ImageLightbox />
+    <CommandPalette />
+    <SelectionAskBar />
     {import.meta.env.DEV && <LocalLiveEditor />}
     <div id="ren-assistant-boot-host" transition:persist="ren-assistant-island">
       <RenAssistant client:load />
@@ -189,6 +206,43 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         let hideCmdTimer = 0;
         let pendingPath = '/';
         let isClientNav = false;
+        let vtSlug = '';
+
+        function clearVtNames(rootDoc = document) {
+          rootDoc.querySelectorAll('[style*="view-transition-name"]').forEach((el) => {
+            el.style.viewTransitionName = '';
+          });
+        }
+
+        function assignCardVt(card) {
+          if (!card) return;
+          const cov = card.querySelector('[data-vt-cover]');
+          const ttl = card.querySelector('[data-vt-title]');
+          if (cov) cov.style.viewTransitionName = 'active-post-cover';
+          if (ttl) ttl.style.viewTransitionName = 'active-post-title';
+        }
+
+        function assignArticleVt(rootDoc, slug) {
+          if (!slug) return;
+          const esc = CSS.escape(slug);
+          const cov = rootDoc.querySelector(`[data-article-cover="${esc}"]`);
+          const ttl = rootDoc.querySelector(`[data-article-title="${esc}"]`);
+          if (cov) cov.style.viewTransitionName = 'active-post-cover';
+          if (ttl) ttl.style.viewTransitionName = 'active-post-title';
+        }
+
+        document.addEventListener(
+          'click',
+          (ev) => {
+            if (reducedMotion) return;
+            const target = ev.target instanceof Element ? ev.target.closest('a[data-vt-card]') : null;
+            if (!target) return;
+            clearVtNames(document);
+            vtSlug = target.getAttribute('data-vt-card') || '';
+            assignCardVt(target);
+          },
+          true,
+        );
 
         function scrambleText(el, durationMs = 220) {
           if (!el || reducedMotion) return;
@@ -225,6 +279,16 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
             pendingPath = '/';
           }
 
+          if (!reducedMotion) {
+            const fromMatch = location.pathname.match(/^\/posts\/(.+?)\/?$/);
+            const toIsList = pendingPath === '/' || pendingPath === '/posts' || pendingPath === '/posts/';
+            if (fromMatch && toIsList) {
+              clearVtNames(document);
+              vtSlug = decodeURIComponent(fromMatch[1]);
+              assignArticleVt(document, vtSlug);
+            }
+          }
+
           const bar = document.getElementById('route-progress-bar');
           if (bar) {
             clearTimeout(hideBarTimer);
@@ -249,10 +313,19 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           if (document.documentElement.dataset.renDoppel === 'true') {
             nextRoot.dataset.renDoppel = 'true';
           }
+          if (!reducedMotion && vtSlug && ev?.newDocument) {
+            const esc = CSS.escape(vtSlug);
+            const toCard = ev.newDocument.querySelector(`a[data-vt-card="${esc}"]`);
+            if (toCard) assignCardVt(toCard);
+            else assignArticleVt(ev.newDocument, vtSlug);
+          }
         });
 
         document.addEventListener('astro:after-swap', () => {
           document.documentElement.dataset.transitionFx = currentFx.id;
+          if (typeof window.__syncSenrizanThemeColor === 'function') {
+            window.__syncSenrizanThemeColor();
+          }
 
           const bar = document.getElementById('route-progress-bar');
           if (bar) {
@@ -287,6 +360,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         });
 
         document.addEventListener('astro:page-load', () => {
+          vtSlug = '';
+          requestAnimationFrame(() => clearVtNames(document));
           if (!isClientNav || reducedMotion) return;
           const candidates = document.querySelectorAll(
             'main .term-panel-accent .font-term, main .term-panel-accent .font-term > span',

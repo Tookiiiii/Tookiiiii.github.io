@@ -1,0 +1,177 @@
+---
+/**
+ * 全站公共全彩原图灯箱（支持日志相册 .lightbox-trigger 与技术文章/日志正文 .prose-cyber img）
+ * 支持同页多图 ← / → 切换、键盘方向键 / ESC、当前序号与图注说明
+ */
+---
+
+<div
+  id="senrizan-lightbox"
+  transition:persist="senrizan-lightbox"
+  class="hidden fixed inset-0 z-[10005] bg-black/92 backdrop-blur-xs p-4 sm:p-8 flex flex-col items-center justify-center gap-3 select-none"
+  role="dialog"
+  aria-modal="true"
+  aria-label="原图预览"
+>
+  <button
+    type="button"
+    id="lb-close-btn"
+    aria-label="关闭预览"
+    class="absolute top-4 right-4 w-9 h-9 rounded-full border border-[var(--border-mid)] bg-[#060c09]/90 text-[#e6f4ed] hover:border-[var(--accent)] hover:text-white flex items-center justify-center text-lg leading-none cursor-pointer transition-colors"
+  >
+    ×
+  </button>
+
+  <button
+    type="button"
+    id="lb-prev-btn"
+    aria-label="上一张"
+    class="hidden absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[var(--border-mid)] bg-[#060c09]/85 text-[#e6f4ed] hover:border-[var(--accent)] hover:text-white flex items-center justify-center font-term text-base cursor-pointer transition-colors"
+  >
+    ‹
+  </button>
+
+  <div class="max-w-5xl max-h-[82vh] rounded-md overflow-hidden border border-[var(--border-mid)] bg-[#060c09] shadow-2xl">
+    <img id="lb-img" src="" alt="" class="max-h-[78vh] max-w-[90vw] object-contain block" />
+  </div>
+
+  <button
+    type="button"
+    id="lb-next-btn"
+    aria-label="下一张"
+    class="hidden absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[var(--border-mid)] bg-[#060c09]/85 text-[#e6f4ed] hover:border-[var(--accent)] hover:text-white flex items-center justify-center font-term text-base cursor-pointer transition-colors"
+  >
+    ›
+  </button>
+
+  <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-term text-xs text-[#e6f4ed] max-w-3xl text-center">
+    <span id="lb-counter" class="text-[var(--accent)] font-semibold tabular-nums"></span>
+    <span id="lb-caption"></span>
+    <span class="text-white/75">[←/→ 切图 · ESC 关闭]</span>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_LB_BOOTED__) return;
+    window.__SENRIZAN_LB_BOOTED__ = true;
+
+    let items = [];
+    let currentIdx = 0;
+
+    function getEls() {
+      return {
+        root: document.getElementById('senrizan-lightbox'),
+        img: document.getElementById('lb-img'),
+        cap: document.getElementById('lb-caption'),
+        counter: document.getElementById('lb-counter'),
+        prev: document.getElementById('lb-prev-btn'),
+        next: document.getElementById('lb-next-btn'),
+        close: document.getElementById('lb-close-btn'),
+      };
+    }
+
+    function renderCurrent() {
+      const { img, cap, counter, prev, next } = getEls();
+      const item = items[currentIdx];
+      if (!img || !item) return;
+      img.setAttribute('src', item.src);
+      img.setAttribute('alt', item.caption || '');
+      if (cap) cap.textContent = item.caption || '';
+      const hasMany = items.length > 1;
+      if (counter) counter.textContent = hasMany ? `${currentIdx + 1} / ${items.length}` : '';
+      if (prev) prev.classList.toggle('hidden', !hasMany);
+      if (next) next.classList.toggle('hidden', !hasMany);
+    }
+
+    function openAt(list, idx) {
+      const { root } = getEls();
+      if (!root || !list.length) return;
+      items = list;
+      currentIdx = Math.max(0, Math.min(list.length - 1, idx));
+      renderCurrent();
+      root.classList.remove('hidden');
+    }
+
+    function closeLb() {
+      const { root } = getEls();
+      if (root) root.classList.add('hidden');
+    }
+
+    function step(delta) {
+      if (items.length <= 1) return;
+      currentIdx = (currentIdx + delta + items.length) % items.length;
+      renderCurrent();
+    }
+
+    function bindShell() {
+      const { root, prev, next, close } = getEls();
+      if (!root || root.dataset.bound === '1') return;
+      root.dataset.bound = '1';
+      root.addEventListener('click', (e) => {
+        if (e.target === root) closeLb();
+      });
+      close?.addEventListener('click', closeLb);
+      prev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        step(-1);
+      });
+      next?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        step(1);
+      });
+    }
+
+    function bindPageImages() {
+      bindShell();
+      const galleryList = [];
+      const triggers = Array.from(document.querySelectorAll('.lightbox-trigger'));
+      triggers.forEach((btn) => {
+        const src = btn.getAttribute('data-lightbox-src');
+        if (!src) return;
+        galleryList.push({
+          src,
+          caption: btn.getAttribute('data-lightbox-caption') || '',
+        });
+      });
+      triggers.forEach((btn, idx) => {
+        if (btn.dataset.lbBound === '1') return;
+        btn.dataset.lbBound = '1';
+        btn.addEventListener('click', () => openAt(galleryList, idx));
+      });
+
+      const proseImgs = Array.from(document.querySelectorAll('#article-prose img, #log-prose img'));
+      const proseList = proseImgs
+        .map((img) => ({
+          el: img,
+          src: img.currentSrc || img.getAttribute('src') || '',
+          caption: img.getAttribute('alt') || '',
+        }))
+        .filter((it) => Boolean(it.src));
+
+      proseList.forEach((it, idx) => {
+        if (it.el.dataset.lbBound === '1') return;
+        it.el.dataset.lbBound = '1';
+        it.el.addEventListener('click', () => {
+          if (it.el.naturalWidth > 0 && it.el.naturalWidth < 48 && it.el.naturalHeight < 48) return;
+          openAt(
+            proseList.map((p) => ({ src: p.src, caption: p.caption })),
+            idx,
+          );
+        });
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const { root } = getEls();
+      if (!root || root.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'ArrowLeft') step(-1);
+      else if (e.key === 'ArrowRight') step(1);
+    });
+
+    document.addEventListener('astro:before-swap', closeLb);
+    document.addEventListener('astro:page-load', bindPageImages);
+    bindPageImages();
+  })();
+</script>

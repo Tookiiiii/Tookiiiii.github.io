@@ -13,10 +13,10 @@ const isActive = (href: string) => {
 };
 ---
 
-<header class="sticky top-0 z-40 border-b border-[var(--border-dim)] bg-[var(--bg-header)] transition-colors">
-  <!-- Subtle signal ticker strip -->
-  <div class="border-b border-[var(--border-dim)]/60 bg-[var(--bg-ticker)] overflow-hidden transition-colors">
-    <div class="max-w-6xl mx-auto px-4 h-6 flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+<header id="site-header" class="sticky top-0 z-40 border-b border-[var(--border-dim)] bg-[var(--bg-header)] transition-[border-color,box-shadow,background-color] duration-200 ease-out">
+  <!-- Subtle signal ticker strip (auto-collapses smoothly on scroll) -->
+  <div id="header-ticker-bar" class="border-b border-[var(--border-dim)]/60 bg-[var(--bg-ticker)] overflow-hidden max-h-7 opacity-100 transition-[max-height,opacity,border-color,background-color] duration-200 ease-out">
+    <div class="max-w-6xl mx-auto px-4 h-6 flex items-center gap-3 text-xs text-[var(--text-muted)]">
       <span class="shrink-0 inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" aria-hidden="true"></span>
       <div class="relative flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
         <div class="ticker-track gap-10">
@@ -28,7 +28,7 @@ const isActive = (href: string) => {
       <button
         type="button"
         id="replay-boot-btn"
-        class="hidden sm:inline-flex shrink-0 items-center px-1.5 py-0.5 rounded text-[10px] font-term text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+        class="hidden sm:inline-flex shrink-0 items-center px-1.5 py-0.5 rounded text-xs font-term text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
         title="重播 T00k1 开屏动画"
       >
         ↻ BOOT
@@ -61,7 +61,7 @@ const isActive = (href: string) => {
             href={item.href}
             title={item.zh}
             class:list={[
-              'px-3 py-1.5 rounded-md font-term text-xs tracking-wider transition-all',
+              'px-3 py-1.5 rounded-md font-term text-xs tracking-wider transition-[color,background-color] duration-150',
               active
                 ? 'bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] font-semibold'
                 : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
@@ -78,19 +78,19 @@ const isActive = (href: string) => {
       <button
         type="button"
         id="theme-toggle-btn"
-        aria-label="切换明亮或暗夜模式"
-        title="切换 ☀️ 晴空 / 🌙 暗夜（默认跟随系统）"
-        class="px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-[11px] tracking-wide text-[var(--text-body)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
+        aria-label="切换主题（跟随系统 / 明亮 / 暗夜）"
+        title="切换主题：🖥️ 跟随系统 → ☀️ 晴空 → 🌙 暗夜"
+        class="px-2.5 py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-xs tracking-wide text-[var(--text-body)] hover:text-[var(--text-heading)] transition-colors flex items-center gap-1 cursor-pointer"
       >
-        <span id="theme-toggle-icon">☀️</span>
-        <span id="theme-toggle-label" class="hidden sm:inline">LIGHT</span>
+        <span id="theme-toggle-icon">🖥️</span>
+        <span id="theme-toggle-label" class="hidden sm:inline">AUTO</span>
       </button>
 
       <a
         id="header-search-link"
         href="/posts#search"
-        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-[11px] tracking-wide text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
-        title="搜索文章"
+        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-xs tracking-wide text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
+        title="唤起博客终端搜索 (按 / 键)"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" />
@@ -154,12 +154,23 @@ const isActive = (href: string) => {
     }
 
     const themeBtn = document.getElementById('theme-toggle-btn');
+    function getThemePref() {
+      try {
+        const s = localStorage.getItem('senrizan_theme');
+        if (s === 'light' || s === 'dark') return s;
+      } catch {}
+      return 'auto';
+    }
+    function resolveSystemTheme() {
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      return mq && mq.matches ? 'dark' : 'light';
+    }
     function syncThemeBtn() {
+      const pref = getThemePref();
       const themeIcon = document.getElementById('theme-toggle-icon');
       const themeLabel = document.getElementById('theme-toggle-label');
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      if (themeIcon) themeIcon.textContent = isDark ? '🌙' : '☀️';
-      if (themeLabel) themeLabel.textContent = isDark ? 'DARK' : 'LIGHT';
+      if (themeIcon) themeIcon.textContent = pref === 'auto' ? '🖥️' : pref === 'dark' ? '🌙' : '☀️';
+      if (themeLabel) themeLabel.textContent = pref === 'auto' ? 'AUTO' : pref === 'dark' ? 'DARK' : 'LIGHT';
     }
     if (!window.__SENRIZAN_THEME_BTN_SYNC__) {
       window.__SENRIZAN_THEME_BTN_SYNC__ = true;
@@ -169,15 +180,51 @@ const isActive = (href: string) => {
     if (themeBtn && !themeBtn.dataset.bound) {
       themeBtn.dataset.bound = '1';
       themeBtn.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = next;
+        const cur = getThemePref();
+        const nextPref = cur === 'auto' ? 'light' : cur === 'light' ? 'dark' : 'auto';
+        const nextTheme = nextPref === 'auto' ? resolveSystemTheme() : nextPref;
         try {
-          localStorage.setItem('senrizan_theme', next);
+          if (nextPref === 'auto') localStorage.removeItem('senrizan_theme');
+          else localStorage.setItem('senrizan_theme', nextPref);
         } catch {}
+        document.documentElement.dataset.theme = nextTheme;
+        if (typeof window.__syncSenrizanThemeColor === 'function') {
+          window.__syncSenrizanThemeColor();
+        }
         syncThemeBtn();
-        window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: next } }));
+        window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: nextTheme, pref: nextPref } }));
       });
     }
+
+    // Compact sticky header on scroll (state-locked: 0 DOM writes unless crossing 36px)
+    let lastHeaderScrolled = null;
+    function syncHeaderScroll() {
+      const scrolled = window.scrollY > 36;
+      if (scrolled === lastHeaderScrolled) return;
+      lastHeaderScrolled = scrolled;
+      const header = document.getElementById('site-header');
+      const ticker = document.getElementById('header-ticker-bar');
+      if (ticker) {
+        ticker.classList.toggle('max-h-0', scrolled);
+        ticker.classList.toggle('opacity-0', scrolled);
+        ticker.classList.toggle('border-b-0', scrolled);
+        ticker.classList.toggle('max-h-7', !scrolled);
+        ticker.classList.toggle('opacity-100', !scrolled);
+      }
+      if (header) {
+        header.classList.toggle('border-[var(--border-mid)]', scrolled);
+        header.classList.toggle('shadow-[0_4px_20px_rgba(var(--accent-rgb),0.08)]', scrolled);
+      }
+    }
+    window.__SENRIZAN_RESET_HEADER_LOCK__ = () => {
+      lastHeaderScrolled = null;
+      syncHeaderScroll();
+    };
+    if (!window.__SENRIZAN_HEADER_SCROLL__) {
+      window.__SENRIZAN_HEADER_SCROLL__ = true;
+      window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+    }
+    window.__SENRIZAN_RESET_HEADER_LOCK__();
 
     const toggle = document.getElementById('mobile-nav-toggle');
     const drawer = document.getElementById('mobile-nav-drawer');
@@ -192,7 +239,17 @@ const isActive = (href: string) => {
     const searchLink = document.getElementById('header-search-link');
     if (searchLink && !searchLink.dataset.bound) {
       searchLink.dataset.bound = '1';
+      searchLink.addEventListener('pointerenter', () => {
+        if (typeof window.preloadSenrizanCmdIndex === 'function') {
+          window.preloadSenrizanCmdIndex();
+        }
+      }, { once: true });
       searchLink.addEventListener('click', (e) => {
+        if (typeof window.openSenrizanCmdPalette === 'function') {
+          e.preventDefault();
+          window.openSenrizanCmdPalette();
+          return;
+        }
         const input = document.getElementById('post-search-input');
         if (input) {
           e.preventDefault();

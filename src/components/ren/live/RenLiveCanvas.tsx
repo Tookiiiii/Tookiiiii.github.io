@@ -18,6 +18,7 @@ import {
 
 export interface RenLiveCanvasHandle {
   injectDragVelocity: (vx: number, vy: number) => void;
+  invalidateBounds: () => void;
 }
 
 interface RenLiveCanvasProps {
@@ -42,14 +43,31 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       directorRef.current = new RenLiveDirector();
     }
 
+    const headCenterRef = useRef<{ x: number; y: number } | null>(null);
+
+    const refreshHeadCenter = React.useCallback(() => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        headCenterRef.current = {
+          x: rect.left + rect.width * 0.5,
+          y: rect.top + rect.height * 0.34,
+        };
+      }
+    }, [containerRef]);
+
     useImperativeHandle(
       ref,
       () => ({
         injectDragVelocity(vx: number, vy: number) {
           directorRef.current?.lifelike.injectDragImpulse(vx, vy);
         },
+        invalidateBounds() {
+          refreshHeadCenter();
+        },
       }),
-      []
+      [refreshHeadCenter]
     );
 
     // Sync animation transitions into the real-time director (with 185ms skeletal crossfade)
@@ -65,55 +83,93 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       }
     }, [anim, animNonce]);
 
-    // Load core r rig immediately (~1.22MB), then lazily warm up m/s/d in background
+    // Load core r rig immediately, then serially warm up m -> s -> d during browser idle time
     useEffect(() => {
       let alive = true;
       let bgTimer: ReturnType<typeof setTimeout> | null = null;
+      let idleId: number | null = null;
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+
+      const scheduleIdle = (fn: () => void) => {
+        if (typeof win.requestIdleCallback === "function") {
+          idleId = win.requestIdleCallback(fn, { timeout: 2500 });
+        } else {
+          bgTimer = setTimeout(fn, 600);
+        }
+      };
+
+      const warmupSerial = async () => {
+        const order: Array<"m" | "s" | "d"> = ["m", "s", "d"];
+        for (const id of order) {
+          if (!alive) return;
+          if (!rigsRef.current[id]) {
+            try {
+              const rig = await loadRig(id);
+              if (alive) rigsRef.current[id] = rig;
+            } catch {
+              // ignore optional rig warmup failure
+            }
+          }
+          if (!alive) return;
+          await new Promise<void>((resolve) => scheduleIdle(resolve));
+        }
+      };
 
       loadRig("r")
         .then((rRig) => {
           if (!alive) return;
           rigsRef.current.r = rRig;
           setReady(true);
+          refreshHeadCenter();
           bgTimer = setTimeout(() => {
             if (!alive) return;
-            loadRig("m").then((rig) => { if (alive) rigsRef.current.m = rig; }).catch(() => {});
-            loadRig("s").then((rig) => { if (alive) rigsRef.current.s = rig; }).catch(() => {});
-            loadRig("d").then((rig) => { if (alive) rigsRef.current.d = rig; }).catch(() => {});
-          }, 250);
+            scheduleIdle(() => {
+              void warmupSerial();
+            });
+          }, 1600);
         })
         .catch(() => {});
 
       return () => {
         alive = false;
         if (bgTimer) clearTimeout(bgTimer);
+        if (idleId !== null && typeof win.cancelIdleCallback === "function") {
+          win.cancelIdleCallback(idleId);
+        }
       };
-    }, []);
+    }, [refreshHeadCenter]);
 
-    // Global gentle cursor Look-At tracking
+    // Global gentle cursor Look-At tracking (zero layout reads during pointermove!)
     useEffect(() => {
+      refreshHeadCenter();
       const onMove = (e: PointerEvent) => {
-        const el = containerRef.current;
         const dir = directorRef.current;
-        if (!el || !dir) return;
-        const rect = el.getBoundingClientRect();
-        // Head center lies near horizontal center, upper third of the tight 120x172 box
-        const headX = rect.left + rect.width * 0.5;
-        const headY = rect.top + rect.height * 0.34;
-        const nx = Math.tanh((e.clientX - headX) / 280);
-        const ny = Math.tanh((e.clientY - headY) / 240);
+        if (!dir) return;
+        let hc = headCenterRef.current;
+        if (!hc) {
+          refreshHeadCenter();
+          hc = headCenterRef.current;
+          if (!hc) return;
+        }
+        const nx = Math.tanh((e.clientX - hc.x) / 280);
+        const ny = Math.tanh((e.clientY - hc.y) / 240);
         dir.lifelike.setTargetLook(nx, ny);
       };
       const onLeave = () => {
         directorRef.current?.lifelike.setTargetLook(0, 0);
       };
       window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("resize", refreshHeadCenter, { passive: true });
       document.addEventListener("mouseleave", onLeave);
       return () => {
         window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("resize", refreshHeadCenter);
         document.removeEventListener("mouseleave", onLeave);
       };
-    }, [containerRef]);
+    }, [refreshHeadCenter]);
 
     // Native 60/120fps HiDPI render loop
     useEffect(() => {
@@ -176,7 +232,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           top: LIVE_CANVAS_TOP,
           opacity: ready ? 1 : 0,
         }}
-        className="pointer-events-none absolute select-none transition-opacity duration-200 drop-shadow-[0_6px_14px_rgba(15,40,30,0.2)]"
+        className="pointer-events-none absolute select-none transition-opacity duration-200"
       />
     );
   }

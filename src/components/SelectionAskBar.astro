@@ -1,0 +1,208 @@
+---
+/**
+ * 正文划词微浮条（🍀 问怜解释 / 💬 引用追问 / 复制）
+ * 仅在 #article-prose 或 #log-prose 内选中 4~420 字符且未开启本地就地编辑时显现
+ */
+---
+
+<div
+  id="selection-ask-bar"
+  transition:persist="selection-ask-bar"
+  class="hidden fixed z-[10002] flex items-center gap-0.5 p-1 rounded-full border border-[var(--border-mid)] bg-[var(--bg-panel-solid)] shadow-lg text-xs select-none"
+  role="toolbar"
+  aria-label="选中文本快捷操作"
+>
+  <button
+    type="button"
+    id="sel-ask-explain"
+    class="px-2.5 py-1 rounded-full font-medium text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.14)] cursor-pointer transition-colors whitespace-nowrap"
+  >
+    🍀 问怜解释
+  </button>
+  <span class="w-px h-3.5 bg-[var(--border-dim)]" aria-hidden="true"></span>
+  <button
+    type="button"
+    id="sel-ask-quote"
+    class="px-2.5 py-1 rounded-full text-[var(--text-main)] hover:bg-[var(--bg-subtle)] cursor-pointer transition-colors whitespace-nowrap"
+  >
+    💬 引用追问
+  </button>
+  <span class="w-px h-3.5 bg-[var(--border-dim)]" aria-hidden="true"></span>
+  <button
+    type="button"
+    id="sel-ask-copy"
+    class="px-2.5 py-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] cursor-pointer transition-colors whitespace-nowrap"
+  >
+    复制
+  </button>
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_SEL_ASK_BOOTED__) return;
+    window.__SENRIZAN_SEL_ASK_BOOTED__ = true;
+
+    let selectedText = '';
+    let checkTimer = 0;
+    let hideTimer = 0;
+    let shownScrollY = 0;
+
+    function getBar() {
+      return document.getElementById('selection-ask-bar');
+    }
+
+    function hideBar() {
+      const bar = getBar();
+      if (bar) bar.classList.add('hidden');
+      selectedText = '';
+    }
+
+    function getPageTitle() {
+      const h1 = document.querySelector('main h1');
+      return (h1?.textContent || document.title || '').trim();
+    }
+
+    function positionAndShow(range) {
+      const bar = getBar();
+      if (!bar) return;
+      const rect = range.getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) return;
+      bar.classList.remove('hidden');
+      const bw = bar.offsetWidth || 228;
+      const bh = bar.offsetHeight || 34;
+      const vw = window.innerWidth;
+      let left = rect.left + rect.width / 2 - bw / 2;
+      left = Math.max(12, Math.min(vw - bw - 12, left));
+      let top = rect.top - bh - 10;
+      if (top < 74) top = Math.min(window.innerHeight - bh - 16, rect.bottom + 10);
+      bar.style.left = `${Math.round(left)}px`;
+      bar.style.top = `${Math.round(top)}px`;
+      shownScrollY = window.scrollY;
+    }
+
+    function checkSelection() {
+      if (
+        document.body.classList.contains('lle-editing') ||
+        document.querySelector('#lle-toggle-edit.active')
+      ) {
+        hideBar();
+        return;
+      }
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        hideBar();
+        return;
+      }
+      const text = sel.toString().trim();
+      if (text.length < 4 || text.length > 420) {
+        hideBar();
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const ancestor =
+        range.commonAncestorContainer.nodeType === 1
+          ? range.commonAncestorContainer
+          : range.commonAncestorContainer.parentElement;
+      if (!ancestor || !ancestor.closest('#article-prose, #log-prose')) {
+        hideBar();
+        return;
+      }
+      if (ancestor.closest('input, textarea, [contenteditable="true"]')) {
+        hideBar();
+        return;
+      }
+      selectedText = text;
+      positionAndShow(range);
+    }
+
+    function bindButtons() {
+      const bar = getBar();
+      if (!bar || bar.dataset.bound === '1') return;
+      bar.dataset.bound = '1';
+
+      bar.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      document.getElementById('sel-ask-explain')?.addEventListener('click', () => {
+        const snippet = selectedText;
+        if (!snippet) return;
+        const pageTitle = getPageTitle();
+        window.getSelection()?.removeAllRanges();
+        hideBar();
+        window.dispatchEvent(
+          new CustomEvent('ren:ask', {
+            detail: {
+              selection: snippet,
+              pageTitle,
+              prompt: '怜，能帮我通俗解释一下这段话的核心意思吗？',
+              autoSend: true,
+            },
+          }),
+        );
+      });
+
+      document.getElementById('sel-ask-quote')?.addEventListener('click', () => {
+        const snippet = selectedText;
+        if (!snippet) return;
+        const pageTitle = getPageTitle();
+        window.getSelection()?.removeAllRanges();
+        hideBar();
+        window.dispatchEvent(
+          new CustomEvent('ren:ask', {
+            detail: {
+              selection: snippet,
+              pageTitle,
+              prompt: '',
+              autoSend: false,
+            },
+          }),
+        );
+      });
+
+      const copyBtn = document.getElementById('sel-ask-copy');
+      copyBtn?.addEventListener('click', async () => {
+        if (!selectedText) return;
+        try {
+          await navigator.clipboard.writeText(selectedText);
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            copyBtn.textContent = orig;
+            hideBar();
+          }, 700);
+        } catch {}
+      });
+    }
+
+    document.addEventListener('selectionchange', () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) hideBar();
+      }, 120);
+    });
+    document.addEventListener('mouseup', () => {
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(checkSelection, 30);
+    });
+    document.addEventListener('touchend', () => {
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(checkSelection, 160);
+    });
+    document.addEventListener(
+      'scroll',
+      () => {
+        if (Math.abs(window.scrollY - shownScrollY) > 24) hideBar();
+      },
+      { passive: true },
+    );
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideBar();
+    });
+    document.addEventListener('astro:before-swap', hideBar);
+    document.addEventListener('astro:page-load', bindButtons);
+    bindButtons();
+  })();
+</script>

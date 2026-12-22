@@ -878,6 +878,14 @@
     let lastAutoMorph = morphStart;
     let segDelays = Array.from({ length: SEG_COUNT }, () => Math.random() * 220);
 
+    function syncMorphReadout() {
+      const el = document.getElementById('hero-morph-readout');
+      if (!el) return;
+      const cur = shapes[shapeIdx];
+      const label = cur?.zh || cur?.code || 'GLYPH';
+      el.textContent = `${label} · ${shapeIdx + 1}/${shapes.length} ↻`;
+    }
+
     function triggerNextShape(targetIdx) {
       prevSegs = currSegs.map((s) => [...s]);
       shapeIdx = typeof targetIdx === 'number' ? targetIdx % shapes.length : (shapeIdx + 1) % shapes.length;
@@ -885,12 +893,15 @@
       morphStart = performance.now();
       lastAutoMorph = morphStart;
       segDelays = Array.from({ length: SEG_COUNT }, (_, i) => (i / SEG_COUNT) * 160 + Math.random() * 130);
+      syncMorphReadout();
     }
 
     window.triggerSenrizanMorph = triggerNextShape;
     document.addEventListener('astro:page-load', () => {
       updateAnchorBox();
+      syncMorphReadout();
     });
+    syncMorphReadout();
 
     window.addEventListener('ren:mood', (e) => {
       const detail = e && e.detail ? e.detail : {};
@@ -898,6 +909,9 @@
       if (next !== isDoppel) {
         isDoppel = next;
         document.documentElement.dataset.renDoppel = isDoppel ? 'true' : 'false';
+        if (typeof window.__syncSenrizanThemeColor === 'function') {
+          window.__syncSenrizanThemeColor();
+        }
         triggerNextShape(isDoppel ? 1 : undefined);
       }
     });
@@ -917,7 +931,10 @@
       [-1, -1],
     ];
 
-    function spawnPerimeterRunner() {
+    const TRAIL_CAP = 26;
+    const NODE_CAP = 3;
+
+    function resetRunner(r) {
       const zone = Math.random();
       let x = 0;
       let y = 0;
@@ -937,21 +954,48 @@
         y = Math.floor((H - Math.random() * edgeH) / CELL) * CELL;
       }
       const d = DIRS[Math.floor(Math.random() * DIRS.length)];
-      return {
-        x,
-        y,
-        dx: d[0],
-        dy: d[1],
-        speed: 145 + Math.random() * 140, // px/sec (refresh-rate independent!)
-        life: 1.4 + Math.random() * 1.8, // seconds
-        trail: [{ x, y }],
-        nodes: [{ x, y }],
-        stepLeft: CELL * (2 + Math.floor(Math.random() * 4)),
-      };
+      r.x = x;
+      r.y = y;
+      r.dx = d[0];
+      r.dy = d[1];
+      r.speed = 145 + Math.random() * 140;
+      r.life = 1.4 + Math.random() * 1.8;
+      r.stepLeft = CELL * (2 + Math.floor(Math.random() * 4));
+      r.trail[0] = x;
+      r.trail[1] = y;
+      r.trailHead = 1;
+      r.trailLen = 1;
+      r.nodes[0] = x;
+      r.nodes[1] = y;
+      r.nodeHead = 1;
+      r.nodeLen = 1;
+      return r;
+    }
+
+    function createPerimeterRunner() {
+      return resetRunner({
+        x: 0,
+        y: 0,
+        dx: 1,
+        dy: 0,
+        speed: 180,
+        life: 2,
+        stepLeft: CELL * 2,
+        trail: new Float32Array(TRAIL_CAP * 2),
+        trailHead: 0,
+        trailLen: 0,
+        nodes: new Float32Array(NODE_CAP * 2),
+        nodeHead: 0,
+        nodeLen: 0,
+      });
     }
 
     const runnerCount = W < 768 ? 8 : 14;
-    const runners = Array.from({ length: runnerCount }, spawnPerimeterRunner);
+    const runners = Array.from({ length: runnerCount }, createPerimeterRunner);
+
+    // Zero-allocation reusable glyph segment buffers (40 segments * 4 floats)
+    const segBuf = new Float32Array(SEG_COUNT * 4);
+    const segFlags = new Uint8Array(SEG_COUNT); // bit 1 = inFlight, bit 2 = flash
 
     function easeOutExpo(x) {
       return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
@@ -966,7 +1010,15 @@
         return;
       }
 
-      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      const heroActive = Boolean(anchorBox && anchorBox.visible && !window.__SENRIZAN_BOOT_HIDE_MORPH__);
+      const rawDtMs = now - prevNow;
+      // Reading pages / offscreen hero cap ambient edge traces at ~60fps (saves ~80% GPU fill bandwidth at 300Hz!)
+      if (!heroActive && !reducedMotion && rawDtMs < 15.8) {
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      const dt = Math.min(0.05, rawDtMs / 1000);
       prevNow = now;
 
       // Fast native GPU clear (zero translucent full-screen overdraw)
@@ -979,7 +1031,7 @@
         ? (isDark ? '#f3e8ff' : '#6d28d9')
         : (isDark ? '#d1fae5' : '#047857');
 
-      // --- B LAYER: Perimeter flowing circuit traces (ZERO shadowBlur!) ---
+      // --- B LAYER: Perimeter flowing circuit traces (zero alloc ring buffer, zero shadowBlur) ---
       for (let i = 0; i < runners.length; i++) {
         const r = runners[i];
         if (!reducedMotion) {
@@ -988,12 +1040,20 @@
           r.y += r.dy * step;
           r.stepLeft -= step;
           r.life -= dt;
-          r.trail.push({ x: r.x, y: r.y });
-          if (r.trail.length > 26) r.trail.shift();
+
+          const th = r.trailHead * 2;
+          r.trail[th] = r.x;
+          r.trail[th + 1] = r.y;
+          r.trailHead = (r.trailHead + 1) % TRAIL_CAP;
+          if (r.trailLen < TRAIL_CAP) r.trailLen++;
 
           if (r.stepLeft <= 0) {
-            r.nodes.push({ x: r.x, y: r.y });
-            if (r.nodes.length > 3) r.nodes.shift();
+            const nh = r.nodeHead * 2;
+            r.nodes[nh] = r.x;
+            r.nodes[nh + 1] = r.y;
+            r.nodeHead = (r.nodeHead + 1) % NODE_CAP;
+            if (r.nodeLen < NODE_CAP) r.nodeLen++;
+
             const inCenterX = r.x > W * 0.25 && r.x < W * 0.75;
             const inCenterY = r.y > H * 0.18 && r.y < H * 0.82;
             if (inCenterX && inCenterY && Math.random() < 0.78) {
@@ -1012,32 +1072,31 @@
         const edgeBoost = Math.min(1, Math.max(0.14, (distFromCenterX - 0.18) * 1.25));
         const lifeAlpha = Math.min(1, Math.max(0, r.life / 0.55)) * edgeBoost;
 
-        if (r.trail.length > 1) {
+        if (r.trailLen > 1) {
+          const oldest = r.trailLen < TRAIL_CAP ? 0 : r.trailHead;
           ctx.beginPath();
-          ctx.moveTo(r.trail[0].x, r.trail[0].y);
-          for (let j = 1; j < r.trail.length; j++) {
-            ctx.lineTo(r.trail[j].x, r.trail[j].y);
+          ctx.moveTo(r.trail[oldest * 2], r.trail[oldest * 2 + 1]);
+          for (let j = 1; j < r.trailLen; j++) {
+            const ti = ((oldest + j) % TRAIL_CAP) * 2;
+            ctx.lineTo(r.trail[ti], r.trail[ti + 1]);
           }
-          // Soft outer phosphor glow (pure GPU stroke, 10x faster than shadowBlur)
           ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.14 * lifeAlpha).toFixed(3)})`;
           ctx.lineWidth = 4.2;
           ctx.stroke();
-          // Crisp inner trace
           ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.58 * lifeAlpha).toFixed(3)})`;
           ctx.lineWidth = 1.25;
           ctx.stroke();
         }
 
-        // Solder pad rings
         ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(0.62 * lifeAlpha).toFixed(3)})`;
         ctx.lineWidth = 1;
-        for (let n = 0; n < r.nodes.length; n++) {
+        for (let n = 0; n < r.nodeLen; n++) {
+          const ni = n * 2;
           ctx.beginPath();
-          ctx.arc(r.nodes[n].x, r.nodes[n].y, 2.5, 0, Math.PI * 2);
+          ctx.arc(r.nodes[ni], r.nodes[ni + 1], 2.5, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Dual-layer spark head
         ctx.fillStyle = `rgba(${ar},${ag},${ab},${(0.32 * lifeAlpha).toFixed(3)})`;
         ctx.fillRect(r.x - 4.5, r.y - 4.5, 9, 9);
         ctx.fillStyle = bright;
@@ -1046,12 +1105,12 @@
         ctx.globalAlpha = 1;
 
         if (r.life <= 0 || r.x < -30 || r.x > W + 30 || r.y < -30 || r.y > H + 30) {
-          runners[i] = spawnPerimeterRunner();
+          resetRunner(r);
         }
       }
 
-      // --- A LAYER: Center Vector Glyph Morphing ---
-      if (anchorBox && anchorBox.visible && !window.__SENRIZAN_BOOT_HIDE_MORPH__) {
+      // --- A LAYER: Center Vector Glyph Morphing (full native refresh rate!) ---
+      if (heroActive) {
         const cx = anchorBox.cx;
         const cy = anchorBox.cy;
         const scale = anchorBox.scale;
@@ -1063,7 +1122,6 @@
         const elapsed = now - morphStart;
         const breath = reducedMotion ? 1 : 1 + Math.sin(now * 0.0022) * 0.015;
 
-        // Lock pulse ring
         if (elapsed > 480 && elapsed < 1050) {
           const lp = (elapsed - 480) / 570;
           ctx.strokeStyle = `rgba(${ar},${ag},${ab},${((1 - lp) * 0.5).toFixed(3)})`;
@@ -1073,8 +1131,7 @@
           ctx.stroke();
         }
 
-        // Batch outer glow pass + crisp core pass (2 draw calls instead of 64!)
-        const segCoords = [];
+        const sb = scale * breath;
         for (let i = 0; i < SEG_COUNT; i++) {
           const p0 = prevSegs[i];
           const p1 = currSegs[i];
@@ -1085,25 +1142,26 @@
           const jx = inFlight && Math.random() < 0.32 ? (Math.random() - 0.5) * 7 : 0;
           const jy = inFlight && Math.random() < 0.32 ? (Math.random() - 0.5) * 7 : 0;
 
-          const x1 = cx + (p0[0] + (p1[0] - p0[0]) * k) * scale * breath + jx;
-          const y1 = cy + (p0[1] + (p1[1] - p0[1]) * k) * scale * breath + jy;
-          const x2 = cx + (p0[2] + (p1[2] - p0[2]) * k) * scale * breath + jx;
-          const y2 = cy + (p0[3] + (p1[3] - p0[3]) * k) * scale * breath + jy;
-          segCoords.push({ x1, y1, x2, y2, inFlight, flash: inFlight && Math.random() < 0.22 });
+          const bi = i * 4;
+          segBuf[bi] = cx + (p0[0] + (p1[0] - p0[0]) * k) * sb + jx;
+          segBuf[bi + 1] = cy + (p0[1] + (p1[1] - p0[1]) * k) * sb + jy;
+          segBuf[bi + 2] = cx + (p0[2] + (p1[2] - p0[2]) * k) * sb + jx;
+          segBuf[bi + 3] = cy + (p0[3] + (p1[3] - p0[3]) * k) * sb + jy;
+          segFlags[i] = (inFlight ? 1 : 0) | (inFlight && Math.random() < 0.22 ? 2 : 0);
         }
 
-        // Pass 1: Soft phosphor outer glow (single batched path!)
+        // Pass 1: Soft phosphor outer glow
         ctx.beginPath();
         for (let i = 0; i < SEG_COUNT; i++) {
-          const s = segCoords[i];
-          ctx.moveTo(s.x1, s.y1);
-          ctx.lineTo(s.x2, s.y2);
+          const bi = i * 4;
+          ctx.moveTo(segBuf[bi], segBuf[bi + 1]);
+          ctx.lineTo(segBuf[bi + 2], segBuf[bi + 3]);
         }
         ctx.strokeStyle = `rgba(${ar},${ag},${ab},${isDark ? 0.16 : 0.22})`;
         ctx.lineWidth = isDark ? 4.6 : 5.0;
         ctx.stroke();
 
-        // Pass 2: Crisp core lines (single batched path!)
+        // Pass 2: Crisp core lines
         ctx.strokeStyle = `rgba(${ar},${ag},${ab},${isDark ? 0.84 : 0.94})`;
         ctx.lineWidth = isDark ? 1.3 : 1.65;
         ctx.stroke();
@@ -1111,10 +1169,10 @@
         // Pass 3: Bright flash segments & tracer sparks
         ctx.beginPath();
         for (let i = 0; i < SEG_COUNT; i++) {
-          const s = segCoords[i];
-          if (s.flash) {
-            ctx.moveTo(s.x1, s.y1);
-            ctx.lineTo(s.x2, s.y2);
+          if (segFlags[i] & 2) {
+            const bi = i * 4;
+            ctx.moveTo(segBuf[bi], segBuf[bi + 1]);
+            ctx.lineTo(segBuf[bi + 2], segBuf[bi + 3]);
           }
         }
         ctx.strokeStyle = bright;
@@ -1124,10 +1182,15 @@
         if (!reducedMotion) {
           ctx.fillStyle = bright;
           for (let i = 0; i < SEG_COUNT; i += 4) {
-            const s = segCoords[i];
-            if (!s.inFlight) {
+            if ((segFlags[i] & 1) === 0) {
+              const bi = i * 4;
               const sp = (now * 0.0014 + i * 0.27) % 1;
-              ctx.fillRect(s.x1 + (s.x2 - s.x1) * sp - 1.5, s.y1 + (s.y2 - s.y1) * sp - 1.5, 3, 3);
+              ctx.fillRect(
+                segBuf[bi] + (segBuf[bi + 2] - segBuf[bi]) * sp - 1.5,
+                segBuf[bi + 1] + (segBuf[bi + 3] - segBuf[bi + 1]) * sp - 1.5,
+                3,
+                3,
+              );
             }
           }
         }

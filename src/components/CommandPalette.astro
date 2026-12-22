@@ -1,0 +1,826 @@
+---
+/**
+ * 千里山中 // 交互式真终端 & fzf 秒搜面板 (tooki@senrizan:~$)
+ * - 按 `/`（非输入态）或 `Ctrl/⌘ + K` 或点击顶栏 SEARCH 随时唤起
+ * - 既可像真终端一样敲 help / ls / cd / grep / neofetch / cat flag.txt / sudo rm -rf / / theme / bgm / ren / clear / exit
+ * - 也可零门槛直接打关键词（如 sm4、60hz）或点上方快捷胶囊，按 ↑↓ + Enter 秒开文章
+ * - 按需拉取并缓存 /search-index.json，首屏 0 体积负担
+ */
+---
+
+<div
+  id="cmd-palette-mask"
+  transition:persist="cmd-palette-mask"
+  class="hidden fixed inset-0 z-[10004] bg-black/58 px-3 sm:px-4 pt-[8vh] sm:pt-[11vh] pb-6 flex items-start justify-center"
+  role="dialog"
+  aria-modal="true"
+  aria-label="千里山中交互式终端"
+>
+  <div class="senrizan-term-window w-full max-w-[760px] rounded-xl overflow-hidden flex flex-col max-h-[76vh] font-term">
+    <!-- Terminal Window Title Bar -->
+    <div class="term-win-bar px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0 select-none">
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="term-win-close"
+          aria-label="关闭终端"
+          title="关闭终端 (ESC)"
+          class="w-3 h-3 rounded-full bg-[#ff5f56] hover:brightness-110 cursor-pointer transition-[filter]"
+        ></button>
+        <span class="w-3 h-3 rounded-full bg-[#ffbd2e] opacity-85" aria-hidden="true"></span>
+        <span class="w-3 h-3 rounded-full bg-[#27c93f] opacity-85" aria-hidden="true"></span>
+      </div>
+
+      <div id="term-win-title" class="text-xs font-semibold truncate text-[var(--term-text)] tracking-wide">
+        tooki@senrizan: ~
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 text-[11px] text-[var(--term-muted)] shrink-0">
+        <span>/ 呼出</span>
+        <span>·</span>
+        <span>ESC 退出</span>
+      </div>
+    </div>
+
+    <!-- One-click Quick Command Chips (zero memorization required) -->
+    <div class="term-chip-bar px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 select-none">
+      <span class="text-[11px] text-[var(--term-muted)] shrink-0 mr-0.5">快捷:</span>
+      {['ls', 'neofetch', 'help', 'theme', 'bgm', 'ren', 'cat flag.txt', 'clear'].map((cmd) => (
+        <button
+          type="button"
+          data-term-chip={cmd}
+          class="term-chip px-2 py-0.5 rounded text-[11px] shrink-0 cursor-pointer transition-[border-color,color,background-color]"
+        >
+          {cmd}
+        </button>
+      ))}
+    </div>
+
+    <!-- Scrollable Terminal Screen: History Output + Live fzf Matches -->
+    <div id="term-screen" class="flex-1 min-h-[240px] overflow-y-auto px-4 py-3 space-y-3 text-xs leading-relaxed">
+      <div id="term-history-log" class="space-y-2.5"></div>
+      <div id="cmd-palette-list" class="space-y-0.5"></div>
+    </div>
+
+    <!-- Persistent Shell Prompt Input Line -->
+    <div class="term-input-bar px-4 py-2.5 flex items-center gap-2 shrink-0">
+      <span id="term-prompt-label" class="text-xs font-semibold text-[var(--term-bright)] shrink-0 select-none">
+        tooki@senrizan:~$
+      </span>
+      <input
+        id="cmd-palette-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="输入关键词直搜，或敲命令 (Tab 补全 · ↑↓ 选择 · Enter 执行)"
+        class="term-cmd-input w-full bg-transparent border-none outline-none text-xs sm:text-[13px] text-[var(--term-text)] placeholder-[var(--term-muted)]/75"
+      />
+      <span id="cmd-palette-count" class="hidden sm:inline text-[11px] text-[var(--term-muted)] shrink-0 tabular-nums"></span>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .senrizan-term-window {
+    --term-bg: #08110d;
+    --term-bar: #0d1a14;
+    --term-border: rgba(52, 211, 153, 0.48);
+    --term-dim: rgba(52, 211, 153, 0.18);
+    --term-text: #e6f4ed;
+    --term-muted: #7aa391;
+    --term-accent: #34d399;
+    --term-bright: #6ee7b7;
+    --term-rgb: 52, 211, 153;
+
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    box-shadow:
+      0 22px 60px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(var(--term-rgb), 0.14),
+      0 0 36px rgba(var(--term-rgb), 0.10);
+    color: var(--term-text);
+  }
+  html[data-ren-doppel="true"] .senrizan-term-window {
+    --term-bg: #0c0816;
+    --term-bar: #150e26;
+    --term-border: rgba(192, 132, 252, 0.52);
+    --term-dim: rgba(192, 132, 252, 0.22);
+    --term-text: #f3e8ff;
+    --term-muted: #a78bfa;
+    --term-accent: #c084fc;
+    --term-bright: #e9d5ff;
+    --term-rgb: 192, 132, 252;
+  }
+  .term-win-bar {
+    background: var(--term-bar);
+    border-bottom: 1px solid var(--term-dim);
+  }
+  .term-chip-bar {
+    background: rgba(var(--term-rgb), 0.04);
+    border-bottom: 1px solid var(--term-dim);
+    scrollbar-width: none;
+  }
+  .term-chip-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .term-chip {
+    border: 1px solid var(--term-dim);
+    background: rgba(var(--term-rgb), 0.06);
+    color: var(--term-muted);
+  }
+  .term-chip:hover {
+    border-color: var(--term-accent);
+    background: rgba(var(--term-rgb), 0.16);
+    color: var(--term-bright);
+  }
+  .term-input-bar {
+    background: var(--term-bar);
+    border-top: 1px solid var(--term-dim);
+  }
+  .term-cmd-input {
+    caret-color: var(--term-bright);
+  }
+  .term-cmd-input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  #term-screen {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--term-rgb), 0.35) transparent;
+  }
+  #term-screen::-webkit-scrollbar {
+    width: 5px;
+  }
+  #term-screen::-webkit-scrollbar-thumb {
+    background: rgba(var(--term-rgb), 0.35);
+    border-radius: 999px;
+  }
+  .term-match-row {
+    color: var(--term-text);
+  }
+  .term-match-row:hover {
+    background: rgba(var(--term-rgb), 0.09);
+  }
+  .term-match-row.is-active {
+    background: rgba(var(--term-rgb), 0.18);
+    color: var(--term-bright);
+  }
+  .term-match-mark {
+    background: rgba(var(--term-rgb), 0.28);
+    color: var(--term-bright);
+    border-radius: 2px;
+    padding: 0 2px;
+    font-weight: 700;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    if (window.__SENRIZAN_CMD_BOOTED__) return;
+    window.__SENRIZAN_CMD_BOOTED__ = true;
+
+    let indexData = null;
+    let loadingPromise = null;
+    let flatItems = [];
+    let activeIdx = 0;
+    let cmdHistory = [];
+    let histCursor = -1;
+    let bootedWelcome = false;
+
+    const ROUTE_DIRS = {
+      home: '/',
+      '~': '/',
+      '/': '/',
+      posts: '/posts',
+      '/posts': '/posts',
+      blog: '/posts',
+      logs: '/logs',
+      '/logs': '/logs',
+      archive: '/archive',
+      '/archive': '/archive',
+      friends: '/friends',
+      '/friends': '/friends',
+      about: '/about',
+      '/about': '/about',
+    };
+
+    const COMPLETIONS = [
+      'help',
+      'ls',
+      'ls posts',
+      'ls logs',
+      'cd posts',
+      'cd logs',
+      'cd archive',
+      'cd friends',
+      'cd about',
+      'cd ~',
+      'grep ',
+      'find ',
+      'neofetch',
+      'whoami',
+      'cat flag.txt',
+      'theme',
+      'theme light',
+      'theme dark',
+      'theme auto',
+      'bgm',
+      'bgm next',
+      'bgm prev',
+      'ren ',
+      'ask ',
+      'clear',
+      'exit',
+    ];
+
+    function getEls() {
+      return {
+        mask: document.getElementById('cmd-palette-mask'),
+        input: document.getElementById('cmd-palette-input'),
+        list: document.getElementById('cmd-palette-list'),
+        log: document.getElementById('term-history-log'),
+        screen: document.getElementById('term-screen'),
+        title: document.getElementById('term-win-title'),
+        prompt: document.getElementById('term-prompt-label'),
+        count: document.getElementById('cmd-palette-count'),
+        closeBtn: document.getElementById('term-win-close'),
+      };
+    }
+
+    function currentDirLabel() {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      if (p === '/') return '~';
+      return `~${p.length > 26 ? p.slice(0, 24) + '…' : p}`;
+    }
+
+    function syncPrompt() {
+      const { title, prompt } = getEls();
+      const dir = currentDirLabel();
+      if (title) title.textContent = `tooki@senrizan: ${dir}`;
+      if (prompt) prompt.textContent = `tooki@senrizan:${dir}$`;
+    }
+
+    function loadIndex() {
+      if (indexData) return Promise.resolve(indexData);
+      if (loadingPromise) return loadingPromise;
+      loadingPromise = fetch('/search-index.json')
+        .then((r) => (r.ok ? r.json() : { posts: [], logs: [] }))
+        .then((d) => {
+          indexData = {
+            posts: Array.isArray(d?.posts) ? d.posts : [],
+            logs: Array.isArray(d?.logs) ? d.logs : [],
+          };
+          return indexData;
+        })
+        .catch(() => {
+          loadingPromise = null;
+          return { posts: [], logs: [] };
+        });
+      return loadingPromise;
+    }
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function highlightMatch(text, query) {
+      const safe = esc(text);
+      if (!query) return safe;
+      const escapedQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try {
+        return safe.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark class="term-match-mark">$1</mark>');
+      } catch {
+        return safe;
+      }
+    }
+
+    function scrollToBottom() {
+      const { screen } = getEls();
+      if (screen) requestAnimationFrame(() => (screen.scrollTop = screen.scrollHeight));
+    }
+
+    function appendOutput(cmdText, bodyHtml) {
+      const { log } = getEls();
+      if (!log) return;
+      const block = document.createElement('div');
+      block.className = 'space-y-1';
+      if (cmdText !== null) {
+        const line = document.createElement('div');
+        line.className = 'flex items-center gap-2';
+        line.innerHTML = `<span class="text-[var(--term-bright)] font-semibold shrink-0">tooki@senrizan:${esc(currentDirLabel())}$</span><span class="text-[var(--term-text)] break-all">${esc(cmdText)}</span>`;
+        block.appendChild(line);
+      }
+      if (bodyHtml) {
+        const out = document.createElement('div');
+        out.className = 'pl-2 border-l border-[var(--term-dim)] text-[var(--term-text)]/90';
+        out.innerHTML = bodyHtml;
+        block.appendChild(out);
+      }
+      log.appendChild(block);
+      while (log.children.length > 18) log.removeChild(log.firstChild);
+      scrollToBottom();
+    }
+
+    function ensureWelcome() {
+      if (bootedWelcome) return;
+      bootedWelcome = true;
+      appendOutput(
+        null,
+        `<div class="text-[var(--term-bright)] font-semibold">Senrizan OS v2.4 // Tooki's Terminal</div>` +
+          `<div class="text-[var(--term-muted)]">直接打字秒搜全站笔记，或敲 <span class="text-[var(--term-accent)]">help</span> / <span class="text-[var(--term-accent)]">ls</span> / <span class="text-[var(--term-accent)]">neofetch</span> / <span class="text-[var(--term-accent)]">cat flag.txt</span></div>`,
+      );
+    }
+
+    function navigate(href) {
+      closePalette();
+      if (!href) return;
+      const tmp = document.createElement('a');
+      tmp.href = href;
+      tmp.style.display = 'none';
+      document.body.appendChild(tmp);
+      tmp.click();
+      tmp.remove();
+    }
+
+    function applyTheme(pref) {
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      const resolved = pref === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : pref;
+      try {
+        if (pref === 'auto') localStorage.removeItem('senrizan_theme');
+        else localStorage.setItem('senrizan_theme', pref);
+      } catch {}
+      document.documentElement.dataset.theme = resolved;
+      if (typeof window.__syncSenrizanThemeColor === 'function') {
+        window.__syncSenrizanThemeColor();
+      }
+      window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: resolved, pref } }));
+      return { pref, resolved };
+    }
+
+    function currentThemePref() {
+      try {
+        const s = localStorage.getItem('senrizan_theme');
+        if (s === 'light' || s === 'dark') return s;
+      } catch {}
+      return 'auto';
+    }
+
+    function shortCat(meta) {
+      const s = String(meta || '');
+      const parts = s.split('/').map((x) => x.trim()).filter(Boolean);
+      return parts.slice(-1)[0] || s;
+    }
+
+    function renderMatches(queryRaw) {
+      const { list, count } = getEls();
+      if (!list) return;
+      const trimmed = (queryRaw || '').trim();
+      const lower = trimmed.toLowerCase();
+
+      // Determine search term if user typed direct keyword or grep/find
+      let q = '';
+      let mode = 'default';
+      if (!trimmed) {
+        mode = 'default';
+      } else if (/^(grep|find)\s+/i.test(trimmed)) {
+        mode = 'search';
+        q = trimmed.replace(/^(grep|find)\s+/i, '').trim().toLowerCase();
+      } else if (/^(help|\?|ls|ll|cd|neofetch|whoami|cat|open|flag|theme|bgm|ren|ask|clear|cls|exit|quit|q|sudo|rm)(\s|$)/i.test(trimmed)) {
+        mode = 'command';
+      } else {
+        mode = 'search';
+        q = lower;
+      }
+
+      flatItems = [];
+      if (mode === 'command') {
+        list.innerHTML = `<div class="pt-1 text-[11px] text-[var(--term-muted)]">↵ 按 Enter 执行命令 · Tab 自动补全</div>`;
+        if (count) count.textContent = 'CMD';
+        return;
+      }
+
+      const posts = indexData?.posts || [];
+      const logs = indexData?.logs || [];
+
+      if (mode === 'default') {
+        flatItems = posts.slice(0, 6).map((p) => ({
+          kind: 'POST',
+          title: p.title,
+          date: p.date,
+          cat: shortCat(p.meta),
+          href: p.href,
+        }));
+      } else {
+        const postHits = posts
+          .filter((p) => `${p.title} ${p.meta} ${(p.tags || []).join(' ')} ${p.desc}`.toLowerCase().includes(q))
+          .slice(0, 12)
+          .map((p) => ({
+            kind: 'POST',
+            title: p.title,
+            date: p.date,
+            cat: shortCat(p.meta),
+            href: p.href,
+          }));
+        const logHits = logs
+          .filter((l) => `${l.title} ${l.meta} ${(l.tags || []).join(' ')} ${l.desc}`.toLowerCase().includes(q))
+          .slice(0, 6)
+          .map((l) => ({
+            kind: 'LOG',
+            title: l.title,
+            date: l.date,
+            cat: shortCat(l.meta),
+            href: l.href,
+          }));
+        flatItems = [...postHits, ...logHits];
+      }
+
+      if (activeIdx >= flatItems.length) activeIdx = 0;
+
+      if (!flatItems.length) {
+        list.innerHTML = indexData
+          ? `<div class="py-2 text-[var(--term-muted)]">grep: no matches for <span class="text-[var(--term-accent)]">"${esc(q)}"</span> — 试试输入 <span class="text-[var(--term-accent)]">ren ${esc(q)}</span> 直接问五十铃怜</div>`
+          : `<div class="py-2 text-[var(--term-muted)]">loading /search-index.json ...</div>`;
+        if (count) count.textContent = '0 项';
+        return;
+      }
+
+      const header =
+        mode === 'default'
+          ? `// recent notes (${posts.length} posts · ${logs.length} logs)`
+          : `// grep "${esc(q)}" — ${flatItems.length} matches`;
+
+      let html = `<div class="text-[11px] text-[var(--term-muted)] pb-1 border-b border-[var(--term-dim)]/70">${header}</div>`;
+      flatItems.forEach((row, idx) => {
+        const isAct = idx === activeIdx;
+        const num = String(idx + 1).padStart(2, '0');
+        const tag = row.kind === 'LOG' ? 'LOG ' : 'POST';
+        html += `<button type="button" data-cmd-idx="${idx}" class="term-match-row w-full text-left px-2 py-1.5 rounded flex items-center justify-between gap-3 cursor-pointer transition-colors ${isAct ? 'is-active' : ''}">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-3 shrink-0 text-[var(--term-bright)]">${isAct ? '▸' : ' '}</span>
+            <span class="text-[var(--term-muted)] shrink-0 tabular-nums">[${num}]</span>
+            <span class="text-[10px] px-1 rounded border border-[var(--term-dim)] text-[var(--term-accent)] shrink-0">${tag}</span>
+            <span class="truncate">${highlightMatch(row.title, q)}</span>
+          </span>
+          <span class="hidden sm:flex items-center gap-2.5 shrink-0 text-[11px] text-[var(--term-muted)] tabular-nums">
+            <span class="max-w-[110px] truncate">${esc(row.cat)}</span>
+            <span>${esc(row.date)}</span>
+          </span>
+        </button>`;
+      });
+
+      list.innerHTML = html;
+      if (count) count.textContent = `${flatItems.length} 项`;
+      list.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-cmd-idx') || 0);
+          const item = flatItems[idx];
+          if (item?.href) navigate(item.href);
+        });
+      });
+    }
+
+    function executeCommand(rawInput) {
+      const cmd = rawInput.trim();
+      if (!cmd) return;
+      cmdHistory.push(cmd);
+      if (cmdHistory.length > 30) cmdHistory.shift();
+      histCursor = -1;
+
+      const lower = cmd.toLowerCase();
+      const parts = cmd.split(/\s+/);
+      const bin = parts[0].toLowerCase();
+      const arg = cmd.slice(parts[0].length).trim();
+
+      // Easter egg: sudo rm -rf /
+      if (/^(sudo\s+)?rm\s+(-[a-z]*r[a-z]*\s+)?(\/|\*|\.)/i.test(cmd)) {
+        appendOutput(
+          cmd,
+          `<span class="text-purple-300 font-semibold">[ren-guard]</span> ……那个、请不要把 Tooki 辛苦写的笔记删掉呀 🍀💦 <span class="text-rose-400">(Permission denied)</span>`,
+        );
+        return;
+      }
+
+      if (bin === 'clear' || bin === 'cls') {
+        const { log } = getEls();
+        if (log) log.innerHTML = '';
+        return;
+      }
+
+      if (bin === 'exit' || bin === 'quit' || bin === 'q') {
+        closePalette();
+        return;
+      }
+
+      if (bin === 'help' || bin === '?') {
+        appendOutput(
+          cmd,
+          `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+            <div><span class="text-[var(--term-bright)]">&lt;关键词&gt;</span> <span class="text-[var(--term-muted)]">— 直接秒搜文章/发癫纪录</span></div>
+            <div><span class="text-[var(--term-bright)]">ls [posts|logs]</span> <span class="text-[var(--term-muted)]">— 列出最近条目</span></div>
+            <div><span class="text-[var(--term-bright)]">cd &lt;栏目&gt;</span> <span class="text-[var(--term-muted)]">— posts/logs/archive/friends/about</span></div>
+            <div><span class="text-[var(--term-bright)]">cat &lt;序号&gt;</span> <span class="text-[var(--term-muted)]">— 打开列表第 N 篇</span></div>
+            <div><span class="text-[var(--term-bright)]">neofetch</span> <span class="text-[var(--term-muted)]">— 站点与作者名片</span></div>
+            <div><span class="text-[var(--term-bright)]">theme [light|dark|auto]</span> <span class="text-[var(--term-muted)]">— 切换主题</span></div>
+            <div><span class="text-[var(--term-bright)]">bgm [next|prev]</span> <span class="text-[var(--term-muted)]">— 控制背景音乐</span></div>
+            <div><span class="text-[var(--term-bright)]">ren [问题]</span> <span class="text-[var(--term-muted)]">— 唤起/提问五十铃怜</span></div>
+            <div><span class="text-[var(--term-bright)]">cat flag.txt</span> <span class="text-[var(--term-muted)]">— 嗯？好像有啥</span></div>
+            <div><span class="text-[var(--term-bright)]">clear / exit</span> <span class="text-[var(--term-muted)]">— 清屏 / 关闭终端</span></div>
+          </div>`,
+        );
+        return;
+      }
+
+      if (bin === 'whoami' || bin === 'neofetch') {
+        const postCnt = indexData?.posts?.length ?? 45;
+        const logCnt = indexData?.logs?.length ?? 3;
+        const themeCur = document.documentElement.dataset.theme || 'light';
+        appendOutput(
+          cmd,
+          `<div class="flex flex-col sm:flex-row gap-4 items-start py-0.5">
+            <pre class="text-[var(--term-accent)] leading-tight text-[11px] m-0 select-none">   ╭─────╮
+  ╭╯ 🍀  ╰╮
+  │  T00  │
+  │  k 1  │
+  ╰───────╯</pre>
+            <div class="space-y-0.5 text-xs">
+              <div class="text-[var(--term-bright)] font-bold">tooki@senrizan</div>
+              <div class="text-[var(--term-muted)]">──────────────────</div>
+              <div><span class="text-[var(--term-accent)]">Host:</span> 千里山中 (tookiii.me)</div>
+              <div><span class="text-[var(--term-accent)]">Stack:</span> Astro 7 · React 19 · Tailwind 4</div>
+              <div><span class="text-[var(--term-accent)]">Focus:</span> CTF Reverse / ASM / Crypto</div>
+              <div><span class="text-[var(--term-accent)]">Mascot:</span> 五十铃怜 (Gemini 4 Helium)</div>
+              <div><span class="text-[var(--term-accent)]">Theme:</span> ${esc(themeCur)} (pref: ${esc(currentThemePref())})</div>
+              <div><span class="text-[var(--term-accent)]">Archive:</span> ${postCnt} Posts · ${logCnt} Logs</div>
+            </div>
+          </div>`,
+        );
+        return;
+      }
+
+      if (lower === 'flag' || lower === 'cat flag.txt' || lower === 'cat /flag' || lower === 'cat flag') {
+        appendOutput(
+          cmd,
+          `<span class="text-[var(--term-bright)] font-bold">flag{w3lc0m3_t0_s3nr1z4n_t00k1_t3rm1n4l_🍀}</span>`,
+        );
+        return;
+      }
+
+      if (bin === 'ls' || bin === 'll') {
+        const target = arg.toLowerCase();
+        const pool = target === 'logs' ? indexData?.logs || [] : indexData?.posts || [];
+        const label = target === 'logs' ? 'logs' : 'posts';
+        if (!pool.length) {
+          appendOutput(cmd, `<span class="text-[var(--term-muted)]">索引加载中，稍等一秒再敲试试…</span>`);
+          return;
+        }
+        const rows = pool.slice(0, 8).map(
+          (item, i) =>
+            `<button type="button" data-ls-href="${esc(item.href)}" class="block w-full text-left hover:text-[var(--term-bright)] cursor-pointer"><span class="text-[var(--term-muted)]">${String(i + 1).padStart(2, '0')}  ${esc(item.date)}  </span><span class="text-[var(--term-accent)]">${esc(shortCat(item.meta))}</span>  ${esc(item.title)}</button>`,
+        );
+        appendOutput(cmd, `<div class="space-y-0.5"><div class="text-[var(--term-muted)]">total ${pool.length} in ~/${label}</div>${rows.join('')}</div>`);
+        const { log } = getEls();
+        log?.querySelectorAll('[data-ls-href]').forEach((btn) => {
+          if (btn.dataset.bound) return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', () => navigate(btn.getAttribute('data-ls-href')));
+        });
+        return;
+      }
+
+      if (bin === 'cd') {
+        const dest = arg.toLowerCase() || '~';
+        const route = ROUTE_DIRS[dest] || ROUTE_DIRS[dest.replace(/^\/+|\/+$/g, '')];
+        if (dest === '..') {
+          appendOutput(cmd, `<span class="text-[var(--term-accent)]">cd /</span> [200 OK]`);
+          setTimeout(() => navigate('/'), 160);
+          return;
+        }
+        if (route) {
+          appendOutput(cmd, `<span class="text-[var(--term-accent)]">mounting ${esc(route)} ... [200 OK]</span>`);
+          setTimeout(() => navigate(route), 160);
+        } else {
+          appendOutput(
+            cmd,
+            `<span class="text-rose-400">cd: ${esc(arg)}: No such directory</span> (可选: posts, logs, archive, friends, about, ~)`,
+          );
+        }
+        return;
+      }
+
+      if (bin === 'open' || bin === 'cat') {
+        const idx = parseInt(arg, 10) - 1;
+        if (!Number.isNaN(idx) && flatItems[idx]?.href) {
+          appendOutput(cmd, `<span class="text-[var(--term-accent)]">opening ${esc(flatItems[idx].title)} ...</span>`);
+          setTimeout(() => navigate(flatItems[idx].href), 140);
+          return;
+        }
+        appendOutput(cmd, `<span class="text-rose-400">${esc(bin)}: ${esc(arg || '(empty)')}: No such file</span> (试试 cat flag.txt 或 cat 1)`);
+        return;
+      }
+
+      if (bin === 'theme') {
+        const cur = currentThemePref();
+        const want = arg.toLowerCase();
+        const nextPref =
+          want === 'light' || want === 'dark' || want === 'auto'
+            ? want
+            : cur === 'auto'
+              ? 'light'
+              : cur === 'light'
+                ? 'dark'
+                : 'auto';
+        const res = applyTheme(nextPref);
+        appendOutput(cmd, `theme switched → <span class="text-[var(--term-bright)] font-semibold">${esc(res.pref)}</span> (active: ${esc(res.resolved)})`);
+        return;
+      }
+
+      if (bin === 'bgm') {
+        const sub = arg.toLowerCase();
+        if (sub === 'next') {
+          document.getElementById('bgm-next')?.click();
+          appendOutput(cmd, `bgm: skipped to next track ⏭`);
+        } else if (sub === 'prev') {
+          document.getElementById('bgm-prev')?.click();
+          appendOutput(cmd, `bgm: returned to previous track ⏮`);
+        } else {
+          document.getElementById('bgm-play-btn')?.click();
+          appendOutput(cmd, `bgm: toggled play/pause ♪`);
+        }
+        return;
+      }
+
+      if (bin === 'ren' || bin === 'ask') {
+        closePalette();
+        if (arg) {
+          window.dispatchEvent(new CustomEvent('ren:ask', { detail: { prompt: arg, autoSend: true } }));
+        } else {
+          window.dispatchEvent(new CustomEvent('ren:ask', { detail: { prompt: '', autoSend: false } }));
+        }
+        return;
+      }
+
+      if (bin === 'grep' || bin === 'find') {
+        if (flatItems[activeIdx]?.href) {
+          navigate(flatItems[activeIdx].href);
+          return;
+        }
+        appendOutput(cmd, `<span class="text-[var(--term-muted)]">no matches for "${esc(arg)}"</span>`);
+        return;
+      }
+
+      // Unknown text falls back to opening the highlighted match, or helpful shell hint
+      if (flatItems[activeIdx]?.href) {
+        navigate(flatItems[activeIdx].href);
+        return;
+      }
+      appendOutput(cmd, `<span class="text-rose-400">bash: ${esc(bin)}: command not found</span> — 输入 <span class="text-[var(--term-accent)]">help</span> 查看可用指令`);
+    }
+
+    function openPalette() {
+      const { mask, input } = getEls();
+      if (!mask || !input) return;
+      syncPrompt();
+      ensureWelcome();
+      mask.classList.remove('hidden');
+      activeIdx = 0;
+      input.value = '';
+      renderMatches('');
+      requestAnimationFrame(() => input.focus());
+      loadIndex().then(() => {
+        if (!mask.classList.contains('hidden')) renderMatches(input.value);
+      });
+    }
+
+    function closePalette() {
+      const { mask } = getEls();
+      if (mask) mask.classList.add('hidden');
+    }
+
+    function isEditableTarget(el) {
+      if (!(el instanceof Element)) return false;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (el.getAttribute('contenteditable') === 'true' || el.closest('[contenteditable="true"]')) return true;
+      return false;
+    }
+
+    function bindEvents() {
+      const { mask, input, closeBtn } = getEls();
+      if (!mask || !input || mask.dataset.bound === '1') return;
+      mask.dataset.bound = '1';
+
+      mask.addEventListener('click', (e) => {
+        if (e.target === mask) closePalette();
+      });
+      closeBtn?.addEventListener('click', closePalette);
+
+      mask.querySelectorAll('[data-term-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cmd = chip.getAttribute('data-term-chip') || '';
+          input.value = '';
+          executeCommand(cmd);
+          renderMatches('');
+          input.focus();
+        });
+      });
+
+      input.addEventListener('input', () => {
+        activeIdx = 0;
+        renderMatches(input.value);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePalette();
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          const val = input.value;
+          const lower = val.toLowerCase();
+          if (!lower) return;
+          const hit = COMPLETIONS.find((c) => c.startsWith(lower) && c !== lower);
+          if (hit) {
+            input.value = hit;
+            renderMatches(hit);
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (flatItems.length) {
+            activeIdx = (activeIdx + 1) % flatItems.length;
+            renderMatches(input.value);
+          } else if (cmdHistory.length && histCursor > -1) {
+            histCursor = histCursor - 1;
+            input.value = histCursor === -1 ? '' : cmdHistory[cmdHistory.length - 1 - histCursor];
+            renderMatches(input.value);
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (flatItems.length) {
+            activeIdx = (activeIdx - 1 + flatItems.length) % flatItems.length;
+            renderMatches(input.value);
+          } else if (cmdHistory.length) {
+            histCursor = Math.min(cmdHistory.length - 1, histCursor + 1);
+            input.value = cmdHistory[cmdHistory.length - 1 - histCursor];
+            renderMatches(input.value);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const raw = input.value.trim();
+          if (!raw) {
+            if (flatItems[activeIdx]?.href) navigate(flatItems[activeIdx].href);
+            return;
+          }
+          const isExplicitCmd = /^(help|\?|ls|ll|cd|neofetch|whoami|cat|open|flag|theme|bgm|ren|ask|clear|cls|exit|quit|q|sudo|rm)(\s|$)/i.test(raw);
+          if (!isExplicitCmd && flatItems[activeIdx]?.href) {
+            navigate(flatItems[activeIdx].href);
+            return;
+          }
+          input.value = '';
+          executeCommand(raw);
+          renderMatches('');
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      const { mask } = getEls();
+      const isOpen = Boolean(mask && !mask.classList.contains('hidden'));
+
+      // `/` key opens terminal when not typing in an editable control
+      if (
+        e.key === '/' &&
+        !isOpen &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isEditableTarget(document.activeElement)
+      ) {
+        e.preventDefault();
+        openPalette();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closePalette();
+        else openPalette();
+      } else if (e.key === 'Escape' && isOpen) {
+        closePalette();
+      }
+    });
+
+    window.openSenrizanCmdPalette = openPalette;
+    window.preloadSenrizanCmdIndex = loadIndex;
+    document.addEventListener('astro:before-swap', closePalette);
+    document.addEventListener('astro:page-load', () => {
+      bindEvents();
+      syncPrompt();
+    });
+    bindEvents();
+  })();
+</script>

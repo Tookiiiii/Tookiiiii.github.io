@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { siteConfig } from '@/config/site';
+import { getCategoryBreadcrumb } from '@/data/taxonomy';
 
 const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
   (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
@@ -11,7 +12,9 @@ const allLogs = (await getCollection('logs')).sort(
   (a, b) => Number(b.data.pinned) - Number(a.data.pinned) || b.data.date.valueOf() - a.data.date.valueOf(),
 );
 
-const recentPosts = allPosts.slice(0, 6);
+const recentPosts = allPosts.slice(0, 5);
+const featuredPost = recentPosts[0];
+const gridPosts = recentPosts.slice(1);
 const recentLogs = allLogs.slice(0, 3);
 
 const fmtDate = (d: Date) =>
@@ -41,17 +44,13 @@ const kindLabels: Record<string, string> = {
           {siteConfig.bio}
         </p>
 
-        <div class="flex flex-wrap gap-2 pt-0.5 font-term text-xs text-[var(--text-muted)]">
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
-            POSTS: <strong class="text-[var(--accent-bright)]">{allPosts.length}</strong>
-          </span>
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
-            发癫纪录: <strong class="text-[var(--accent-bright)]">{allLogs.length}</strong>
-          </span>
-          <span class="px-2.5 py-1 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
-            BGM: <strong class="text-[var(--accent-bright)]">{siteConfig.bgmTracks.length} TRACKS</strong>
-          </span>
-        </div>
+        <p class="font-term text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1">
+          <span><strong class="text-[var(--accent-bright)] tabular-nums">{allPosts.length}</strong> 篇笔记</span>
+          <span class="opacity-45">·</span>
+          <span><strong class="text-[var(--accent-bright)] tabular-nums">{allLogs.length}</strong> 条发癫纪录</span>
+          <span class="opacity-45">·</span>
+          <span><strong class="text-[var(--accent-bright)] tabular-nums">{siteConfig.bgmTracks.length}</strong> 首常驻 BGM</span>
+        </p>
       </div>
 
       <!-- Primary Actions -->
@@ -71,19 +70,26 @@ const kindLabels: Record<string, string> = {
       </div>
     </div>
 
-    <!-- Right Pure Vector Art Frame (Click to morph; zero noisy telemetry text) -->
+    <!-- Right Pure Vector Art Frame (Click to morph; transparent stage reveals crisp z-0 canvas) -->
     <div
       id="hero-morph-anchor"
       role="button"
       tabindex="0"
       aria-label="点击切换几何图案"
       title="点击切换几何图案"
-      class="lg:col-span-5 relative min-h-[240px] lg:min-h-[280px] rounded-lg border border-[var(--border-mid)] bg-[var(--bg-viewport)] cursor-pointer group overflow-hidden shadow-[var(--panel-shadow)]"
+      style="background: var(--bg-viewport);"
+      class="lg:col-span-5 relative min-h-[248px] lg:min-h-[288px] rounded-lg border border-[var(--border-mid)] cursor-pointer group overflow-hidden shadow-[var(--panel-shadow)]"
     >
       <span class="pointer-events-none absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-[var(--accent)]"></span>
       <span class="pointer-events-none absolute top-0 right-0 w-3.5 h-3.5 border-t-2 border-r-2 border-[var(--accent)]"></span>
       <span class="pointer-events-none absolute bottom-0 left-0 w-3.5 h-3.5 border-b-2 border-l-2 border-[var(--accent)]"></span>
       <span class="pointer-events-none absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[var(--accent)]"></span>
+      <span
+        id="hero-morph-readout"
+        class="pointer-events-none absolute bottom-2.5 right-3 font-term text-xs text-[var(--text-muted)] group-hover:text-[var(--accent-bright)] transition-colors tabular-nums"
+      >
+        点击切换 ↻
+      </span>
     </div>
   </section>
 
@@ -102,59 +108,158 @@ const kindLabels: Record<string, string> = {
       </div>
 
       <div class="space-y-4">
-        {recentPosts.map((post) => (
-          <a
-            href={`/posts/${post.id}`}
-            class="group term-panel rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-stretch"
-          >
-            {post.data.cover && (
-              <div class="relative sm:w-44 h-36 sm:h-auto shrink-0 rounded-md overflow-hidden border border-[var(--border-dim)] bg-[var(--bg-subtle)]">
-                <img
-                  src={post.data.cover}
-                  alt={post.data.title}
-                  loading="lazy"
-                  style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
-                  class="w-full h-full object-cover anime-observe-img"
-                />
-              </div>
-            )}
+        {/* Featured Hero Post Card */}
+        {featuredPost && (() => {
+          const fCrumbs = getCategoryBreadcrumb(featuredPost.data.category);
+          const fCrumbText = fCrumbs.map((c) => c.label).join(' / ');
+          const fIcon = fCrumbs[fCrumbs.length - 1]?.icon || '📄';
+          return (
+            <a
+              href={`/posts/${featuredPost.id}`}
+              data-vt-card={featuredPost.id}
+              class="group term-panel-accent rounded-lg overflow-hidden flex flex-col sm:flex-row items-stretch hover:border-[var(--border-bright)] transition-[border-color,box-shadow] duration-200"
+            >
+              {featuredPost.data.cover ? (
+                <div
+                  data-vt-cover
+                  class="relative sm:w-[44%] h-48 sm:h-auto shrink-0 overflow-hidden border-b sm:border-b-0 sm:border-r border-[var(--border-dim)] bg-[var(--bg-subtle)]"
+                >
+                  <img
+                    src={featuredPost.data.cover}
+                    alt={featuredPost.data.title}
+                    decoding="async"
+                    style={`object-position: ${featuredPost.data.coverPosition || '50% 20%'};`}
+                    class="w-full h-full object-cover anime-observe-img"
+                  />
+                </div>
+              ) : (
+                <div
+                  data-vt-cover
+                  class="post-blueprint-cover relative sm:w-[44%] h-40 sm:h-auto shrink-0 overflow-hidden border-b sm:border-b-0 sm:border-r border-[var(--border-dim)] flex flex-col items-center justify-center p-4"
+                >
+                  <span class="text-4xl opacity-80" aria-hidden="true">{fIcon}</span>
+                  <span class="mt-2 font-term text-xs text-[var(--text-muted)] truncate max-w-full">
+                    ~/{featuredPost.id}
+                  </span>
+                </div>
+              )}
 
-            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
-              <div>
-                <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)] mb-1.5">
-                  <span class="text-[var(--accent)] font-medium">{post.data.category}</span>
-                  <span>·</span>
-                  <span class="font-term">{fmtDate(post.data.date)}</span>
-                  {post.data.pinned && (
-                    <span class="px-1.5 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.12)] text-[var(--accent-bright)] text-[10px]">
-                      置顶
-                    </span>
+              <div class="flex-1 min-w-0 p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+                    <span class="text-[var(--accent)] font-medium">{fCrumbText}</span>
+                    <span class="opacity-50">·</span>
+                    <span class="font-term tabular-nums">{fmtDate(featuredPost.data.date)}</span>
+                    {featuredPost.data.pinned && (
+                      <span class="font-term text-[var(--accent-bright)] font-semibold">★ 置顶</span>
+                    )}
+                  </div>
+
+                  <h3
+                    data-vt-title
+                    class="text-lg sm:text-xl font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug"
+                  >
+                    {featuredPost.data.title}
+                  </h3>
+
+                  {featuredPost.data.description && (
+                    <p class="text-sm text-[var(--text-body)] line-clamp-3 leading-relaxed">
+                      {featuredPost.data.description}
+                    </p>
                   )}
                 </div>
 
-                <h3 class="text-base sm:text-lg font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug">
-                  {post.data.title}
-                </h3>
-
-                {post.data.description && (
-                  <p class="mt-1.5 text-xs sm:text-sm text-[var(--text-body)] line-clamp-2 leading-relaxed">
-                    {post.data.description}
-                  </p>
+                {featuredPost.data.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-dim)]/60 font-term text-xs text-[var(--text-muted)]">
+                    {featuredPost.data.tags.slice(0, 4).map((tag) => (
+                      <span class="group-hover:text-[var(--accent-soft)] transition-colors">#{tag}</span>
+                    ))}
+                  </div>
                 )}
               </div>
+            </a>
+          );
+        })()}
 
-              {post.data.tags.length > 0 && (
-                <div class="flex flex-wrap gap-1.5 pt-1">
-                  {post.data.tags.map((tag) => (
-                    <span class="text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)] group-hover:border-[var(--border-mid)] group-hover:text-[var(--accent-soft)] transition-colors">
-                      #{tag}
+        {/* Secondary 2-Column Balanced Post Cards */}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {gridPosts.map((post) => {
+            const pCrumbs = getCategoryBreadcrumb(post.data.category);
+            const pCrumbText = pCrumbs.map((c) => c.label).join(' / ');
+            const pIcon = pCrumbs[pCrumbs.length - 1]?.icon || '📄';
+            return (
+              <a
+                href={`/posts/${post.id}`}
+                data-vt-card={post.id}
+                class="group term-panel rounded-lg overflow-hidden flex flex-col"
+              >
+                {post.data.cover ? (
+                  <div
+                    data-vt-cover
+                    class="relative h-36 overflow-hidden border-b border-[var(--border-dim)] bg-[var(--bg-subtle)]"
+                  >
+                    <img
+                      src={post.data.cover}
+                      alt={post.data.title}
+                      loading="lazy"
+                      decoding="async"
+                      style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
+                      class="w-full h-full object-cover anime-observe-img"
+                    />
+                    <span class="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-xs text-[var(--accent-soft)] font-medium">
+                      {pCrumbText}
                     </span>
-                  ))}
+                  </div>
+                ) : (
+                  <div
+                    data-vt-cover
+                    class="post-blueprint-cover relative h-36 overflow-hidden border-b border-[var(--border-dim)] flex flex-col items-center justify-center p-4"
+                  >
+                    <span class="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-xs text-[var(--accent-soft)] font-medium">
+                      {pCrumbText}
+                    </span>
+                    <span class="text-3xl opacity-75" aria-hidden="true">{pIcon}</span>
+                    <span class="mt-1.5 font-term text-xs text-[var(--text-muted)] truncate max-w-[90%]">
+                      ~/{post.id}
+                    </span>
+                  </div>
+                )}
+
+                <div class="p-4 flex-1 flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] mb-1">
+                      <span class="font-term tabular-nums">{fmtDate(post.data.date)}</span>
+                      {post.data.pinned && (
+                        <span class="font-term text-[var(--accent-bright)] font-semibold">★ 置顶</span>
+                      )}
+                    </div>
+
+                    <h3
+                      data-vt-title
+                      class="text-base font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug line-clamp-2"
+                    >
+                      {post.data.title}
+                    </h3>
+
+                    {post.data.description && (
+                      <p class="mt-1.5 text-xs sm:text-sm text-[var(--text-body)] line-clamp-2 leading-relaxed">
+                        {post.data.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {post.data.tags.length > 0 && (
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-dim)]/50 font-term text-xs text-[var(--text-muted)]">
+                      {post.data.tags.slice(0, 3).map((tag) => (
+                        <span class="group-hover:text-[var(--accent-soft)] transition-colors">#{tag}</span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </a>
-        ))}
+              </a>
+            );
+          })}
+        </div>
       </div>
     </div>
 
@@ -205,29 +310,29 @@ const kindLabels: Record<string, string> = {
           </a>
         </div>
 
-        <div class="space-y-3.5">
+        <div class="divide-y divide-[var(--border-dim)]/70">
           {recentLogs.map((log) => (
             <a
               href={`/logs/${log.id}`}
-              class="block group p-3 rounded-md border border-[var(--border-dim)]/80 hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] transition-colors"
+              class="block group py-3.5 pl-3 -ml-3 pr-2 border-l-2 border-transparent hover:border-[var(--accent)] hover:bg-[var(--bg-subtle)] rounded-r-md transition-[border-color,background-color]"
             >
-              <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-1">
+              <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
                 <span class="text-[var(--accent)] font-medium">{kindLabels[log.data.kind] ?? log.data.kind}</span>
-                <span class="font-term text-[10px]">{fmtDate(log.data.date)}</span>
+                <span class="font-term tabular-nums">{fmtDate(log.data.date)}</span>
               </div>
-              <div class="text-xs font-semibold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors">
+              <div class="text-sm font-semibold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors">
                 {log.data.title}
               </div>
               {log.data.summary && (
-                <p class="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+                <p class="mt-1 text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                   {log.data.summary}
                 </p>
               )}
               {log.data.photos.length > 0 && (
-                <div class="mt-2 grid grid-cols-3 gap-1.5">
+                <div class="mt-2.5 grid grid-cols-3 gap-1.5">
                   {log.data.photos.slice(0, 3).map((p) => (
                     <div class="aspect-square rounded overflow-hidden border border-[var(--border-dim)]">
-                      <img src={p.src} alt={p.caption || log.data.title} loading="lazy" class="w-full h-full object-cover anime-observe-img" />
+                      <img src={p.src} alt={p.caption || log.data.title} loading="lazy" decoding="async" class="w-full h-full object-cover anime-observe-img" />
                     </div>
                   ))}
                 </div>

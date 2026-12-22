@@ -40,6 +40,11 @@ export default defineConfig({
     shikiConfig: {
       theme: 'vitesse-dark',
       wrap: false,
+      langAlias: {
+        vbscript: 'vb',
+        brainfuck: 'plaintext',
+        renpy: 'python',
+      },
     },
   },
   vite: {

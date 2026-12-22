@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import GiscusComments from '@/components/GiscusComments.astro';
 import KnowledgeTree from '@/components/KnowledgeTree.astro';
+import KatexStyles from '@/components/KatexStyles.astro';
 import {
   buildKnowledgeTree,
   getCategoryBreadcrumb,
@@ -38,6 +39,7 @@ const breadcrumbs = getCategoryBreadcrumb(post.data.category);
 
 const words = (post.body || '').replace(/\s+/g, '').length;
 const readMins = Math.max(1, Math.round(words / 420));
+const hasMath = /\$\$?[^$\n]+\$?|\\\[|\\\(|\\begin\{/.test(post.body || '');
 
 const fmtDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -51,6 +53,8 @@ const fmtDate = (d: Date) =>
   publishedTime={post.data.date}
   wide
 >
+  {hasMath && <KatexStyles />}
+  <div id="article-read-progress" aria-hidden="true"></div>
   <div class="flex flex-col xl:flex-row gap-6 items-start">
     <!-- Left Sticky Knowledge Base Tree (Desktop xl+) -->
     <aside class="hidden xl:block w-[296px] 2xl:w-[312px] shrink-0 sticky top-24">
@@ -108,10 +112,14 @@ const fmtDate = (d: Date) =>
 
         <div class="term-panel-accent rounded-lg overflow-hidden">
           {post.data.cover && (
-            <div class="anime-observe-wrap relative h-52 sm:h-64 overflow-hidden border-b border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+            <div
+              data-article-cover={post.id}
+              class="anime-observe-wrap relative h-52 sm:h-64 overflow-hidden border-b border-[var(--border-dim)] bg-[var(--bg-subtle)]"
+            >
               <img
                 src={post.data.cover}
                 alt={post.data.title}
+                decoding="async"
                 style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
                 class="w-full h-full object-cover anime-observe-img"
               />
@@ -126,12 +134,15 @@ const fmtDate = (d: Date) =>
                   {breadcrumbs.map((c) => c.label).join(' / ')}
                 </span>
                 <span>·</span>
-                <span class="font-term">{fmtDate(post.data.date)}</span>
+                <span class="font-term tabular-nums">{fmtDate(post.data.date)}</span>
                 <span>·</span>
                 <span>约 {readMins} 分钟阅读</span>
               </div>
 
-              <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] leading-tight">
+              <h1
+                data-article-title={post.id}
+                class="text-2xl sm:text-3xl font-bold text-[var(--text-heading)] leading-tight"
+              >
                 {post.data.title}
               </h1>
 
@@ -204,21 +215,27 @@ const fmtDate = (d: Date) =>
         </div>
       </article>
 
-      <!-- Right Sticky TOC -->
+      <!-- Right Sticky TOC (sized to clear bottom-right Ren mascot cleanly) -->
       {tocHeadings.length > 0 && (
         <aside class="hidden lg:block w-[220px] xl:w-[230px] shrink-0 sticky top-24">
-          <div class="term-panel rounded-lg p-4 space-y-3 max-h-[calc(100vh-12rem)] overflow-y-auto kt-scroll">
+          <div
+            id="article-toc-scroll"
+            class="term-panel rounded-lg p-4 space-y-3 max-h-[calc(100vh-18.5rem)] overflow-y-auto kt-scroll"
+          >
             <div class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
               <span class="text-[var(--accent)]">&gt;_</span>
               <span>TOC</span>
             </div>
-            <ul id="article-toc-list" class="space-y-1.5 text-xs">
+            <ul id="article-toc-list" class="space-y-0.5 text-xs border-l border-[var(--border-dim)]">
               {tocHeadings.map((h) => (
-                <li class={h.depth === 3 ? 'pl-3' : ''}>
+                <li>
                   <a
                     href={`#${h.slug}`}
                     data-toc-slug={h.slug}
-                    class="toc-link block py-0.5 text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors leading-snug"
+                    class:list={[
+                      'toc-link block py-1 pr-2 -ml-px border-l-2 border-transparent text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-[color,border-color,background-color] leading-snug rounded-r',
+                      h.depth === 3 ? 'pl-5' : 'pl-2.5',
+                    ]}
                   >
                     {h.text}
                   </a>
@@ -234,16 +251,44 @@ const fmtDate = (d: Date) =>
 
 <script is:inline>
   document.addEventListener('astro:page-load', () => {
-    // 1. Copy buttons on code blocks
-    const blocks = document.querySelectorAll('#article-prose pre');
-    blocks.forEach((pre) => {
-      if (pre.dataset.copyBound) return;
+    const prose = document.getElementById('article-prose');
+
+    // 1. Terminal header bar + pinned COPY button on code blocks (preserves dev data-lle/data-src attrs)
+    document.querySelectorAll('#article-prose pre, #log-prose pre').forEach((pre) => {
+      if (pre.dataset.copyBound === '1') return;
       pre.dataset.copyBound = '1';
+      if (pre.parentElement?.classList.contains('code-term-frame')) return;
+
+      const frame = document.createElement('div');
+      frame.className = 'code-term-frame';
+      Array.from(pre.attributes).forEach((attr) => {
+        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
+          frame.setAttribute(attr.name, attr.value);
+        }
+      });
+
+      const bar = document.createElement('div');
+      bar.className = 'code-term-bar';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2.5 min-w-0';
+      const dots = document.createElement('span');
+      dots.className = 'code-term-dots';
+      dots.innerHTML =
+        '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
+      const langEl = document.createElement('span');
+      const rawLang =
+        pre.getAttribute('data-language') ||
+        (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
+      langEl.textContent = (rawLang || 'text').toUpperCase();
+      langEl.className = 'truncate opacity-85 tracking-wider';
+      left.appendChild(dots);
+      left.appendChild(langEl);
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = 'COPY';
-      btn.className =
-        'absolute top-2 right-2 px-2 py-0.5 rounded font-term text-[10px] border border-[var(--border-dim)] bg-[#060c09]/90 text-[var(--accent-soft)] hover:border-[var(--border-mid)] hover:text-white cursor-pointer transition-colors';
+      btn.className = 'code-term-copy shrink-0';
       btn.addEventListener('click', async () => {
         const code = pre.querySelector('code')?.textContent || pre.textContent || '';
         try {
@@ -256,37 +301,148 @@ const fmtDate = (d: Date) =>
           btn.textContent = 'ERR';
         }
       });
-      pre.appendChild(btn);
+
+      bar.appendChild(left);
+      bar.appendChild(btn);
+
+      pre.parentNode?.insertBefore(frame, pre);
+      frame.appendChild(bar);
+      frame.appendChild(pre);
     });
 
-    // 2. Lightweight TOC ScrollSpy
-    const tocLinks = Array.from(document.querySelectorAll('#article-toc-list .toc-link'));
-    if (tocLinks.length > 0) {
-      const headings = tocLinks
-        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
-        .filter(Boolean);
-
-      function updateActiveToc() {
-        let activeId = headings[0]?.id || '';
-        const offset = 120;
-        for (const h of headings) {
-          if (h.getBoundingClientRect().top <= offset) {
-            activeId = h.id;
-          }
+    // 2. Wrap prose tables for full-width desktop layout + clean mobile horizontal scroll
+    document.querySelectorAll('#article-prose > table, #log-prose > table').forEach((tbl) => {
+      if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'prose-table-wrap';
+      Array.from(tbl.attributes).forEach((attr) => {
+        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
+          wrap.setAttribute(attr.name, attr.value);
         }
-        tocLinks.forEach((a) => {
-          const isAct = a.getAttribute('data-toc-slug') === activeId;
-          a.style.color = isAct ? 'var(--accent-bright)' : '';
-          a.style.fontWeight = isAct ? '600' : '';
-        });
-      }
+      });
+      tbl.parentNode?.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
 
-      if (window.__SENRIZAN_TOC_SCROLL__) {
-        window.removeEventListener('scroll', window.__SENRIZAN_TOC_SCROLL__);
-      }
-      window.__SENRIZAN_TOC_SCROLL__ = updateActiveToc;
-      window.addEventListener('scroll', updateActiveToc, { passive: true });
-      updateActiveToc();
+    // 3. Heading # anchor quick-copy links
+    if (prose) {
+      prose.querySelectorAll('h2[id], h3[id]').forEach((h) => {
+        if (h.querySelector('.heading-anchor')) return;
+        const a = document.createElement('a');
+        a.href = `#${h.id}`;
+        a.className = 'heading-anchor';
+        a.textContent = '#';
+        a.title = '复制本节链接';
+        a.setAttribute('aria-label', '复制本节链接');
+        a.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          const url = `${location.origin}${location.pathname}#${h.id}`;
+          history.replaceState(null, '', `#${h.id}`);
+          try {
+            await navigator.clipboard.writeText(url);
+            a.textContent = '✓';
+            setTimeout(() => {
+              a.textContent = '#';
+            }, 1200);
+          } catch {}
+        });
+        h.appendChild(a);
+      });
     }
+
+    // 4. Reading progress bar + Zero-reflow cached TOC ScrollSpy
+    const progressEl = document.getElementById('article-read-progress');
+    const tocScrollBox = document.getElementById('article-toc-scroll');
+    const tocLinks = Array.from(document.querySelectorAll('#article-toc-list .toc-link'));
+    const headings = tocLinks
+      .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+      .filter(Boolean);
+
+    let proseTop = 0;
+    let proseHeight = 1;
+    let headingTops = [];
+    let lastActiveSlug = '';
+    const linkBySlug = new Map(tocLinks.map((a) => [a.getAttribute('data-toc-slug') || '', a]));
+
+    function measureLayout() {
+      const sy = window.scrollY;
+      if (prose) {
+        const r = prose.getBoundingClientRect();
+        proseTop = r.top + sy;
+        proseHeight = Math.max(1, r.height - window.innerHeight * 0.65);
+      }
+      headingTops = headings.map((h) => h.getBoundingClientRect().top + sy);
+    }
+
+    let rafPending = false;
+    function updateScrollUI() {
+      rafPending = false;
+      const sy = window.scrollY;
+      if (progressEl && prose) {
+        const passed = Math.max(0, Math.min(proseHeight, sy - proseTop + 120));
+        progressEl.style.transform = `scaleX(${(passed / proseHeight).toFixed(4)})`;
+      }
+      if (headings.length > 0) {
+        let activeId = headings[0]?.id || '';
+        const probeY = sy + 136;
+        for (let i = 0; i < headingTops.length; i++) {
+          if (headingTops[i] <= probeY) activeId = headings[i].id;
+          else break;
+        }
+        if (activeId !== lastActiveSlug) {
+          if (lastActiveSlug) {
+            const oldLink = linkBySlug.get(lastActiveSlug);
+            if (oldLink) {
+              oldLink.style.color = '';
+              oldLink.style.fontWeight = '';
+              oldLink.style.borderLeftColor = 'transparent';
+              oldLink.style.backgroundColor = '';
+            }
+          }
+          const newLink = linkBySlug.get(activeId);
+          if (newLink) {
+            newLink.style.color = 'var(--accent-bright)';
+            newLink.style.fontWeight = '600';
+            newLink.style.borderLeftColor = 'var(--accent)';
+            newLink.style.backgroundColor = 'rgba(var(--accent-rgb), 0.10)';
+            if (tocScrollBox) {
+              const targetTop = newLink.offsetTop - tocScrollBox.clientHeight * 0.38;
+              if (Math.abs(tocScrollBox.scrollTop - targetTop) > 48) {
+                tocScrollBox.scrollTop = Math.max(0, targetTop);
+              }
+            }
+          }
+          lastActiveSlug = activeId;
+        }
+      }
+    }
+
+    function onScroll() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(updateScrollUI);
+    }
+
+    function onResizeOrImg() {
+      measureLayout();
+      updateScrollUI();
+    }
+
+    if (window.__SENRIZAN_TOC_SCROLL__) {
+      window.removeEventListener('scroll', window.__SENRIZAN_TOC_SCROLL__);
+    }
+    if (window.__SENRIZAN_TOC_RESIZE__) {
+      window.removeEventListener('resize', window.__SENRIZAN_TOC_RESIZE__);
+    }
+    window.__SENRIZAN_TOC_SCROLL__ = onScroll;
+    window.__SENRIZAN_TOC_RESIZE__ = onResizeOrImg;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResizeOrImg, { passive: true });
+    prose?.querySelectorAll('img').forEach((img) => {
+      if (!img.complete) img.addEventListener('load', onResizeOrImg, { once: true });
+    });
+
+    measureLayout();
+    updateScrollUI();
   });
 </script>

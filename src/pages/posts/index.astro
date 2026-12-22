@@ -148,46 +148,63 @@ const fmtDate = (d: Date) =>
           const catKey = getCategoryKey(post.data.category);
           const crumbs = getCategoryBreadcrumb(post.data.category);
           const crumbText = crumbs.map((c) => c.label).join(' / ');
+          const crumbIcon = crumbs[crumbs.length - 1]?.icon || '📄';
           const searchBlob = `${post.data.title} ${post.data.shortTitle || ''} ${post.data.description} ${post.data.category} ${crumbText} ${post.data.tags.join(' ')}`.toLowerCase();
           return (
             <a
               href={`/posts/${post.id}`}
+              data-vt-card={post.id}
               data-search={searchBlob}
               data-tags={post.data.tags.join(',')}
               data-cat-key={catKey}
               data-ts={post.data.date.valueOf()}
               data-pinned={post.data.pinned ? '1' : '0'}
-              class="post-card group term-panel rounded-md overflow-hidden flex flex-col hover:shadow-[0_0_24px_rgba(var(--accent-rgb),0.09)]"
+              class="post-card cv-card group term-panel rounded-lg overflow-hidden flex flex-col"
             >
-              {post.data.cover && (
-                <div class="relative h-40 overflow-hidden border-b border-[var(--border-dim)] bg-[var(--bg-subtle)]">
+              {post.data.cover ? (
+                <div
+                  data-vt-cover
+                  class="relative h-40 overflow-hidden border-b border-[var(--border-dim)] bg-[var(--bg-subtle)]"
+                >
                   <img
                     src={post.data.cover}
                     alt={post.data.title}
                     loading="lazy"
+                    decoding="async"
                     style={`object-position: ${post.data.coverPosition || '50% 20%'};`}
                     class="w-full h-full object-cover anime-observe-img"
                   />
-                  <span class="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-[10px] text-[var(--accent-soft)] font-semibold">
+                  <span class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-xs text-[var(--accent-soft)] font-medium">
                     {crumbText}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  data-vt-cover
+                  class="post-blueprint-cover relative h-40 overflow-hidden border-b border-[var(--border-dim)] flex flex-col items-center justify-center px-5"
+                >
+                  <span class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[var(--bg-badge)] border border-[var(--border-dim)] font-term text-xs text-[var(--accent-soft)] font-medium">
+                    {crumbText}
+                  </span>
+                  <span class="text-4xl opacity-75 transition-transform duration-300 group-hover:scale-110" aria-hidden="true">
+                    {crumbIcon}
+                  </span>
+                  <span class="mt-2 font-term text-xs text-[var(--text-muted)] truncate max-w-full">
+                    ~/{post.id}
                   </span>
                 </div>
               )}
 
               <div class="p-5 flex-1 flex flex-col justify-between gap-3">
                 <div>
-                  <div class="font-term text-[11px] text-[var(--text-muted)] mb-1.5 flex items-center justify-between gap-2">
-                    <span class="flex items-center gap-2 min-w-0">
-                      <span>{fmtDate(post.data.date)}</span>
-                      {!post.data.cover && (
-                        <span class="px-1.5 py-0.2 rounded border border-[var(--border-dim)] bg-[var(--bg-subtle)] text-[10px] text-[var(--accent)] truncate">
-                          {crumbText}
-                        </span>
-                      )}
-                    </span>
-                    {post.data.pinned && <span class="text-[var(--accent-bright)] shrink-0">★ PINNED</span>}
+                  <div class="font-term text-xs text-[var(--text-muted)] mb-1.5 flex items-center justify-between gap-2">
+                    <span class="tabular-nums">{fmtDate(post.data.date)}</span>
+                    {post.data.pinned && <span class="text-[var(--accent-bright)] font-semibold shrink-0">★ 置顶</span>}
                   </div>
-                  <h2 class="text-base sm:text-lg font-bold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug">
+                  <h2
+                    data-vt-title
+                    class="text-base sm:text-lg font-bold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors leading-snug"
+                  >
                     {post.data.title}
                   </h2>
                   {post.data.description && (
@@ -197,9 +214,9 @@ const fmtDate = (d: Date) =>
                   )}
                 </div>
 
-                <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-dim)]/60">
+                <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-dim)]/60 font-term text-xs text-[var(--text-muted)]">
                   {post.data.tags.map((t) => (
-                    <span class="font-term text-[10px] px-2 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
+                    <span class="group-hover:text-[var(--accent-soft)] transition-colors">
                       #{t}
                     </span>
                   ))}

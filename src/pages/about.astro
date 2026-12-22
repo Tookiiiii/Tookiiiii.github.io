@@ -104,34 +104,39 @@ import { projectsData } from '@/data/projects';
       </div>
     </div>
 
-    <!-- Projects -->
-    <div class="term-panel rounded-lg p-6 space-y-4">
-      <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] pb-2 border-b border-[var(--border-dim)] flex items-center gap-1.5">
-        <span class="text-[var(--accent)]">&gt;_</span>
-        <span>PROJECTS</span>
-      </h2>
+    <!-- Projects (flat grid without nested card-in-card borders) -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border-dim)]">
+        <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+          <span class="text-[var(--accent)]">&gt;_</span>
+          <span>PROJECTS</span>
+        </h2>
+        <span class="font-term text-xs text-[var(--text-muted)] tabular-nums">
+          {projectsData.length} REPOS
+        </span>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {projectsData.map((p) => (
           <a
             href={p.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="group p-4 rounded border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] space-y-2.5 transition-colors"
+            class="group term-panel rounded-lg p-5 space-y-2.5 flex flex-col justify-between"
           >
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors">
-                {p.name}
-              </h3>
-              <span class="font-term text-[10px] px-1.5 py-0.5 rounded bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent-bright)]">
-                {p.status}
-              </span>
-            </div>
-            <p class="text-xs text-[var(--text-body)] leading-relaxed">{p.description}</p>
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              {p.tags.map((t) => (
-                <span class="font-term text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-dim)] text-[var(--text-muted)]">
-                  {t}
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-[var(--text-heading)] group-hover:text-[var(--accent-bright)] transition-colors">
+                  {p.name}
+                </h3>
+                <span class="font-term text-xs text-[var(--accent)] font-medium shrink-0">
+                  {p.status}
                 </span>
+              </div>
+              <p class="text-sm text-[var(--text-body)] leading-relaxed">{p.description}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-dim)]/50 font-term text-xs text-[var(--text-muted)]">
+              {p.tags.map((t) => (
+                <span class="group-hover:text-[var(--accent-soft)] transition-colors">#{t}</span>
               ))}
             </div>
           </a>
