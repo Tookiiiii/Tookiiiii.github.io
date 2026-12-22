@@ -5,7 +5,7 @@ date: "2026-10-18 22:00:00"
 description: "ZYPC-SEC 2026 招新二面三道逆向题（01_upx_z3、02_tea、03_debug）的完整拆解、设计考点说明与可复现 EXP：覆盖 UPX 脱壳与 Z3 位向量精确建模、sum 递增错位型 TEA 逆推、IsDebuggerPresent 绕过与 SMC 运行期参数提取"
 tags: ["Writeup", "Reverse", "Z3", "出题"]
 category: "CTF / Writeup"
-order: 4
+order: 5
 draft: false
 ---
 

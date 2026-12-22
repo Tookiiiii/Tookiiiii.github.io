@@ -3,46 +3,85 @@
     "id": "senrizan-blog",
     "name": "千里山中 · Tooki-Blog v2",
     "repoUrl": "https://github.com/Tookiiiii/Tookiiiii.github.io",
-    "description": "基于 Astro 7 重构的极客终端 × 二次元小众游戏个人博客：4 套随机 T00k1 开屏引擎、矢量快闪 + 边缘电路脉冲、明暗×魔女紫 4 套主题、本地歌词 BGM 与单仓直改控制台",
+    "description": "基于 Astro 7 重构的极客终端 × 二次元个人知识库博客：可折叠多级知识树、120fps 实时物理骨骼五十铃怜 v5.1、明暗×魔女紫四套主题、本地歌词 BGM 与真实页面原地直编推送",
     "status": "ACTIVE",
     "tags": [
       "Astro 7",
       "Tailwind 4",
       "React 19",
-      "Vercel"
-    ]
-  },
-  {
-    "id": "p-1796297606458",
-    "name": "Watchinggggg",
-    "repoUrl": "https://github.com/Tookiiiii/watchinggggg",
-    "description": "一个小巧思引发的一场开发 , 重构后成为了一个阴险的视奸小工具.......",
-    "status": "ACTIVE",
-    "tags": [
-      "调查问卷",
-      "监听"
-    ]
-  },
-  {
-    "id": "p-1796297689176",
-    "name": "copilot-byok-sync",
-    "repoUrl": "https://github.com/Tookiiiii/copilot-byok-sync",
-    "description": "与L✌首次协同开发项目 , 用于同步 VS Code（Copilot 聊天维护的 chatLanguageModels.json 文件中 vendor=customendpoint 条目的模型列表",
-    "status": "ACTIVE",
-    "tags": [
-      "AI",
-      "python"
+      "Canvas"
     ]
   },
   {
     "id": "p-1796312649665",
     "name": "WinMCP Guard",
     "repoUrl": "https://github.com/Tookiiiii/win-mcp-guard",
-    "description": "一个 美妙绝伦、开箱即用的 Windows MCP 桥接与安全守护框架-------将网页端的AI对话助手鞭策成可以在你电脑上工作的agent",
+    "description": "开源 Windows 本地 MCP 安全守护与远程桥接框架（v0.4）：自研 OAuth 2.1 + PKCE、Edge App 独立控制台、双端审批弹窗、持久化任务板与全套本机工具，把网页端 Gemini 变成你的实操 Agent",
     "status": "ACTIVE",
     "tags": [
-      "ai",
-      "mcp"
+      "Python",
+      "MCP",
+      "Windows",
+      "AI Agent"
+    ]
+  },
+  {
+    "id": "colab-rvc-studio-skill",
+    "name": "Colab RVC Studio Skill",
+    "repoUrl": "https://github.com/Tookiiiii/colab-rvc-studio-skill",
+    "description": "把 56GB 邦多利/日摇 MSST + 零漂移 Applio RVC v2 + GPT-SoVITS 翻唱配音工作室搬上 Google Colab 的开源 AI Agent Skill 与零弹窗自动化工具链（含 HuBERT 0ms 漂移补丁与一键体检）",
+    "status": "ACTIVE",
+    "tags": [
+      "Python",
+      "RVC",
+      "Colab",
+      "AI Skill"
+    ]
+  },
+  {
+    "id": "sinisistar2-trainer",
+    "name": "SiNiSistar2-Trainer",
+    "repoUrl": "https://github.com/Tookiiiii/SiNiSistar2-Trainer",
+    "description": "由于这个游戏太难太折磨，索性亲手逆向做了一个 C# 内存修改器开挂自救，顺便当作实战练手项目留档",
+    "status": "ARCHIVE",
+    "tags": [
+      "C#",
+      "Reverse",
+      "Trainer"
+    ]
+  },
+  {
+    "id": "artex-sec",
+    "name": "ARTEX",
+    "repoUrl": "https://github.com/Tookiiiii/ARTEX",
+    "description": "AI 自主渗透测试系统 · 百度“Agent+”攻防挑战赛冠军项目（Go 架构留档）",
+    "status": "ARCHIVE",
+    "tags": [
+      "Go",
+      "AI安全",
+      "Agent"
+    ]
+  },
+  {
+    "id": "p-1796297606458",
+    "name": "Watchinggggg",
+    "repoUrl": "https://github.com/Tookiiiii/watchinggggg",
+    "description": "一个小巧思引发的一场开发，重构后成为了一个阴险的视奸小工具……",
+    "status": "ACTIVE",
+    "tags": [
+      "JavaScript",
+      "工具"
+    ]
+  },
+  {
+    "id": "p-1796297689176",
+    "name": "copilot-byok-sync",
+    "repoUrl": "https://github.com/Tookiiiii/copilot-byok-sync",
+    "description": "与好友首次协同开发的小工具，用于同步 VS Code Copilot 维护的 chatLanguageModels.json 自定义模型端点列表",
+    "status": "ACTIVE",
+    "tags": [
+      "AI",
+      "Python"
     ]
   }
 ]

@@ -46,5 +46,13 @@
     "avatar": "https://dr-blog.top/assets/images/images.jpg",
     "description": "和神唯一的区别就是神有弱点而祂没有",
     "tag": "Re"
+  },
+  {
+    "id": "suiya",
+    "name": "suiya的小窝",
+    "url": "http://www.suiya111.cn",
+    "avatar": "https://avatars.githubusercontent.com/u/111183464?v=4&size=200",
+    "description": "努力的普通人 致力于密码学研究与前后端技术开发",
+    "tag": "CRYPTO"
   }
 ]
