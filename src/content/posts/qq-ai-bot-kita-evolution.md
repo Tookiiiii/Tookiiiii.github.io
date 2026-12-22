@@ -2,7 +2,7 @@
 title: "养一只会看气氛的「强化版喜多郁代」：我的 QQ AI Bot 半年架构演进记"
 date: "2026-10-03 23:30:00"
 category: "AI / Agent"
-tags: ["QQ Bot", "NapCat", "OneBot", "Jev", "AI Agent", "架构演进"]
+tags: ["AI Agent", "Python"]
 description: "从一份轻量 OneBot 反向 WebSocket 桥接脚本起步，记录一只 QQ 群聊 AI「喜多郁代」半年的生长史：拆穿跨群幻觉、解耦人设与智力、拒绝推倒换壳的取舍，直到引入 Jev 搭建快慢双系统情景判断，让机器人真正学会看气氛说话"
 draft: false
 pinned: false

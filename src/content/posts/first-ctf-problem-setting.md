@@ -3,7 +3,7 @@ title: "第一次站到出题桌后面：从 Android 架构到去花 SMC，记�
 date: "2026-04-25 23:30:00"
 category: "CTF / Reverse"
 order: 8
-tags: ["CTF", "Reverse", "Android", "花指令", "SMC", "出题复盘"]
+tags: ["Reverse", "Android", "反调试", "出题"]
 description: "第一次从台下刷题人转身站上出题位，为新生月赛设计了 mobile1、mobile2 与章回体压轴题 re5，并手搓了 20 页讲解 PPT，把整套题目的出题思路、APK 分层解剖、Java 有符号 byte 坑、三类花指令与运行时代码解密的密集知识点完整沉淀成一篇长复盘"
 draft: false
 pinned: false

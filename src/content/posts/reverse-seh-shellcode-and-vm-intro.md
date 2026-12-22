@@ -4,7 +4,7 @@ shortTitle: "SEH、Shellcode 与 VM 骨架初探"
 date: "2026-04-18 22:00:00"
 category: "CTF / Reverse"
 order: 7
-tags: ["SEH", "Shellcode", "VM逆向", "Windows", "控制流", "逆向"]
+tags: ["Reverse", "反调试", "VM"]
 description: "接着整理另外三类不按常理出牌的逆向结构：借 Windows 异常处理 SEH 偷偷拐弯的控制流、脱离文件外壳的裸机器码 Shellcode，以及把业务逻辑藏进自定义字节码的简单 VM 虚拟机保护骨架"
 pinned: false
 draft: false

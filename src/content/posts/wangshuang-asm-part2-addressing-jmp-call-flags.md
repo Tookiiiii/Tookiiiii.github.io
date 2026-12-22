@@ -3,7 +3,7 @@ title: "王爽《汇编语言》笔记（二）：灵活寻址、转移原理、
 shortTitle: "王爽汇编（二）：寻址、调用与标志位"
 date: "2026-03-08 21:30:00"
 description: "王爽《汇编语言》第 7~11 章核心笔记：从 [bx+si+idata] 看懂数组与结构体内存形状，吃透数据位置与尺寸、相对位移转移、call/ret 栈机制，以及逆向读懂条件分支必备的标志寄存器"
-tags: ["Reverse", "8086", "汇编", "王爽", "标志寄存器", "寻址方式"]
+tags: ["Reverse", "汇编"]
 category: "CTF / Reverse"
 order: 3
 draft: false

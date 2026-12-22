@@ -2,7 +2,7 @@
 title: "从零重造「千里山中」：一次推倒重来的建站、逆向与骨骼精修实录"
 date: "2026-12-01 20:00:00"
 category: "Dev / Blog"
-tags: ["Astro 7","建站实录","五十铃怜","Canvas","设计"]
+tags: ["建站", "Reverse"]
 description: "跨越三天、四个窗口的折腾全纪录：从意外买下 tookiii.me 搞懂四方部署链路，到告别旧屎山用 Astro 7 重构极客风博客，再到手搓 120fps 实时骨骼引擎并亲手给五十铃怜补造落花接瓣散件"
 cover: "/media/20261130125804-冰蓝水境中的魔法少女.webp"
 coverPosition: "51% 31%"

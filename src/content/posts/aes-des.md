@@ -2,7 +2,7 @@
 title: "AES 与 DES：分组密码原理与逆向识别"
 date: "2026-05-13 00:22:10"
 category: "CTF / Crypto"
-tags: ["CTF","Crypto","AES","DES","Reverse"]
+tags: ["Crypto", "Reverse"]
 description: "从 CTF 逆向实战出发梳理 AES 与 DES 的结构差异、库调用识别、工作模式、Padding 与脚本复现要点"
 cover: "/media/cover-aes-des.webp"
 coverPosition: "91% 57%"

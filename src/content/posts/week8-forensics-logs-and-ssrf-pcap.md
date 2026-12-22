@@ -4,7 +4,7 @@ shortTitle: "日志指纹与 SSRF 流量分析实战"
 date: "2026-01-25 23:00:00"
 category: "CTF / Web & Misc"
 order: 1
-tags: ["Misc", "日志分析", "PowerShell", "Wireshark", "SSRF", "Gopher", "SQL盲注"]
+tags: ["Web", "Misc", "Writeup"]
 description: "践行 ISCTF 后立下的寒假每日 Misc 计划：记下从 Apache 轮转日志里用 PowerShell 管道捞浏览器指纹、在 Wireshark 里顺着 http.time>=3.0 拆穿 SSRF + Gopher + SQL 时间盲注攻击链，以及 Brainfuck、改 PNG 高度和 GIF 拼图等小杂项"
 pinned: false
 draft: false

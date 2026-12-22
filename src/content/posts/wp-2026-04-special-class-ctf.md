@@ -4,7 +4,7 @@ shortTitle: "4.15 特长班赛 CTF Writeup"
 date: "2026-04-15 23:00:00"
 category: "CTF / Writeup"
 order: 1
-tags: ["CTF", "Writeup", "Reverse", "Misc", "Pwn", "路由表", "RC4"]
+tags: ["Writeup", "Reverse", "Misc", "Windows"]
 description: "打完 4.15 校内特长班赛的完整复盘：四道逆向题（Voip、CrackMe3 魔改 RC4 爆破、c02easyre、c02reverse1）、一道格式化字符串 Pwn、三道 Misc，以及赛场上为了同时连实验室靶机内网和公网搞出来的 Windows 双网关静态路由分流小技巧"
 pinned: false
 draft: false

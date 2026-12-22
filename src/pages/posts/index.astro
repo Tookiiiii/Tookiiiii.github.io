@@ -9,7 +9,16 @@ const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
 );
 
 const tree = buildKnowledgeTree(posts);
-const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags))).sort();
+const tagCountMap = new Map<string, number>();
+for (const p of posts) {
+  for (const t of p.data.tags) {
+    tagCountMap.set(t, (tagCountMap.get(t) || 0) + 1);
+  }
+}
+const allTags = Array.from(tagCountMap.entries())
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+  .map(([tag, count]) => ({ tag, count }));
+const VISIBLE_TAG_LIMIT = 12;
 
 const categoryLabels: Record<string, string> = {};
 function collectLabels(nodes: typeof tree) {
@@ -96,8 +105,8 @@ const fmtDate = (d: Date) =>
           />
         </div>
 
-        <!-- Tag Filter Bar (collapsible if many tags) -->
-        <div class="flex flex-wrap gap-1.5" id="post-tag-bar">
+        <!-- Tag Filter Bar (sorted by frequency, compact by default) -->
+        <div class="flex flex-wrap items-center gap-1.5" id="post-tag-bar">
           <button
             type="button"
             data-tag="ALL"
@@ -105,15 +114,31 @@ const fmtDate = (d: Date) =>
           >
             ALL ({posts.length})
           </button>
-          {allTags.map((tag) => (
+          {allTags.map(({ tag, count }, idx) => (
             <button
               type="button"
               data-tag={tag}
-              class="tag-filter-btn px-2.5 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-soft)] cursor-pointer transition-colors"
+              data-extra-tag={idx >= VISIBLE_TAG_LIMIT ? '1' : undefined}
+              class:list={[
+                'tag-filter-btn px-2.5 py-1 rounded font-term text-xs border border-[var(--border-dim)] text-[var(--text-muted)] hover:border-[var(--border-mid)] hover:text-[var(--accent-soft)] cursor-pointer transition-colors inline-flex items-center gap-1',
+                idx >= VISIBLE_TAG_LIMIT && 'hidden',
+              ]}
             >
-              #{tag}
+              <span>#{tag}</span>
+              <span class="opacity-55 text-[10px]">{count}</span>
             </button>
           ))}
+          {allTags.length > VISIBLE_TAG_LIMIT && (
+            <button
+              type="button"
+              id="post-tags-expand-btn"
+              data-expanded="0"
+              data-more-count={allTags.length - VISIBLE_TAG_LIMIT}
+              class="px-2.5 py-1 rounded font-term text-xs border border-dashed border-[var(--border-mid)] text-[var(--accent)] hover:bg-[rgba(var(--accent-rgb),0.08)] cursor-pointer transition-colors"
+            >
+              更多 (+{allTags.length - VISIBLE_TAG_LIMIT}) ▾
+            </button>
+          )}
         </div>
       </div>
 
@@ -198,6 +223,18 @@ const fmtDate = (d: Date) =>
     const grid = document.getElementById('posts-grid');
     const cards = Array.from(document.querySelectorAll('.post-card'));
     const tagBtns = Array.from(document.querySelectorAll('.tag-filter-btn'));
+    const extraTagBtns = Array.from(document.querySelectorAll('.tag-filter-btn[data-extra-tag="1"]'));
+    const expandTagsBtn = document.getElementById('post-tags-expand-btn');
+    if (expandTagsBtn && !expandTagsBtn.dataset.bound) {
+      expandTagsBtn.dataset.bound = '1';
+      expandTagsBtn.addEventListener('click', () => {
+        const next = expandTagsBtn.dataset.expanded !== '1';
+        expandTagsBtn.dataset.expanded = next ? '1' : '0';
+        extraTagBtns.forEach((b) => b.classList.toggle('hidden', !next));
+        const moreCount = expandTagsBtn.dataset.moreCount || '';
+        expandTagsBtn.textContent = next ? '收起标签 ▴' : `更多 (+${moreCount}) ▾`;
+      });
+    }
     const countEl = document.getElementById('posts-count');
     const emptyEl = document.getElementById('posts-empty');
     const catPill = document.getElementById('active-cat-pill');

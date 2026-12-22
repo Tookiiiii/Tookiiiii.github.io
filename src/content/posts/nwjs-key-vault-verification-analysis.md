@@ -3,7 +3,7 @@ title: "一次真实的逆向排查：Princess Synergy 整合包卡密验证层�
 shortTitle: "NW.js 整合包卡密验证分析"
 date: "2026-04-27 22:00:00"
 description: "一次从“误以为是外层 MTool 壳”到靠“单开 PS.exe 仍弹验证”关键反证、最终揪出 NW.js 根插件 JsScript190Set.js 前 30 行注入联网校验层的真实静态排查记录"
-tags: ["Writeup", "Reverse", "NW.js", "JavaScript", "启动链分析", "静态取证"]
+tags: ["Writeup", "Reverse", "Web"]
 category: "CTF / Writeup"
 order: 2
 draft: false

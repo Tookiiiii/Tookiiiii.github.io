@@ -3,7 +3,7 @@ title: "VM 虚拟机保护逆向进阶：手写极简栈 VM、Handler 混淆与�
 shortTitle: "VM 虚拟机保护逆向进阶"
 date: "2026-05-05 22:00:00"
 description: "在理解基础 VM 骨架之后往深处走一步：亲手拆解栈式与寄存器式 VM 架构、常见 Handler 混淆与字节码加密手法，系统梳理静态反汇编、动态 Trace、MBA 化简与 IR 提升的逆向对抗路线"
-tags: ["Reverse", "VM", "虚拟化保护", "混淆", "Z3", "Trace"]
+tags: ["Reverse", "VM", "Z3"]
 category: "CTF / Reverse"
 order: 9
 draft: false

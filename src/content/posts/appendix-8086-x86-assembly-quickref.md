@@ -3,7 +3,7 @@ title: "8086 / x86 汇编一页速查卡：公式、寄存器、条件跳转与�
 shortTitle: "汇编一页速查卡"
 date: "2026-04-16 20:30:00"
 description: "面向线下赛与逆向临场查阅的 8086 / 实模式汇编一页速查卡：涵盖分段公式、寄存器职责、寻址与默认段规则、FLAGS 与条件跳转表、串指令、BIOS/DOS 中断及 Debug 命令"
-tags: ["Appendix", "8086", "汇编", "速查表", "标志位", "Debug"]
+tags: ["速查", "汇编", "调试"]
 category: "CTF / Appendix"
 order: 2
 draft: false

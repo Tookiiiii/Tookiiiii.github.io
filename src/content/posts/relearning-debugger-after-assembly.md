@@ -4,7 +4,7 @@ shortTitle: "学完汇编重看调试器与断点策略"
 date: "2026-04-10 21:30:00"
 category: "CTF / Reverse"
 order: 5
-tags: ["调试器", "x64dbg", "断点", "汇编", "寄存器", "逆向"]
+tags: ["Reverse", "汇编", "调试"]
 description: "啃完王爽汇编回头再看 x64dbg / OllyDbg，界面里那些曾经一头雾水的窗口一下全对上号了：整理 32 位寄存器与标志位对照、高频指令速查，以及软件断点、硬件断点、内存断点的底层区别与选用策略"
 pinned: false
 draft: false

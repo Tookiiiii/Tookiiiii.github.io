@@ -4,7 +4,7 @@ shortTitle: "ISCTF 复盘：PyInstaller 与 ESP 脱壳"
 date: "2025-12-09 22:30:00"
 category: "CTF / Basics"
 order: 6
-tags: ["ISCTF", "PyInstaller", "ESP定律", "脱壳", "花指令", "逆向"]
+tags: ["Reverse", "脱壳", "调试", "Writeup"]
 description: "打完 ISCTF 坐牢一周、做出六道逆向后把总结写在了最前面：终于意识到逆向不只是静态看算法，并记录 ezpy 的 PyInstaller 打包机理与 Python 3.13 反编译灵异事件，以及 ez_XTEA 的 ESP 硬件写入断点脱壳和初遇花指令"
 pinned: false
 draft: false

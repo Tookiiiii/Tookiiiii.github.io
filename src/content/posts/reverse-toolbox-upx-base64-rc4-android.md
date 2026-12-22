@@ -4,7 +4,7 @@ shortTitle: "安卓初见、Base64、TEA 与 RC4 动调"
 date: "2025-11-18 22:45:00"
 category: "CTF / Basics"
 order: 3
-tags: ["UPX", "Base64", "TEA", "RC4", "Android", "jadx", "动态调试"]
+tags: ["Reverse", "Crypto", "脱壳", "Android"]
 description: "这周刷了不少新题型：拿 CE 过 1000Click、第一次用 jadx 拆安卓 APK、理顺 UPX 与变表 Base64、用“倒灌”想通 TEA 解密，写完 RC4 拼好本后突然开窍什么是动态调试"
 pinned: false
 draft: false

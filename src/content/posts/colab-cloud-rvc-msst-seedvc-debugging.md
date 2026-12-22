@@ -2,7 +2,7 @@
 title: "把 56.5GB 翻唱工作室搬上云端：Colab GPU 踩坑、波形破案与跨代 PK Seed-VC 实录"
 date: "2026-12-16 16:50:00"
 category: "AI / Audio"
-tags: ["RVC","Applio","MSST","Colab","Seed-VC","RoFormer","AI翻唱","排障实录"]
+tags: ["AI音频", "Python", "调试"]
 description: "为了给笔记本腾出 56.5GB 空间并用上 Google Colab 显卡算力，我把整套 MSST + RVC + GPT-SoVITS 搬上了云端，一路撞出 22 分钟闲置强杀、-7.43 dB 响度黑洞、2026 新模型漏齐唱翻车、742Hz 丢帧会诊与跨代 PK 新王 Seed-VC——原以为尘埃落定时，一场真正的反转才刚刚拉开序幕，文末附喜多郁代 × Roselia 四首完整翻唱在线试听"
 cover: "/media/20261214132110-20200918020629_fca40.webp"
 coverPosition: "73% 18%"

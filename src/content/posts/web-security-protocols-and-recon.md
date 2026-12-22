@@ -3,7 +3,7 @@ title: "Web 安全入门笔记（上）：HTTP/HTTPS 协议、基础靶场技巧
 shortTitle: "Web 安全（上）：协议与信息收集"
 date: "2026-07-05 21:30:00"
 description: "从逆向视角跨界系统补一轮 Web 安全基本功：整理 HTTP 状态码与请求/响应头、HTTPS 握手加密与常见风险、本地靶场与目录扫描踩坑、CTF 基础改包与认证测试思路，以及标准信息收集与 CDN 识别方法"
-tags: ["Web", "HTTP", "HTTPS", "信息收集", "Burp Suite", "渗透流程"]
+tags: ["Web"]
 category: "CTF / Web & Misc"
 order: 2
 draft: false

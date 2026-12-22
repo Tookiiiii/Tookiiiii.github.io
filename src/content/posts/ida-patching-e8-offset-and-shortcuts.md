@@ -4,7 +4,7 @@ shortTitle: "手动 Patch、E8 偏移与 IDA 快捷键"
 date: "2025-11-30 22:30:00"
 category: "CTF / Basics"
 order: 5
-tags: ["IDA", "Patch", "小端序", "机器码", "快捷键", "逆向"]
+tags: ["Reverse", "IDA", "汇编"]
 description: "这周折腾完环境和博客，原本只想顺手做两道难度 1 的题，结果先在 easyre 撞见小端序，又被 toddler_regs 按着摩擦了一整周，硬生生学会了改机器码、算 E8 相对偏移、用 U/C/P 重建函数，最后顺手整理了一整张 IDA 快捷键表"
 pinned: false
 draft: false

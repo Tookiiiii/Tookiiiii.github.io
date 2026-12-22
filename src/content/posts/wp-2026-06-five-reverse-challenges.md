@@ -3,7 +3,7 @@ title: "初夏五道逆向实战 WP：ez_tea、de_Shell、brainfrick、v.AppImag
 shortTitle: "初夏五道逆向实战 WP"
 date: "2026-06-01 22:30:00"
 description: "五道风格各异的逆向题复盘：多层 XTEA 登录、满屏 SIMD 的 6 位爆破、藏着反调试假 Flag 的魔改 Brainfuck、Ren'Py 套壳线段树 VM，以及披着 APK 外皮的 Godot Native 逆向"
-tags: ["Writeup", "Reverse", "XTEA", "SIMD", "Brainfuck", "VM", "Z3", "Godot", "Android"]
+tags: ["Writeup", "Reverse", "VM", "Android"]
 category: "CTF / Writeup"
 order: 3
 draft: false

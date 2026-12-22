@@ -3,7 +3,7 @@ title: "王爽《汇编语言》笔记（三）：中断向量表、端口 CMOS�
 shortTitle: "王爽汇编（三）：中断、端口与定址表"
 date: "2026-03-26 21:30:00"
 description: "王爽《汇编语言》第 12~17 章及课程设计整理：把内中断、int 软中断与 int 9 外中断统一放进“中断向量表 + 栈上下文”视角，理清 in/out 端口与 CMOS、直接定址表驱动思想以及 BIOS 读盘与 0:7C00 引导"
-tags: ["Reverse", "8086", "汇编", "王爽", "中断", "端口", "BIOS"]
+tags: ["Reverse", "汇编"]
 category: "CTF / Reverse"
 order: 4
 draft: false

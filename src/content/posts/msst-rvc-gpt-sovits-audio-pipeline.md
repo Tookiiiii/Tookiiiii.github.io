@@ -2,7 +2,7 @@
 title: "让喜多郁代开口唱歌：MSST、RVC 与 GPT-SoVITS 音频工作流折腾记"
 date: "2026-06-23 22:30:00"
 category: "AI / Audio"
-tags: ["RVC", "GPT-SoVITS", "MSST", "AI翻唱", "Skill", "工作流"]
+tags: ["AI音频", "Python"]
 description: "厌倦了在 WebUI 里重复点点点，干脆把 MSST 五步人声提纯链拆进命令行并封装成可复用的 Skill；顺手记录混音上的减法取舍，以及厘清 RVC、GPT-SoVITS 与传统音节音源库三条语音路线本质边界的完整心得"
 draft: false
 pinned: false

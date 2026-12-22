@@ -4,7 +4,7 @@ shortTitle: "SMC、脱壳修 IAT 与反调试绕过"
 date: "2026-04-13 21:30:00"
 category: "CTF / Reverse"
 order: 6
-tags: ["SMC", "脱壳", "IAT", "反调试", "PEB", "Patch", "逆向"]
+tags: ["Reverse", "脱壳", "反调试", "调试"]
 description: "把最近练的三块逆向对抗基础——自修改代码 SMC、手动脱壳与 IAT 导入表修复、常见 Windows 反调试与绕过——按「底层形状 + 静态嗅探 + 动态破解」重新理成一份清爽的自用速查"
 pinned: false
 draft: false

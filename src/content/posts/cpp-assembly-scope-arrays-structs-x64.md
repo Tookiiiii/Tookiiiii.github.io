@@ -3,7 +3,7 @@ title: "C++ 反汇编笔记（中）：变量作用域、数组寻址、结构�
 shortTitle: "C++ 反汇编（中）：数组、结构体与 x64"
 date: "2026-07-18 22:00:00"
 description: "承接上篇栈帧与 x86 调用约定，继续沿着内存形状拆解 C++ 逆向高频核心：四类变量驻留区与局部 static 隐藏标记位、一维/二维数组寻址还原、结构体字节对齐与 padding、联合体，以及 Windows/Linux x64 寄存器传参"
-tags: ["Reverse", "C++", "汇编", "结构体对齐", "数组", "x64 ABI"]
+tags: ["Reverse", "C++", "汇编"]
 category: "CTF / Reverse"
 order: 12
 draft: false

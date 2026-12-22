@@ -2,7 +2,7 @@
 title: "SM4 国密分组算法整理与逆向定位"
 date: "2026-05-13 00:24:56"
 category: "CTF / Crypto"
-tags: ["CTF","Crypto","SM4","国密","Reverse"]
+tags: ["Crypto", "Reverse"]
 description: "按“先认 FK/CK/S 盒常量，再追 key/iv/模式”的路线拆解国密 SM4 的 32 轮结构与实战复现"
 cover: "/media/cover-sm4.webp"
 coverPosition: "85% 21%"

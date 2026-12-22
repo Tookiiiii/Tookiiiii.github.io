@@ -4,7 +4,7 @@ shortTitle: "8086 汇编起步与 secret-galaxy"
 date: "2026-02-01 22:00:00"
 category: "CTF / Basics"
 order: 9
-tags: ["8086", "汇编", "寄存器", "IDA", "交叉引用", "Misc"]
+tags: ["Reverse", "汇编", "Misc"]
 description: "一边忙完这周的寒假实践，一边正式起步啃王爽《汇编语言》前几章：理清 CPU 三件套、8086 为什么用 Segment*16+Offset 叠出 20 位寻址与 CS:IP 机制，并附一道靠交叉引用 X 破案的 secret-galaxy-300 和三道每日杂项"
 pinned: false
 draft: false

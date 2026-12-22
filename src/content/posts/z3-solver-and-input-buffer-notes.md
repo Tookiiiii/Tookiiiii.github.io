@@ -4,7 +4,7 @@ shortTitle: "输入缓冲区、大整数与 Z3 入门"
 date: "2026-01-18 21:30:00"
 category: "CTF / Basics"
 order: 7
-tags: ["Z3", "BitVec", "C语言", "PowerShell", "进制转换", "逆向"]
+tags: ["Reverse", "Z3", "Python"]
 description: "寒假刚放假的一周基础杂记：画清 getchar() 的输入缓冲区机制、复盘一道“阳间题”悟出十进制大数转十六进制的字节映射规律、系统整理 Z3 约束求解器的 Int 与 BitVec 两种逆向场景，外加吃饭时顺手查的 PowerShell 和 CMD 区别"
 pinned: false
 draft: false

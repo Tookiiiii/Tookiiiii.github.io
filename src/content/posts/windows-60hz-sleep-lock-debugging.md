@@ -2,7 +2,7 @@
 title: "合盖醒来锁死 60Hz ？九日控制变量法精彩追凶，应用层 1Hz 绝杀内核驱动 !"
 date: "2026-07-25 22:30:00"
 category: "Debug / Windows"
-tags: ["Windows","NVIDIA","EDID","Modern Standby","排障实录"]
+tags: ["Windows", "调试"]
 description: "一台 300Hz 高刷屏的机械革命蛟龙 + RTX 5060，每次合盖唤醒后高刷模式表凭空蒸发只剩 60Hz，历时九天、写双计划任务竞速抓包、剥离五个伪嫌疑人、比对 EDID SHA-256，最终用一条 299Hz 自定义分辨率在应用层漂亮绕过底层驱动枚举 Bug"
 cover: "/media/20261203111918-image_1773279905938.webp"
 coverPosition: "79% 0%"

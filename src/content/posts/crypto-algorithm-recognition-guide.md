@@ -3,7 +3,7 @@ title: "逆向里的密码算法识别总纲：先认轮廓，再抓魔改"
 shortTitle: "密码算法逆向识别总纲"
 date: "2026-04-11 21:00:00"
 description: "在做逆向题面对未知编码或加密函数时的四步排查清单：先看数据形态，再查静态表、循环骨架与特征常数，覆盖魔改 Base64、RC4、TEA 家族以及 AES/SM4/常见哈希的快速定位"
-tags: ["Crypto", "Reverse", "Base64", "RC4", "TEA", "AES", "SM4"]
+tags: ["Crypto", "Reverse", "IDA"]
 category: "CTF / Crypto"
 order: 0
 draft: false

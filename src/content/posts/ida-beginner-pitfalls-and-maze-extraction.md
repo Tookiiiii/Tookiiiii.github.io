@@ -4,7 +4,7 @@ shortTitle: "IDA 刷题入门与迷宫踩坑"
 date: "2025-11-11 23:10:00"
 category: "CTF / Basics"
 order: 2
-tags: ["IDA", "Python", "逆向入门", "迷宫题", "LazyIDA", "踩坑"]
+tags: ["Reverse", "IDA", "Writeup"]
 description: "继续刷 Python 基础和第一批 IDA 逆向入门题：弄懂 for 循环计数器、Reversing-x64Elf-100、666，以及被一道叫 reverse_re3 的迷宫题和插件折磨两小时后才发现 Shift+E 的反转故事"
 pinned: false
 draft: false

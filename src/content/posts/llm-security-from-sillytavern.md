@@ -4,7 +4,7 @@ shortTitle: "玩酒馆摸到的 AI 安全与协议逆向"
 date: "2026-01-19 22:00:00"
 category: "CTF / AI Security"
 order: 1
-tags: ["AI安全", "Prompt注入", "LLM", "协议逆向", "SillyTavern"]
+tags: ["AI安全", "Web"]
 description: "寒假沉迷 SillyTavern 给喜欢的游戏写角色卡、顺手折腾本地模型和 API 时，意外摸到了大语言模型安全漏洞与接口协议逆向的边缘，顺带记下这周特别真挚的一点感悟"
 pinned: false
 draft: false

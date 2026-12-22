@@ -2,7 +2,7 @@
 title: "RC4 / ARC4 算法原理与逆向拆解"
 date: "2026-05-13 00:24:12"
 category: "CTF / Crypto"
-tags: ["CTF","Crypto","RC4","流密码","Reverse"]
+tags: ["Crypto", "Reverse"]
 description: "快速识别 IDA/Ghidra 中的 S[256] 状态表与 KSA/PRGA 流程，整理 RC4 流密码常见魔改与复现步骤"
 cover: "/media/cover-rc4.webp"
 coverPosition: "100% 29%"

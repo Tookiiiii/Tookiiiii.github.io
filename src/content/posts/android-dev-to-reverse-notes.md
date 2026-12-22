@@ -4,7 +4,7 @@ shortTitle: "Android 正向开发与逆向视角"
 date: "2026-05-21 21:30:00"
 category: "CTF / Reverse"
 order: 10
-tags: ["Android", "APK", "Gradle", "Jadx", "CrackMe", "逆向"]
+tags: ["Reverse", "Android"]
 description: "出完新生赛安卓题之后顺手系统摸了一遍 Android 正向开发：用一句话立住 Manifest / XML / Java / R / Gradle 的三层骨架，再对照逆向和 CrackMe 视角把正向构建与反编译链路彻底打通"
 pinned: false
 draft: false

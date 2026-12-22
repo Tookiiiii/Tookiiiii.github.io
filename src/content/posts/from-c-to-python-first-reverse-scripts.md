@@ -4,7 +4,7 @@ shortTitle: "Python 入门与 C 对比小记"
 date: "2025-11-04 22:30:00"
 category: "CTF / Basics"
 order: 1
-tags: ["Python", "C语言", "TEA", "Base64", "逆向入门", "脚本"]
+tags: ["Reverse", "Python", "IDA"]
 description: "刚转来学逆向的第一周记录：啃完 Python 前五章语法、对比 C 语言琢磨出的一点小规律，顺手把面试那道 TEA 和几段入门解密代码给写了出来"
 pinned: false
 draft: false

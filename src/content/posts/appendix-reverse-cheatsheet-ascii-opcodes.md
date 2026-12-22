@@ -3,7 +3,7 @@ title: "逆向常用速查表：x86 机器码、文件魔数、脚本随手记�
 shortTitle: "逆向速查：机器码与 ASCII 表"
 date: "2026-04-16 20:00:00"
 description: "做逆向与打比赛时随手翻阅的案头速查页：汇总高频 x86 机器码补丁对照、常见二进制文件头魔数、VBS 脱混淆与 Shell 概念随手记，以及 0x00~0x7F 完整标准 ASCII 码对照表"
-tags: ["Appendix", "Reverse", "ASCII", "机器码", "速查表", "VBS"]
+tags: ["速查", "Reverse", "汇编"]
 category: "CTF / Appendix"
 order: 1
 draft: false

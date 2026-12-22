@@ -3,7 +3,7 @@ title: "C++ 反汇编基础笔记：数据类型、启动函数、流程控制�
 shortTitle: "C++ 反汇编基础笔记"
 date: "2026-07-11 22:00:00"
 description: "以 Windows / MSVC / x86 未开强优化的逆向观察为主，系统梳理 C++ 基本数据类型、补码与 IEEE 754 浮点、指针引用常量、CRT 启动函数、流程控制语句还原以及函数栈帧与调用约定"
-tags: ["Reverse", "C++", "汇编", "栈帧", "调用约定", "IDA"]
+tags: ["Reverse", "C++", "汇编", "IDA"]
 category: "CTF / Reverse"
 order: 11
 draft: false

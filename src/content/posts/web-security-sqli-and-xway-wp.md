@@ -3,7 +3,7 @@ title: "Web 安全入门笔记（下）：SQL 注入核心原理、无回显思�
 shortTitle: "Web 安全（下）：SQL 注入与靶场复盘"
 date: "2026-07-17 22:00:00"
 description: "系统梳理 SQL 注入的成因本质（数据与代码边界失守）、闭合判定与联合查询四步法、报错/布尔/时间盲注原理、二次注入等隐蔽输入面、参数化查询根治方案，以及墨者 XWAY 靶场的思路复盘"
-tags: ["Web", "SQL注入", "Writeup", "靶场", "安全防御"]
+tags: ["Web", "Writeup"]
 category: "CTF / Web & Misc"
 order: 3
 draft: false

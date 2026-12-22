@@ -3,7 +3,7 @@ title: "C++ 反汇编笔记（下）：对象内存布局、this 指针、构造
 shortTitle: "C++ 反汇编（下）：对象与虚表"
 date: "2026-07-29 22:00:00"
 description: "C++ 面向对象落到底层汇编的完整图景：拆解对象真实内存形状、__thiscall 与隐藏 this 指针、继承链上的构造与析构逆序、虚表指针 vfptr 与多态间接调用，以及逆向中定位类结构与 RTTI 的实战抓手"
-tags: ["Reverse", "C++", "汇编", "虚表", "OOP", "IDA"]
+tags: ["Reverse", "C++", "汇编", "IDA"]
 category: "CTF / Reverse"
 order: 13
 draft: false
