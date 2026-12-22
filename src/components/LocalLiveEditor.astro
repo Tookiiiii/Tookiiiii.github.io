@@ -10,10 +10,12 @@
 ---
 
 <div id="local-live-root" transition:persist="local-live-editor" class="lle-root" aria-live="polite">
-  <!-- Bottom-center floating dock (avoids bottom-left BGM & bottom-right Ren mascot) -->
+  <!-- Bottom-center floating dock (draggable via handle, avoids bottom-left BGM & bottom-right Ren mascot) -->
   <div id="lle-dock" class="lle-dock">
-    <span class="lle-dot" title="仅本地 dev 可见，不会打包进线上博客"></span>
-    <span class="lle-brand">LIVE</span>
+    <span id="lle-drag-handle" class="lle-handle" title="按住拖动位置 · 双击复位回底部居中">
+      <span class="lle-dot"></span>
+      <span class="lle-brand">⋮⋮ LIVE</span>
+    </span>
 
     <div id="lle-doc-actions" class="lle-group" style="display:none">
       <button type="button" id="lle-toggle-edit" class="lle-btn" title="快捷键 Alt+E：开启后点击正文任意段落/代码块直接修改">
@@ -100,6 +102,16 @@
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   }
+  .lle-handle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: grab;
+    user-select: none;
+    padding: 2px 4px 2px 2px;
+    border-radius: 999px;
+  }
+  .lle-handle:active { cursor: grabbing; }
   .lle-dot {
     width: 8px;
     height: 8px;
@@ -1184,6 +1196,58 @@
         localStorage.setItem('senrizan_lle_collapsed', '0');
         updateDockUi();
       });
+
+      // Drag handle + saved dock position (double-click to reset)
+      const dockEl = document.getElementById('lle-dock');
+      const handleEl = document.getElementById('lle-drag-handle');
+      function applySavedDockPos() {
+        try {
+          const raw = localStorage.getItem('senrizan_lle_pos');
+          if (!raw) return;
+          const pos = JSON.parse(raw);
+          if (typeof pos.x === 'number' && typeof pos.y === 'number') {
+            dockEl.style.left = Math.max(8, Math.min(window.innerWidth - 120, pos.x)) + 'px';
+            dockEl.style.top = Math.max(8, Math.min(window.innerHeight - 48, pos.y)) + 'px';
+            dockEl.style.bottom = 'auto';
+            dockEl.style.transform = 'none';
+          }
+        } catch {}
+      }
+      applySavedDockPos();
+      if (handleEl && dockEl) {
+        handleEl.addEventListener('dblclick', () => {
+          localStorage.removeItem('senrizan_lle_pos');
+          dockEl.style.left = '50%';
+          dockEl.style.top = 'auto';
+          dockEl.style.bottom = '14px';
+          dockEl.style.transform = 'translateX(-50%)';
+          showToast('📍 已复位到底部居中');
+        });
+        handleEl.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          const rect = dockEl.getBoundingClientRect();
+          const dx = ev.clientX - rect.left;
+          const dy = ev.clientY - rect.top;
+          dockEl.style.left = rect.left + 'px';
+          dockEl.style.top = rect.top + 'px';
+          dockEl.style.bottom = 'auto';
+          dockEl.style.transform = 'none';
+          const onMove = (e) => {
+            const nx = Math.max(8, Math.min(window.innerWidth - rect.width - 8, e.clientX - dx));
+            const ny = Math.max(8, Math.min(window.innerHeight - rect.height - 8, e.clientY - dy));
+            dockEl.style.left = nx + 'px';
+            dockEl.style.top = ny + 'px';
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            const r2 = dockEl.getBoundingClientRect();
+            localStorage.setItem('senrizan_lle_pos', JSON.stringify({ x: Math.round(r2.left), y: Math.round(r2.top) }));
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
 
       document.getElementById('lle-modal-mask').addEventListener('click', (ev) => {
         if (ev.target.id === 'lle-modal-mask') closeModal();

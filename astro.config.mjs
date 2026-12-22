@@ -19,6 +19,9 @@ const isAstroDev = process.argv.includes('dev');
 export default defineConfig({
   site: 'https://tookiii.me',
   output: 'static',
+  devToolbar: {
+    enabled: false,
+  },
   prefetch: {
     prefetchAll: true,
     defaultStrategy: 'hover',
