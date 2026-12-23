@@ -77,14 +77,29 @@ desc: "${siteConfig.bio}"`}</pre>
 </BaseLayout>
 
 <script is:inline>
-  document.addEventListener('astro:page-load', () => {
-    document.querySelectorAll('.friend-avatar').forEach((img) => {
-      if (img.dataset.bound) return;
-      img.dataset.bound = '1';
-      img.addEventListener('error', () => {
-        const fb = img.dataset.fallback;
-        if (fb && img.src !== fb) img.src = fb;
-      }, { once: true });
-    });
-  });
+  (function () {
+    if (window.__SENRIZAN_FRIENDS_BOOTED__) return;
+    window.__SENRIZAN_FRIENDS_BOOTED__ = true;
+
+    function bindFriendAvatars() {
+      document.querySelectorAll('.friend-avatar').forEach((img) => {
+        if (img.dataset.bound) return;
+        img.dataset.bound = '1';
+        const applyFallback = () => {
+          const fb = img.dataset.fallback;
+          if (!fb) return;
+          const resolvedFb = new URL(fb, location.origin).href;
+          if (img.src !== resolvedFb) img.src = fb;
+        };
+        if (img.complete && img.naturalWidth === 0) {
+          applyFallback();
+          return;
+        }
+        img.addEventListener('error', applyFallback, { once: true });
+      });
+    }
+
+    document.addEventListener('astro:page-load', bindFriendAvatars);
+    bindFriendAvatars();
+  })();
 </script>

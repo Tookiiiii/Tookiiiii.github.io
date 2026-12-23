@@ -346,22 +346,30 @@ const kindLabels: Record<string, string> = {
 </BaseLayout>
 
 <script is:inline>
-  document.addEventListener('astro:page-load', () => {
-    const trigger = () => {
-      if (typeof window.triggerSenrizanMorph === 'function') {
-        window.triggerSenrizanMorph();
-      }
-    };
-    const anchor = document.getElementById('hero-morph-anchor');
-    if (anchor && !anchor.dataset.bound) {
-      anchor.dataset.bound = '1';
-      anchor.addEventListener('click', trigger);
-      anchor.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          trigger();
+  (function () {
+    if (window.__SENRIZAN_HOME_BOOTED__) return;
+    window.__SENRIZAN_HOME_BOOTED__ = true;
+
+    function bindHomeMorph() {
+      const trigger = () => {
+        if (typeof window.triggerSenrizanMorph === 'function') {
+          window.triggerSenrizanMorph();
         }
-      });
+      };
+      const anchor = document.getElementById('hero-morph-anchor');
+      if (anchor && !anchor.dataset.bound) {
+        anchor.dataset.bound = '1';
+        anchor.addEventListener('click', trigger);
+        anchor.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            trigger();
+          }
+        });
+      }
     }
-  });
+
+    document.addEventListener('astro:page-load', bindHomeMorph);
+    bindHomeMorph();
+  })();
 </script>

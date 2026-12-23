@@ -132,14 +132,18 @@ export const GET: APIRoute = async () => {
     tags: pr.tags,
   }));
 
-  const friends = friendsData.map((fr) => ({
-    id: fr.id,
-    filename: `${slugifyFile(fr.name || fr.id)}.lnk`,
-    name: fr.name,
-    url: fr.url,
-    description: fr.description,
-    tag: fr.tag,
-  }));
+  const friends = friendsData.map((fr) => {
+    const baseName = slugifyFile(fr.name || '');
+    const safeName = baseName === 'item' && fr.id ? slugifyFile(fr.id) : baseName;
+    return {
+      id: fr.id,
+      filename: `${safeName}.lnk`,
+      name: fr.name,
+      url: fr.url,
+      description: fr.description,
+      tag: fr.tag,
+    };
+  });
 
   const bgm = siteConfig.bgmTracks.map((tr, i) => {
     const mp3Name = tr.src.split('/').pop() || `${tr.id}.mp3`;

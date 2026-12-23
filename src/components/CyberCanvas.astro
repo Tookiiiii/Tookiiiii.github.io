@@ -36,9 +36,21 @@
     let isDoppel = false;
     let isDark = document.documentElement.dataset.theme === 'dark';
     let paused = false;
+    let canvasReady = false;
+    let reducedRedrawQueued = false;
+
+    function scheduleReducedRedraw() {
+      if (!reducedMotion || paused || reducedRedrawQueued || !canvasReady) return;
+      reducedRedrawQueued = true;
+      requestAnimationFrame((ts) => {
+        reducedRedrawQueued = false;
+        draw(ts);
+      });
+    }
 
     window.addEventListener('senrizan:theme', (e) => {
       isDark = (e && e.detail ? e.detail.theme : document.documentElement.dataset.theme) === 'dark';
+      scheduleReducedRedraw();
     });
 
     // Cached anchor geometry (updated ONLY on load/resize/scroll — ZERO reflow inside rAF!)
@@ -66,12 +78,21 @@
       canvas.height = Math.floor(H * DPR);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       updateAnchorBox();
+      scheduleReducedRedraw();
     }
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', updateAnchorBox, { passive: true });
+    window.addEventListener(
+      'scroll',
+      () => {
+        updateAnchorBox();
+        scheduleReducedRedraw();
+      },
+      { passive: true },
+    );
     document.addEventListener('visibilitychange', () => {
       paused = document.hidden;
+      if (!paused) scheduleReducedRedraw();
     });
 
     // =========================================================
@@ -894,12 +915,14 @@
       lastAutoMorph = morphStart;
       segDelays = Array.from({ length: SEG_COUNT }, (_, i) => (i / SEG_COUNT) * 160 + Math.random() * 130);
       syncMorphReadout();
+      scheduleReducedRedraw();
     }
 
     window.triggerSenrizanMorph = triggerNextShape;
     document.addEventListener('astro:page-load', () => {
       updateAnchorBox();
       syncMorphReadout();
+      scheduleReducedRedraw();
     });
     syncMorphReadout();
 
@@ -1006,7 +1029,7 @@
     function draw(now) {
       if (paused) {
         prevNow = now;
-        requestAnimationFrame(draw);
+        if (!reducedMotion) requestAnimationFrame(draw);
         return;
       }
 
@@ -1201,6 +1224,7 @@
       }
     }
 
+    canvasReady = true;
     requestAnimationFrame(draw);
   })();
 </script>

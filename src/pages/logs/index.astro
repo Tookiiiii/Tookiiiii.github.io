@@ -179,30 +179,38 @@ const getExcerpt = (summary: string, body?: string) => {
 </BaseLayout>
 
 <script is:inline>
-  document.addEventListener('astro:page-load', () => {
-    const btns = Array.from(document.querySelectorAll('.log-kind-btn'));
-    const entries = Array.from(document.querySelectorAll('.log-entry'));
-    const countEl = document.getElementById('logs-count');
+  (function () {
+    if (window.__SENRIZAN_LOGS_LIST_BOOTED__) return;
+    window.__SENRIZAN_LOGS_LIST_BOOTED__ = true;
 
-    btns.forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = '1';
-      btn.addEventListener('click', () => {
-        const kind = btn.dataset.kind || 'all';
-        btns.forEach((b) => {
-          const act = b.dataset.kind === kind;
-          b.style.borderColor = act ? 'var(--border-mid)' : 'var(--border-dim)';
-          b.style.background = act ? 'rgba(var(--accent-rgb), 0.16)' : 'transparent';
-          b.style.color = act ? 'var(--accent-bright)' : 'var(--text-muted)';
+    function initLogsFilter() {
+      const btns = Array.from(document.querySelectorAll('.log-kind-btn'));
+      const entries = Array.from(document.querySelectorAll('.log-entry'));
+      const countEl = document.getElementById('logs-count');
+
+      btns.forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.kind || 'all';
+          btns.forEach((b) => {
+            const act = b.dataset.kind === kind;
+            b.style.borderColor = act ? 'var(--border-mid)' : 'var(--border-dim)';
+            b.style.background = act ? 'rgba(var(--accent-rgb), 0.16)' : 'transparent';
+            b.style.color = act ? 'var(--accent-bright)' : 'var(--text-muted)';
+          });
+          let visible = 0;
+          entries.forEach((el) => {
+            const show = kind === 'all' || el.dataset.kind === kind;
+            el.classList.toggle('hidden', !show);
+            if (show) visible++;
+          });
+          if (countEl) countEl.textContent = String(visible);
         });
-        let visible = 0;
-        entries.forEach((el) => {
-          const show = kind === 'all' || el.dataset.kind === kind;
-          el.classList.toggle('hidden', !show);
-          if (show) visible++;
-        });
-        if (countEl) countEl.textContent = String(visible);
       });
-    });
-  });
+    }
+
+    document.addEventListener('astro:page-load', initLogsFilter);
+    initLogsFilter();
+  })();
 </script>

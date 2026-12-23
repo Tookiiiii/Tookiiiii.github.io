@@ -69,7 +69,11 @@ const breadcrumbs = getCategoryBreadcrumb(post.data.category);
 
 const words = (post.body || '').replace(/\s+/g, '').length;
 const readMins = Math.max(1, Math.round(words / 420));
-const hasMath = /\$\$?[^$\n]+\$?|\\\[|\\\(|\\begin\{/.test(post.body || '');
+const bodyNoCode = (post.body || '')
+  .replace(/```[\s\S]*?```/g, ' ')
+  .replace(/~~~[\s\S]*?~~~/g, ' ')
+  .replace(/`[^`\n]+`/g, ' ');
+const hasMath = /\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s|\\)\$|\\\[|\\\(|\\begin\{/.test(bodyNoCode);
 
 const fmtDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -346,129 +350,154 @@ const fmtDate = (d: Date) =>
 </BaseLayout>
 
 <script is:inline>
-  document.addEventListener('astro:page-load', () => {
-    const prose = document.getElementById('article-prose');
+  (function () {
+    if (window.__SENRIZAN_POST_DETAIL_BOOTED__) return;
+    window.__SENRIZAN_POST_DETAIL_BOOTED__ = true;
 
-    // 1. Terminal header bar + pinned COPY button on code blocks (preserves dev data-lle/data-src attrs)
-    document.querySelectorAll('#article-prose pre, #log-prose pre').forEach((pre) => {
-      if (pre.dataset.copyBound === '1') return;
-      pre.dataset.copyBound = '1';
-      if (pre.parentElement?.classList.contains('code-term-frame')) return;
-
-      const frame = document.createElement('div');
-      frame.className = 'code-term-frame';
-      Array.from(pre.attributes).forEach((attr) => {
-        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
-          frame.setAttribute(attr.name, attr.value);
-        }
-      });
-
-      const bar = document.createElement('div');
-      bar.className = 'code-term-bar';
-
-      const left = document.createElement('div');
-      left.className = 'flex items-center gap-2.5 min-w-0';
-      const dots = document.createElement('span');
-      dots.className = 'code-term-dots';
-      dots.innerHTML =
-        '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
-      const langEl = document.createElement('span');
-      const rawLang =
-        pre.getAttribute('data-language') ||
-        (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
-      langEl.textContent = (rawLang || 'text').toUpperCase();
-      langEl.className = 'truncate opacity-85 tracking-wider';
-      left.appendChild(dots);
-      left.appendChild(langEl);
-
-      const lineEls = pre.querySelectorAll('.line');
-      const lineCount =
-        lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
-      const isLong = lineCount > 30;
-
-      const actions = document.createElement('div');
-      actions.className = 'flex items-center gap-1.5 shrink-0';
-
-      let toggleBtn = null;
-      let footBtn = null;
-      const syncCollapse = () => {
-        const collapsed = frame.classList.contains('is-collapsed');
-        if (toggleBtn) {
-          toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
-          toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-        }
-        if (footBtn) {
-          footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
-          footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-        }
-      };
-
-      if (isLong) {
-        frame.classList.add('is-collapsed');
-        toggleBtn = document.createElement('button');
-        toggleBtn.type = 'button';
-        toggleBtn.className = 'code-term-toggle shrink-0';
-        toggleBtn.addEventListener('click', () => {
-          frame.classList.toggle('is-collapsed');
-          syncCollapse();
-        });
-        actions.appendChild(toggleBtn);
+    function initPostDetail() {
+      if (window.__SENRIZAN_TOC_SCROLL__) {
+        window.removeEventListener('scroll', window.__SENRIZAN_TOC_SCROLL__);
+        window.__SENRIZAN_TOC_SCROLL__ = null;
+      }
+      if (window.__SENRIZAN_TOC_RESIZE__) {
+        window.removeEventListener('resize', window.__SENRIZAN_TOC_RESIZE__);
+        window.__SENRIZAN_TOC_RESIZE__ = null;
       }
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = 'COPY';
-      btn.className = 'code-term-copy shrink-0';
-      btn.addEventListener('click', async () => {
-        const code = pre.querySelector('code')?.textContent || pre.textContent || '';
-        try {
-          await navigator.clipboard.writeText(code);
-          btn.textContent = 'COPIED ✓';
-          setTimeout(() => {
-            btn.textContent = 'COPY';
-          }, 1500);
-        } catch {
-          btn.textContent = 'ERR';
-        }
-      });
+      const prose = document.getElementById('article-prose');
+      if (!prose) return;
 
-      actions.appendChild(btn);
-      bar.appendChild(left);
-      bar.appendChild(actions);
+      let remeasureScrollLayout = () => {};
 
-      pre.parentNode?.insertBefore(frame, pre);
-      frame.appendChild(bar);
-      frame.appendChild(pre);
+      // 1. Terminal header bar + pinned COPY button on code blocks (preserves dev data-md/data-lle/data-src attrs)
+      prose.querySelectorAll('pre').forEach((pre) => {
+        if (pre.dataset.copyBound === '1') return;
+        pre.dataset.copyBound = '1';
+        if (pre.parentElement?.classList.contains('code-term-frame')) return;
 
-      if (isLong) {
-        footBtn = document.createElement('button');
-        footBtn.type = 'button';
-        footBtn.className = 'code-term-expand-foot';
-        footBtn.addEventListener('click', () => {
+        const frame = document.createElement('div');
+        frame.className = 'code-term-frame';
+        Array.from(pre.attributes).forEach((attr) => {
+          if (
+            attr.name.startsWith('data-md-') ||
+            attr.name.startsWith('data-lle') ||
+            attr.name.startsWith('data-src')
+          ) {
+            frame.setAttribute(attr.name, attr.value);
+          }
+        });
+
+        const bar = document.createElement('div');
+        bar.className = 'code-term-bar';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+        const dots = document.createElement('span');
+        dots.className = 'code-term-dots';
+        dots.innerHTML =
+          '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
+        const langEl = document.createElement('span');
+        const rawLang =
+          pre.getAttribute('data-language') ||
+          (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
+        langEl.textContent = (rawLang || 'text').toUpperCase();
+        langEl.className = 'truncate opacity-85 tracking-wider';
+        left.appendChild(dots);
+        left.appendChild(langEl);
+
+        const lineEls = pre.querySelectorAll('.line');
+        const lineCount =
+          lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
+        const isLong = lineCount > 30;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5 shrink-0';
+
+        let toggleBtn = null;
+        let footBtn = null;
+        const syncCollapse = () => {
+          const collapsed = frame.classList.contains('is-collapsed');
+          if (toggleBtn) {
+            toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
+            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          }
+          if (footBtn) {
+            footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
+            footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          }
+        };
+
+        const toggleLongCode = () => {
           frame.classList.toggle('is-collapsed');
           syncCollapse();
-        });
-        frame.appendChild(footBtn);
-        syncCollapse();
-      }
-    });
+          requestAnimationFrame(() => remeasureScrollLayout());
+        };
 
-    // 2. Wrap prose tables for full-width desktop layout + clean mobile horizontal scroll
-    document.querySelectorAll('#article-prose > table, #log-prose > table').forEach((tbl) => {
-      if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
-      const wrap = document.createElement('div');
-      wrap.className = 'prose-table-wrap';
-      Array.from(tbl.attributes).forEach((attr) => {
-        if (attr.name.startsWith('data-lle') || attr.name.startsWith('data-src')) {
-          wrap.setAttribute(attr.name, attr.value);
+        if (isLong) {
+          frame.classList.add('is-collapsed');
+          toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'code-term-toggle shrink-0';
+          toggleBtn.addEventListener('click', toggleLongCode);
+          actions.appendChild(toggleBtn);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'COPY';
+        btn.className = 'code-term-copy shrink-0';
+        let copyTimer = 0;
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+          try {
+            await navigator.clipboard.writeText(code);
+            clearTimeout(copyTimer);
+            btn.textContent = 'COPIED ✓';
+            copyTimer = setTimeout(() => {
+              btn.textContent = 'COPY';
+            }, 1500);
+          } catch {
+            btn.textContent = 'ERR';
+          }
+        });
+
+        actions.appendChild(btn);
+        bar.appendChild(left);
+        bar.appendChild(actions);
+
+        pre.parentNode?.insertBefore(frame, pre);
+        frame.appendChild(bar);
+        frame.appendChild(pre);
+
+        if (isLong) {
+          footBtn = document.createElement('button');
+          footBtn.type = 'button';
+          footBtn.className = 'code-term-expand-foot';
+          footBtn.addEventListener('click', toggleLongCode);
+          frame.appendChild(footBtn);
+          syncCollapse();
         }
       });
-      tbl.parentNode?.insertBefore(wrap, tbl);
-      wrap.appendChild(tbl);
-    });
 
-    // 3. Heading # anchor quick-copy links
-    if (prose) {
+      // 2. Wrap prose tables for full-width desktop layout + clean mobile horizontal scroll
+      prose.querySelectorAll(':scope > table').forEach((tbl) => {
+        if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'prose-table-wrap';
+        Array.from(tbl.attributes).forEach((attr) => {
+          if (
+            attr.name.startsWith('data-md-') ||
+            attr.name.startsWith('data-lle') ||
+            attr.name.startsWith('data-src')
+          ) {
+            wrap.setAttribute(attr.name, attr.value);
+          }
+        });
+        tbl.parentNode?.insertBefore(wrap, tbl);
+        wrap.appendChild(tbl);
+      });
+
+      // 3. Heading # anchor quick-copy links
       prose.querySelectorAll('h2[id], h3[id]').forEach((h) => {
         if (h.querySelector('.heading-anchor')) return;
         const a = document.createElement('a');
@@ -477,115 +506,113 @@ const fmtDate = (d: Date) =>
         a.textContent = '#';
         a.title = '复制本节链接';
         a.setAttribute('aria-label', '复制本节链接');
+        let anchorTimer = 0;
         a.addEventListener('click', async (ev) => {
           ev.preventDefault();
           const url = `${location.origin}${location.pathname}#${h.id}`;
           history.replaceState(null, '', `#${h.id}`);
           try {
             await navigator.clipboard.writeText(url);
+            clearTimeout(anchorTimer);
             a.textContent = '✓';
-            setTimeout(() => {
+            anchorTimer = setTimeout(() => {
               a.textContent = '#';
             }, 1200);
           } catch {}
         });
         h.appendChild(a);
       });
-    }
 
-    // 4. Reading progress bar + Zero-reflow cached TOC ScrollSpy
-    const progressEl = document.getElementById('article-read-progress');
-    const tocScrollBox = document.getElementById('article-toc-scroll');
-    const tocLinks = Array.from(document.querySelectorAll('#article-toc-list .toc-link'));
-    const headings = tocLinks
-      .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
-      .filter(Boolean);
+      // 4. Reading progress bar + Zero-reflow cached TOC ScrollSpy
+      const progressEl = document.getElementById('article-read-progress');
+      const tocScrollBox = document.getElementById('article-toc-scroll');
+      const tocLinks = Array.from(document.querySelectorAll('#article-toc-list .toc-link'));
+      const headings = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
 
-    let proseTop = 0;
-    let proseHeight = 1;
-    let headingTops = [];
-    let lastActiveSlug = '';
-    const linkBySlug = new Map(tocLinks.map((a) => [a.getAttribute('data-toc-slug') || '', a]));
+      let proseTop = 0;
+      let proseHeight = 1;
+      let headingTops = [];
+      let lastActiveSlug = '';
+      const linkBySlug = new Map(tocLinks.map((a) => [a.getAttribute('data-toc-slug') || '', a]));
 
-    function measureLayout() {
-      const sy = window.scrollY;
-      if (prose) {
+      function measureLayout() {
+        const sy = window.scrollY;
         const r = prose.getBoundingClientRect();
         proseTop = r.top + sy;
         proseHeight = Math.max(1, r.height - window.innerHeight * 0.65);
+        headingTops = headings.map((h) => h.getBoundingClientRect().top + sy);
       }
-      headingTops = headings.map((h) => h.getBoundingClientRect().top + sy);
-    }
 
-    let rafPending = false;
-    function updateScrollUI() {
-      rafPending = false;
-      const sy = window.scrollY;
-      if (progressEl && prose) {
-        const passed = Math.max(0, Math.min(proseHeight, sy - proseTop + 120));
-        progressEl.style.transform = `scaleX(${(passed / proseHeight).toFixed(4)})`;
-      }
-      if (headings.length > 0) {
-        let activeId = headings[0]?.id || '';
-        const probeY = sy + 136;
-        for (let i = 0; i < headingTops.length; i++) {
-          if (headingTops[i] <= probeY) activeId = headings[i].id;
-          else break;
+      let rafPending = false;
+      function updateScrollUI() {
+        rafPending = false;
+        const sy = window.scrollY;
+        if (progressEl) {
+          const passed = Math.max(0, Math.min(proseHeight, sy - proseTop + 120));
+          progressEl.style.transform = `scaleX(${(passed / proseHeight).toFixed(4)})`;
         }
-        if (activeId !== lastActiveSlug) {
-          if (lastActiveSlug) {
-            const oldLink = linkBySlug.get(lastActiveSlug);
-            if (oldLink) {
-              oldLink.style.color = '';
-              oldLink.style.fontWeight = '';
-              oldLink.style.borderLeftColor = 'transparent';
-              oldLink.style.backgroundColor = '';
-            }
+        if (headings.length > 0) {
+          let activeId = headings[0]?.id || '';
+          const probeY = sy + 136;
+          for (let i = 0; i < headingTops.length; i++) {
+            if (headingTops[i] <= probeY) activeId = headings[i].id;
+            else break;
           }
-          const newLink = linkBySlug.get(activeId);
-          if (newLink) {
-            newLink.style.color = 'var(--accent-bright)';
-            newLink.style.fontWeight = '600';
-            newLink.style.borderLeftColor = 'var(--accent)';
-            newLink.style.backgroundColor = 'rgba(var(--accent-rgb), 0.10)';
-            if (tocScrollBox) {
-              const targetTop = newLink.offsetTop - tocScrollBox.clientHeight * 0.38;
-              if (Math.abs(tocScrollBox.scrollTop - targetTop) > 48) {
-                tocScrollBox.scrollTop = Math.max(0, targetTop);
+          if (activeId !== lastActiveSlug) {
+            if (lastActiveSlug) {
+              const oldLink = linkBySlug.get(lastActiveSlug);
+              if (oldLink) {
+                oldLink.style.color = '';
+                oldLink.style.fontWeight = '';
+                oldLink.style.borderLeftColor = 'transparent';
+                oldLink.style.backgroundColor = '';
               }
             }
+            const newLink = linkBySlug.get(activeId);
+            if (newLink) {
+              newLink.style.color = 'var(--accent-bright)';
+              newLink.style.fontWeight = '600';
+              newLink.style.borderLeftColor = 'var(--accent)';
+              newLink.style.backgroundColor = 'rgba(var(--accent-rgb), 0.10)';
+              if (tocScrollBox) {
+                const targetTop = newLink.offsetTop - tocScrollBox.clientHeight * 0.38;
+                if (Math.abs(tocScrollBox.scrollTop - targetTop) > 48) {
+                  tocScrollBox.scrollTop = Math.max(0, targetTop);
+                }
+              }
+            }
+            lastActiveSlug = activeId;
           }
-          lastActiveSlug = activeId;
         }
       }
-    }
 
-    function onScroll() {
-      if (rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(updateScrollUI);
-    }
+      function onScroll() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(updateScrollUI);
+      }
 
-    function onResizeOrImg() {
+      function onResizeOrImg() {
+        measureLayout();
+        updateScrollUI();
+      }
+      remeasureScrollLayout = onResizeOrImg;
+
+      window.__SENRIZAN_TOC_SCROLL__ = onScroll;
+      window.__SENRIZAN_TOC_RESIZE__ = onResizeOrImg;
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onResizeOrImg, { passive: true });
+      prose.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', onResizeOrImg, { once: true });
+      });
+
       measureLayout();
       updateScrollUI();
     }
 
-    if (window.__SENRIZAN_TOC_SCROLL__) {
-      window.removeEventListener('scroll', window.__SENRIZAN_TOC_SCROLL__);
-    }
-    if (window.__SENRIZAN_TOC_RESIZE__) {
-      window.removeEventListener('resize', window.__SENRIZAN_TOC_RESIZE__);
-    }
-    window.__SENRIZAN_TOC_SCROLL__ = onScroll;
-    window.__SENRIZAN_TOC_RESIZE__ = onResizeOrImg;
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResizeOrImg, { passive: true });
-    prose?.querySelectorAll('img').forEach((img) => {
-      if (!img.complete) img.addEventListener('load', onResizeOrImg, { once: true });
-    });
-
-    measureLayout();
-    updateScrollUI();
-  });
+    document.addEventListener('astro:page-load', initPostDetail);
+    initPostDetail();
+  })();
 </script>

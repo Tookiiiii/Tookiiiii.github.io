@@ -37,6 +37,7 @@ fs.mkdirSync(PATHS.posts, { recursive: true });
 fs.mkdirSync(PATHS.logs, { recursive: true });
 fs.mkdirSync(PATHS.media, { recursive: true });
 fs.mkdirSync(PATHS.audio, { recursive: true });
+fs.mkdirSync(PATHS.img, { recursive: true });
 
 // =========================================================
 // Simple, rock-solid Frontmatter parser & serializer
@@ -268,7 +269,10 @@ function listMediaWithRefs(posts, logs, site) {
       const full = path.join(PATHS.media, file);
       const st = fs.statSync(full);
       const url = `/media/${file}`;
-      const refs = sources.filter((s) => s.text.includes(url)).map((s) => s.label);
+      const encodedUrl = `/media/${encodeURIComponent(file)}`;
+      const refs = sources
+        .filter((s) => s.text.includes(url) || (encodedUrl !== url && s.text.includes(encodedUrl)))
+        .map((s) => s.label);
       return {
         file,
         url,
@@ -312,7 +316,7 @@ function isAllowedStudioOrigin(req) {
   if (!rawOrigin) return true;
   try {
     const h = new URL(rawOrigin).hostname.toLowerCase();
-    return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
   } catch {
     return false;
   }
@@ -397,15 +401,26 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true });
     }
 
+    function resolveExistingEntryPath(dir, slug) {
+      const clean = safeSlug(slug);
+      for (const ext of ['.md', '.mdx']) {
+        const candidate = path.join(dir, `${clean}${ext}`);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+      return null;
+    }
+
     // 5. Save or delete posts / logs
     if (req.method === 'POST' && (pathname === '/api/posts' || pathname === '/api/logs')) {
       const dir = pathname === '/api/posts' ? PATHS.posts : PATHS.logs;
       const { slug, originalSlug, data, body } = await readJsonBody(req);
       const nextSlug = safeSlug(slug || data?.title);
-      const target = path.join(dir, `${nextSlug}.md`);
-      if (originalSlug && originalSlug !== nextSlug) {
-        const oldFile = path.join(dir, `${safeSlug(originalSlug)}.md`);
-        if (fs.existsSync(oldFile)) fs.unlinkSync(oldFile);
+      const oldFile = originalSlug ? resolveExistingEntryPath(dir, originalSlug) : null;
+      const existingNext = resolveExistingEntryPath(dir, nextSlug);
+      const ext = oldFile ? path.extname(oldFile) : existingNext ? path.extname(existingNext) : '.md';
+      const target = path.join(dir, `${nextSlug}${ext}`);
+      if (oldFile && path.resolve(oldFile) !== path.resolve(target) && fs.existsSync(oldFile)) {
+        fs.unlinkSync(oldFile);
       }
       fs.writeFileSync(target, serializeFrontmatter(data || {}, body || ''), 'utf8');
       return sendJson(res, { ok: true, slug: nextSlug });
@@ -414,9 +429,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'DELETE' && (pathname.startsWith('/api/posts/') || pathname.startsWith('/api/logs/'))) {
       const isPost = pathname.startsWith('/api/posts/');
       const dir = isPost ? PATHS.posts : PATHS.logs;
-      const slug = safeSlug(pathname.split('/').pop());
-      const target = path.join(dir, `${slug}.md`);
-      if (fs.existsSync(target)) fs.unlinkSync(target);
+      const target = resolveExistingEntryPath(dir, pathname.split('/').pop());
+      if (target && fs.existsSync(target)) fs.unlinkSync(target);
       return sendJson(res, { ok: true });
     }
 
@@ -533,6 +547,18 @@ server.listen(PORT, HOST, () => {
   console.log('║  特性       : 仅本机可访问 · 直接修改文件 · 一键推 GitHub ║');
   console.log('╚══════════════════════════════════════════════════════════╝');
   console.log('');
+  if (process.argv.includes('--open')) {
+    const studioUrl = `http://${HOST}:${PORT}`;
+    try {
+      if (process.platform === 'win32') {
+        spawn('cmd', ['/c', 'start', '', studioUrl], { detached: true, stdio: 'ignore' }).unref();
+      } else if (process.platform === 'darwin') {
+        spawn('open', [studioUrl], { detached: true, stdio: 'ignore' }).unref();
+      } else {
+        spawn('xdg-open', [studioUrl], { detached: true, stdio: 'ignore' }).unref();
+      }
+    } catch {}
+  }
 });
 
 // Optional: if invoked with --with-dev, also spawn astro dev automatically

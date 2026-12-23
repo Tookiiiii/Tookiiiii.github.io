@@ -717,7 +717,10 @@ const getAudioFormat = (src: string) => {
       }
     }
 
+    let lyricsReqId = 0;
+
     async function loadLyrics(track) {
+      const reqId = ++lyricsReqId;
       lyrics = [];
       if (!track.lrcUrl) {
         renderLyricsPanel();
@@ -726,21 +729,29 @@ const getAudioFormat = (src: string) => {
       if (lrcCache.has(track.lrcUrl)) {
         lyrics = lrcCache.get(track.lrcUrl);
         renderLyricsPanel();
+        updateActiveLyric(audio.currentTime || 0, true);
         return;
       }
       lyricsList.innerHTML =
         '<p class="text-[11px] text-[var(--text-muted)] py-14 font-term">LOADING LYRICS...</p>';
       try {
         const res = await fetch(track.lrcUrl);
+        if (reqId !== lyricsReqId) return;
         if (!res.ok) {
           renderLyricsPanel();
           return;
         }
         const txt = await res.text();
-        lyrics = parseLrc(txt);
-        lrcCache.set(track.lrcUrl, lyrics);
-      } catch {}
+        if (reqId !== lyricsReqId) return;
+        const parsed = parseLrc(txt);
+        lrcCache.set(track.lrcUrl, parsed);
+        lyrics = parsed;
+      } catch {
+        if (reqId !== lyricsReqId) return;
+      }
+      if (reqId !== lyricsReqId) return;
       renderLyricsPanel();
+      updateActiveLyric(audio.currentTime || 0, true);
     }
 
     // =========================================================
@@ -980,7 +991,7 @@ const getAudioFormat = (src: string) => {
         audio.src = t.src;
         loadedSrc = t.src;
       }
-      await loadLyrics(t);
+      void loadLyrics(t);
       if (autoplay) {
         ensureAudioVisualizer();
         try {
@@ -1165,7 +1176,13 @@ const getAudioFormat = (src: string) => {
 
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.setActionHandler('play', () => audio.play().catch(() => {}));
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (window.__SENRIZAN_BGM__) {
+            window.__SENRIZAN_BGM__.play();
+          } else {
+            audio.play().catch(() => {});
+          }
+        });
         navigator.mediaSession.setActionHandler('pause', () => audio.pause());
         navigator.mediaSession.setActionHandler('previoustrack', () =>
           selectTrack(getNextTrackIndex(-1), true),

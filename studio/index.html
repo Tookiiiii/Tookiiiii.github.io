@@ -588,7 +588,18 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escJsAttr(s) {
+      return esc(
+        String(s ?? '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/\r/g, '\\r')
+          .replace(/\n/g, '\\n'),
+      );
     }
 
     function countWords(md) {
@@ -1030,7 +1041,11 @@
       ta.focus();
       ta.setSelectionRange(start + before.length, start + before.length + sel.length);
       setDirty(true);
-      syncPostLivePreview();
+      if (taId === 'p-body') {
+        syncPostLivePreview();
+      } else if (taId === 'pv-inline-ta') {
+        autoResizeTa(ta);
+      }
     }
 
     async function handleTextareaPaste(ev, taId) {
@@ -1081,8 +1096,8 @@
     }
 
     // ==================== 1. POSTS ====================
-    function renderPosts(root) {
-      const filtered = STATE.posts.filter((p) => {
+    function getFilteredPosts() {
+      return STATE.posts.filter((p) => {
         if (!postQuery.trim()) return true;
         const q = postQuery.trim().toLowerCase();
         return (
@@ -1092,6 +1107,34 @@
           p.slug.toLowerCase().includes(q)
         );
       });
+    }
+
+    function renderPostsListHtml(filtered, activeSlug) {
+      return (
+        filtered
+          .map(
+            (p) => `
+              <div class="list-item ${p.slug === activeSlug ? 'selected' : ''}" onclick="selectPost('${escJsAttr(p.slug)}')">
+                <div style="font-weight:600;margin-bottom:3px">
+                  ${p.data.pinned ? '📌 ' : ''}${p.data.draft ? '[草稿] ' : ''}${esc(p.data.shortTitle || p.data.title || p.slug)}
+                </div>
+                <div class="mono" style="font-size:10px;color:var(--muted)">${esc(String(p.data.date || '').slice(0, 10))} · ${esc(p.data.category || '')}</div>
+              </div>`,
+          )
+          .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的文章</div>'
+      );
+    }
+
+    function renderPostsListItems() {
+      const filtered = getFilteredPosts();
+      const countEl = document.getElementById('posts-list-count');
+      if (countEl) countEl.textContent = `POSTS (${filtered.length}/${STATE.posts.length})`;
+      const listEl = document.getElementById('posts-list-items');
+      if (listEl) listEl.innerHTML = renderPostsListHtml(filtered, selectedPostSlug);
+    }
+
+    function renderPosts(root) {
+      const filtered = getFilteredPosts();
       const cur = STATE.posts.find((p) => p.slug === selectedPostSlug) || {
         slug: '',
         data: { title: '', shortTitle: '', date: nowStr(), category: 'CTF / Reverse', order: '', tags: [], description: '', cover: '', coverPosition: '50% 20%', pinned: false, draft: false },
@@ -1106,21 +1149,11 @@
         <div class="split-editor">
           <div class="card" style="position:sticky;top:68px;max-height:calc(100vh - 86px);overflow:auto">
             <div class="card-title">
-              <span>POSTS (${filtered.length}/${STATE.posts.length})</span>
+              <span id="posts-list-count">POSTS (${filtered.length}/${STATE.posts.length})</span>
               <button class="primary sm" onclick="newPost()">+ 新文章</button>
             </div>
-            <input placeholder="🔍 搜索标题 / 分类 / 标签..." value="${esc(postQuery)}" oninput="postQuery=this.value;renderPosts(document.getElementById('workspace'))" style="margin-bottom:10px" />
-            ${filtered
-              .map(
-                (p) => `
-              <div class="list-item ${p.slug === cur.slug ? 'selected' : ''}" onclick="selectPost('${esc(p.slug)}')">
-                <div style="font-weight:600;margin-bottom:3px">
-                  ${p.data.pinned ? '📌 ' : ''}${p.data.draft ? '[草稿] ' : ''}${esc(p.data.shortTitle || p.data.title || p.slug)}
-                </div>
-                <div class="mono" style="font-size:10px;color:var(--muted)">${esc(String(p.data.date || '').slice(0, 10))} · ${esc(p.data.category || '')}</div>
-              </div>`,
-              )
-              .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的文章</div>'}
+            <input placeholder="🔍 搜索标题 / 分类 / 标签..." value="${esc(postQuery)}" oninput="postQuery=this.value;renderPostsListItems()" style="margin-bottom:10px" />
+            <div id="posts-list-items">${renderPostsListHtml(filtered, cur.slug)}</div>
           </div>
 
           <div class="card" oninput="setDirty(true)">
@@ -1129,9 +1162,9 @@
               <div class="row">
                 <button type="button" class="sm" onclick="togglePostMeta()">${postMetaCollapsed ? '📋 展开元信息' : '📋 收起元信息'}</button>
                 ${!cur.isNew ? `<a href="http://127.0.0.1:4321/posts/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 4321 预览</button></a>` : ''}
-                ${!cur.isNew ? `<button class="danger sm" onclick="deletePost('${esc(cur.slug)}')">删除</button>` : ''}
-                <button id="btn-save-post" class="sm" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
-                <button id="btn-push-post" class="primary sm" onclick="saveAndPushPost('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推 GitHub</button>
+                ${!cur.isNew ? `<button class="danger sm" onclick="deletePost('${escJsAttr(cur.slug)}')">删除</button>` : ''}
+                <button id="btn-save-post" class="sm" onclick="savePost('${escJsAttr(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
+                <button id="btn-push-post" class="primary sm" onclick="saveAndPushPost('${escJsAttr(cur.isNew ? '' : cur.slug)}')">🚀 保存并推 GitHub</button>
               </div>
             </div>
 
@@ -1212,8 +1245,8 @@
                   <input id="p-find-input" placeholder="🔍 预览内找词回车..." value="${esc(previewFindQuery)}" style="width:165px;padding:3px 8px;font-size:11.5px" oninput="previewFindQuery=this.value;previewFindCursor=-1;syncPostLivePreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();findNextInPreview(1);}" />
                   <button type="button" class="sm" onclick="findNextInPreview(1)">找下处</button>
                 ` : ''}
-                <button type="button" class="sm" onclick="savePost('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存</button>
-                <button type="button" class="primary sm" onclick="saveAndPushPost('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
+                <button type="button" class="sm" onclick="savePost('${escJsAttr(cur.isNew ? '' : cur.slug)}')">💾 保存</button>
+                <button type="button" class="primary sm" onclick="saveAndPushPost('${escJsAttr(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
               </div>
               ${isVisual || isSplit ? `<div id="p-toc-strip" class="toc-strip">${renderTocStripHtml(cur.body)}</div>` : ''}
             </div>
@@ -1410,8 +1443,8 @@
 
     // ==================== 2. LOGS (T的发癫纪录) ====================
     let draftLogPhotos = [];
-    function renderLogs(root) {
-      const filtered = STATE.logs.filter((l) => {
+    function getFilteredLogs() {
+      return STATE.logs.filter((l) => {
         if (logKindFilter !== 'all' && l.data.kind !== logKindFilter) return false;
         if (!logQuery.trim()) return true;
         const q = logQuery.trim().toLowerCase();
@@ -1421,6 +1454,32 @@
           (l.data.tags || []).join(',').toLowerCase().includes(q)
         );
       });
+    }
+
+    function renderLogsListHtml(filtered, activeSlug) {
+      return (
+        filtered
+          .map(
+            (l) => `
+              <div class="list-item ${l.slug === activeSlug ? 'selected' : ''}" onclick="selectLog('${escJsAttr(l.slug)}')">
+                <div style="font-weight:600;margin-bottom:3px">${l.data.pinned ? '📌 ' : ''}${esc(l.data.title || l.slug)}</div>
+                <div class="mono" style="font-size:10px;color:var(--muted)">[${esc(l.data.kind)}] ${esc(l.data.mood || '')} · ${esc(String(l.data.date || '').slice(0, 10))}</div>
+              </div>`,
+          )
+          .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的纪录</div>'
+      );
+    }
+
+    function renderLogsListItems() {
+      const filtered = getFilteredLogs();
+      const countEl = document.getElementById('logs-list-count');
+      if (countEl) countEl.textContent = `T的发癫纪录 (${filtered.length}/${STATE.logs.length})`;
+      const listEl = document.getElementById('logs-list-items');
+      if (listEl) listEl.innerHTML = renderLogsListHtml(filtered, selectedLogSlug);
+    }
+
+    function renderLogs(root) {
+      const filtered = getFilteredLogs();
       const cur = STATE.logs.find((l) => l.slug === selectedLogSlug) || {
         slug: '',
         data: { title: '', date: nowStr(), kind: 'rant', mood: '⚡ 发癫中', tags: [], summary: '', photos: [], pinned: false },
@@ -1433,27 +1492,19 @@
         <div class="split-editor">
           <div class="card">
             <div class="card-title">
-              <span>T的发癫纪录 (${filtered.length}/${STATE.logs.length})</span>
+              <span id="logs-list-count">T的发癫纪录 (${filtered.length}/${STATE.logs.length})</span>
               <button class="primary sm" onclick="newLog()">+ 发一条</button>
             </div>
             <div class="row" style="margin-bottom:8px">
-              <input placeholder="🔍 搜索..." value="${esc(logQuery)}" oninput="logQuery=this.value;renderLogs(document.getElementById('workspace'))" style="flex:1" />
-              <select style="width:90px" onchange="logKindFilter=this.value;renderLogs(document.getElementById('workspace'))">
+              <input placeholder="🔍 搜索..." value="${esc(logQuery)}" oninput="logQuery=this.value;renderLogsListItems()" style="flex:1" />
+              <select style="width:90px" onchange="logKindFilter=this.value;renderLogsListItems()">
                 <option value="all" ${logKindFilter === 'all' ? 'selected' : ''}>全部</option>
                 <option value="rant" ${logKindFilter === 'rant' ? 'selected' : ''}>碎碎念</option>
                 <option value="diary" ${logKindFilter === 'diary' ? 'selected' : ''}>日记</option>
                 <option value="album" ${logKindFilter === 'album' ? 'selected' : ''}>相册</option>
               </select>
             </div>
-            ${filtered
-              .map(
-                (l) => `
-              <div class="list-item ${l.slug === cur.slug ? 'selected' : ''}" onclick="selectLog('${esc(l.slug)}')">
-                <div style="font-weight:600;margin-bottom:3px">${l.data.pinned ? '📌 ' : ''}${esc(l.data.title || l.slug)}</div>
-                <div class="mono" style="font-size:10px;color:var(--muted)">[${esc(l.data.kind)}] ${esc(l.data.mood || '')} · ${esc(String(l.data.date || '').slice(0, 10))}</div>
-              </div>`,
-              )
-              .join('') || '<div style="color:var(--muted);font-size:12px">没有匹配的纪录</div>'}
+            <div id="logs-list-items">${renderLogsListHtml(filtered, cur.slug)}</div>
           </div>
 
           <div class="card" oninput="setDirty(true)">
@@ -1461,9 +1512,9 @@
               <span>${cur.isNew ? 'NEW_LOG // 新建发癫/相册/日记' : `EDIT // ${esc(cur.slug)}.md`}</span>
               <div class="row">
                 ${!cur.isNew ? `<a href="http://127.0.0.1:4321/logs/${esc(cur.slug)}" target="_blank" style="text-decoration:none"><button type="button" class="sm">👁️ 独立页预览</button></a>` : ''}
-                ${!cur.isNew ? `<button class="danger sm" onclick="deleteLog('${esc(cur.slug)}')">删除</button>` : ''}
-                <button id="btn-save-log" class="sm" onclick="saveLog('${esc(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
-                <button type="button" class="primary sm" onclick="saveAndPushLog('${esc(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
+                ${!cur.isNew ? `<button class="danger sm" onclick="deleteLog('${escJsAttr(cur.slug)}')">删除</button>` : ''}
+                <button id="btn-save-log" class="sm" onclick="saveLog('${escJsAttr(cur.isNew ? '' : cur.slug)}')">💾 保存 (Ctrl+S)</button>
+                <button type="button" class="primary sm" onclick="saveAndPushLog('${escJsAttr(cur.isNew ? '' : cur.slug)}')">🚀 保存并推送</button>
               </div>
             </div>
             <div class="grid-3" style="margin-bottom:10px">
@@ -1582,9 +1633,9 @@
                   }
                 </div>
                 <div class="row" style="justify-content:space-between;margin-top:2px">
-                  <button type="button" class="sm" onclick="copyText('![配图](${esc(m.url)})','已复制 Markdown 语法')">复制 MD</button>
-                  <button type="button" class="sm" onclick="copyText('${esc(m.url)}','已复制图片路径')">路径</button>
-                  <button type="button" class="danger sm" onclick="deleteMediaFile('${esc(m.file)}',${m.refs.length})">删</button>
+                  <button type="button" class="sm" onclick="copyText('![配图](${escJsAttr(m.url)})','已复制 Markdown 语法')">复制 MD</button>
+                  <button type="button" class="sm" onclick="copyText('${escJsAttr(m.url)}','已复制图片路径')">路径</button>
+                  <button type="button" class="danger sm" onclick="deleteMediaFile('${escJsAttr(m.file)}',${m.refs.length})">删</button>
                 </div>
               </div>`,
               )
@@ -1804,11 +1855,13 @@
       next.bio = document.getElementById('s-bio').value.trim();
       next.avatar = document.getElementById('s-avatar').value.trim();
       next.favicon = document.getElementById('s-favicon').value.trim();
+      const qq = document.getElementById('s-qq').value.trim();
+      const prevEmail = String(STATE.site?.social?.email || '').trim();
       next.social = {
         github: document.getElementById('s-github').value.trim(),
         gmail: document.getElementById('s-gmail').value.trim(),
-        email: `${document.getElementById('s-qq').value.trim()}@qq.com`,
-        qq: document.getElementById('s-qq').value.trim(),
+        email: qq ? `${qq}@qq.com` : (prevEmail && !prevEmail.endsWith('@qq.com') ? prevEmail : ''),
+        qq,
         wechat: document.getElementById('s-wechat').value.trim(),
       };
       next.signalLines = document.getElementById('s-signals').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
@@ -1817,8 +1870,12 @@
       next.giscus.category = document.getElementById('s-g-cat').value.trim();
       next.giscus.categoryId = document.getElementById('s-g-catid').value.trim();
       next.aiConfig.modelId = document.getElementById('s-ai-model').value.trim();
-      next.aiConfig.temperature = Number(document.getElementById('s-ai-temp').value) || 1.05;
-      next.aiConfig.maxOutputTokens = Number(document.getElementById('s-ai-tokens').value) || 1800;
+      const rawTemp = document.getElementById('s-ai-temp').value.trim();
+      const parsedTemp = Number(rawTemp);
+      next.aiConfig.temperature = rawTemp !== '' && Number.isFinite(parsedTemp) ? Math.max(0, Math.min(2, parsedTemp)) : 1.05;
+      const rawTokens = document.getElementById('s-ai-tokens').value.trim();
+      const parsedTokens = Number(rawTokens);
+      next.aiConfig.maxOutputTokens = rawTokens !== '' && Number.isFinite(parsedTokens) && parsedTokens > 0 ? Math.round(parsedTokens) : 1800;
       next.aiConfig.systemPrompt = document.getElementById('s-ai-prompt').value.trim();
 
       await api('/api/site', { method: 'POST', body: JSON.stringify(next) });

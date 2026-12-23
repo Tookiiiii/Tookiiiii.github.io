@@ -122,6 +122,8 @@ export default function RenAssistant() {
   const [anim, setAnim] = useState<RenAnimKey>("wait");
   const [animNonce, setAnimNonce] = useState(0);
   const [purity, setPurity] = useState(100);
+  const purityRef = useRef(purity);
+  purityRef.current = purity;
   const [speech, setSpeech] = useState<string | null>(null);
   const [showInput, setShowInput] = useState(false);
   const [showTheater, setShowTheater] = useState(false);
@@ -283,6 +285,15 @@ export default function RenAssistant() {
       }
     }
   }, [isBubbleHovered]);
+
+  // Reset hover flags whenever the speech bubble unmounts so future speak() calls auto-hide normally
+  useEffect(() => {
+    if (!speech) {
+      isBubbleHoveredRef.current = false;
+      wasBubbleHoveredRef.current = false;
+      setIsBubbleHovered(false);
+    }
+  }, [speech]);
 
   const playOneShot = useCallback(
     (nextAnim: RenAnimKey, returnTo?: RenAnimKey) => {
@@ -468,9 +479,9 @@ export default function RenAssistant() {
     speak,
   ]);
 
-  const markActivity = () => {
+  const markActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
-  };
+  }, []);
 
   const handleRenClick = () => {
     markActivity();
@@ -678,22 +689,21 @@ export default function RenAssistant() {
         return;
       }
 
-      setPurity((p) => {
-        const next = Math.max(0, p - 3);
-        if (next <= 0) {
-          triggerDoppelSequence(replyText);
+      const nextPurity = Math.max(0, purityRef.current - 3);
+      purityRef.current = nextPurity;
+      setPurity(nextPurity);
+      if (nextPurity <= 0) {
+        triggerDoppelSequence(replyText);
+      } else {
+        if (/(笔记|教程|逆向|代码|ctf|pwn|密码|算法|内核|rop|加密|数学|工具|原理|学习|茶|休息)/i.test(userMessage)) {
+          playOneShot(
+            /(茶|休息|喝)/i.test(userMessage) ? "tea_sip" : "read_notes"
+          );
         } else {
-          if (/(笔记|教程|逆向|代码|ctf|pwn|密码|算法|内核|rop|加密|数学|工具|原理|学习|茶|休息)/i.test(userMessage)) {
-            playOneShot(
-              /(茶|休息|喝)/i.test(userMessage) ? "tea_sip" : "read_notes"
-            );
-          } else {
-            setAnim(settleIdleOrStance());
-          }
-          speak(replyText);
+          setAnim(settleIdleOrStance());
         }
-        return next;
-      });
+        speak(replyText);
+      }
     };
 
     try {
@@ -910,6 +920,27 @@ export default function RenAssistant() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // Sync dragged transform back onto root DOM after expanding from collapsed pill, and reset hover flags on collapse
+  useEffect(() => {
+    if (isCollapsed) {
+      setIsContainerHovered(false);
+      isHoveredRef.current = false;
+      isBubbleHoveredRef.current = false;
+      wasBubbleHoveredRef.current = false;
+      setIsBubbleHovered(false);
+      return;
+    }
+    const root = rootRef.current;
+    if (!root) return;
+    const minX = -(window.innerWidth - 140);
+    const minY = -(window.innerHeight - 190);
+    const cx = Math.max(minX, Math.min(16, dragOffsetRef.current.x));
+    const cy = Math.max(minY, Math.min(16, dragOffsetRef.current.y));
+    dragOffsetRef.current = { x: cx, y: cy };
+    root.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+    requestAnimationFrame(() => liveCanvasRef.current?.invalidateBounds());
+  }, [isCollapsed]);
+
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     dragStateRef.current = {
@@ -1017,6 +1048,10 @@ export default function RenAssistant() {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  isBubbleHoveredRef.current = false;
+                  wasBubbleHoveredRef.current = false;
+                  setIsBubbleHovered(false);
+                  clearTimer(speechTimerRef);
                   setSpeech(null);
                 }}
                 aria-label="关闭气泡"

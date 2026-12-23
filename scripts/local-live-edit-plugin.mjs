@@ -319,7 +319,7 @@ export function localLiveEditVitePlugin() {
           if (rawOrigin) {
             try {
               const h = new URL(rawOrigin).hostname.toLowerCase();
-              if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+              if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1' && h !== '[::1]') {
                 return sendJson(res, { error: 'Forbidden cross-origin request' }, 403);
               }
             } catch {

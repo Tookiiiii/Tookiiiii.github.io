@@ -49,8 +49,24 @@ const MAX_TRACKED_IPS = 500;
 const ipHits = new Map<string, number[]>();
 
 const getClientIp = (request: Request): string => {
+  const headerHost = (
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    ''
+  )
+    .split(':')[0]
+    .trim()
+    .toLowerCase();
+  const isVercelDirect = headerHost.endsWith('.vercel.app');
   const cfIp = request.headers.get('cf-connecting-ip')?.trim();
-  if (cfIp) return cfIp;
+  const cfRay = request.headers.get('cf-ray')?.trim();
+  if (!isVercelDirect && cfRay && cfIp) return cfIp;
+
+  const vercelFwd = request.headers.get('x-vercel-forwarded-for');
+  if (vercelFwd) {
+    const first = vercelFwd.split(',')[0]?.trim();
+    if (first) return first;
+  }
   const realIp = request.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
@@ -362,7 +378,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? `\n[读者划词答疑上下文] 当前所在页面：《${cleanTitle || '千里山中博客'}》；读者选中的原文片段：\n"""\n${cleanSel}\n"""\n请紧扣这段上下文与读者的提问，先温柔接话，再用准确精炼、通俗易懂的语言讲清核心原理。`
       : '';
     const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}${selectionHint}`;
-    const maxOutputTokens = Math.min(Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512), 1024);
+    const maxOutputTokens = Math.min(Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512), 2048);
     const temperature = Math.min(Math.max(Number(siteConfig.aiConfig.temperature ?? 1.0), 0), 2);
 
     const buildGoogleEndpoint = (targetModel: string) => {

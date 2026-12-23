@@ -637,31 +637,44 @@
       );
       if (!children.length || !currentDoc) return;
 
+      const getStampedRange = (el) => {
+        if (el.dataset.mdStart && el.dataset.mdEnd) {
+          return { start: Number(el.dataset.mdStart), end: Number(el.dataset.mdEnd) };
+        }
+        const inner = el.querySelector(':scope > pre[data-md-start], :scope > table[data-md-start], pre[data-md-start]');
+        if (inner && inner.dataset.mdStart && inner.dataset.mdEnd) {
+          return { start: Number(inner.dataset.mdStart), end: Number(inner.dataset.mdEnd) };
+        }
+        return null;
+      };
+
       // Auto-calibrate Remark 1-based offset against doc.body lines
       let lineOffset = 0;
-      const firstStamped = children.find((el) => el.dataset.mdStart);
-      if (firstStamped && currentBlocks.length) {
-        const rawStart = Number(firstStamped.dataset.mdStart);
-        const firstIdx = children.indexOf(firstStamped);
-        if (firstIdx === 0 && currentBlocks[0]) {
-          lineOffset = currentBlocks[0].start - rawStart;
+      const firstStampedIdx = children.findIndex((el) => Boolean(getStampedRange(el)));
+      if (firstStampedIdx === 0 && currentBlocks[0]) {
+        const rawRange = getStampedRange(children[0]);
+        if (rawRange) {
+          lineOffset = currentBlocks[0].start - rawRange.start;
         }
       }
 
-      // Resolve exact [start, end] for every top-level rendered element (including Shiki <pre> fallback)
+      // Resolve exact [start, end] for every top-level rendered element (including Shiki <pre> / wrapped .code-term-frame fallback)
       const usedCodeIdx = new Set();
       children.forEach((el, idx) => {
-        let s = el.dataset.mdStart ? Number(el.dataset.mdStart) + lineOffset : 0;
-        let e = el.dataset.mdEnd ? Number(el.dataset.mdEnd) + lineOffset : 0;
+        const stamped = getStampedRange(el);
+        let s = stamped ? stamped.start + lineOffset : 0;
+        let e = stamped ? stamped.end + lineOffset : 0;
 
         if (!s || !e) {
-          // Fallback for Shiki <pre> or wrapper nodes whose AST position was stripped
-          if (el.tagName === 'PRE') {
+          // Fallback for Shiki <pre> or wrapped .code-term-frame whose AST position was stripped
+          const isCodeBlock = el.tagName === 'PRE' || el.classList.contains('code-term-frame');
+          if (isCodeBlock) {
             const prevEnd = idx > 0 ? Number(children[idx - 1].dataset.lleEnd || 0) : 0;
             let nextStart = Infinity;
             for (let k = idx + 1; k < children.length; k++) {
-              if (children[k].dataset.mdStart) {
-                nextStart = Number(children[k].dataset.mdStart) + lineOffset;
+              const nextRange = getStampedRange(children[k]);
+              if (nextRange) {
+                nextStart = nextRange.start + lineOffset;
                 break;
               }
             }
@@ -671,7 +684,7 @@
             );
             // 2. Fallback: exact code content match
             if (found === -1) {
-              const codeText = (el.querySelector('code')?.textContent || '').trim();
+              const codeText = (el.querySelector('pre code, code')?.textContent || '').trim();
               found = currentBlocks.findIndex(
                 (b, bi) => b.type === 'code' && !usedCodeIdx.has(bi) && b.code.trim() === codeText,
               );

@@ -180,14 +180,15 @@
       });
 
       const copyBtn = document.getElementById('sel-ask-copy');
+      let copyResetTimer = 0;
       copyBtn?.addEventListener('click', async () => {
         if (!selectedText) return;
         try {
           await navigator.clipboard.writeText(selectedText);
-          const orig = copyBtn.textContent;
+          clearTimeout(copyResetTimer);
           copyBtn.textContent = '已复制 ✓';
-          setTimeout(() => {
-            copyBtn.textContent = orig;
+          copyResetTimer = setTimeout(() => {
+            copyBtn.textContent = '复制';
             hideBar();
           }, 700);
         } catch {}
