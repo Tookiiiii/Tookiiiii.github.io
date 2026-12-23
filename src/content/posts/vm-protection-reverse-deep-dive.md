@@ -64,30 +64,36 @@ enum Opcodes {
     vEXIT = 0xFF
 };
 
-void VM_Run(VMContext *ctx, const uint8_t *bytecode) {
+void VM_Run(VMContext *ctx, const uint8_t *bytecode, size_t len) {
     ctx->VIP = 0;
-    while (1) {
+    ctx->VSP = 0;
+    while (ctx->VIP < len) {
         // 1. Fetch & Decode（真题里往往在这里顺手 XOR 解密 opcode）
         uint8_t op = bytecode[ctx->VIP++];
 
         // 2. Dispatcher 分发
         switch (op) {
             case vPUSH:
-                ctx->stack[++ctx->VSP] = bytecode[ctx->VIP++];
+                if (ctx->VIP >= len || ctx->VSP >= 64) return;
+                ctx->stack[ctx->VSP++] = bytecode[ctx->VIP++];
                 break;
             case vADD: {
-                uint32_t b = ctx->stack[ctx->VSP--];
-                uint32_t a = ctx->stack[ctx->VSP--];
-                ctx->stack[++ctx->VSP] = a + b;
+                if (ctx->VSP < 2) return;
+                uint32_t b = ctx->stack[--ctx->VSP];
+                uint32_t a = ctx->stack[--ctx->VSP];
+                ctx->stack[ctx->VSP++] = a + b;
                 break;
             }
             case vXOR: {
-                uint32_t b = ctx->stack[ctx->VSP--];
-                uint32_t a = ctx->stack[ctx->VSP--];
-                ctx->stack[++ctx->VSP] = a ^ b;
+                if (ctx->VSP < 2) return;
+                uint32_t b = ctx->stack[--ctx->VSP];
+                uint32_t a = ctx->stack[--ctx->VSP];
+                ctx->stack[ctx->VSP++] = a ^ b;
                 break;
             }
             case vEXIT:
+                return;
+            default:
                 return;
         }
     }

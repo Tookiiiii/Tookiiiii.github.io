@@ -41,7 +41,7 @@ draft: false
 
 ### 2.1 为什么握手后的 `Window` 突然从 `65535` 跌成 `255` 和 `16`？
 
-初看 Wireshark 时很容易被 `#5`（`Win=255`）和 `#7`（`Win=16`）吓一跳，以为网络拥塞窗口崩了——其实是因为 **TCP 窗口缩放选项（Window Scale）**！
+初看 Wireshark 时很容易被 `#5`（`Win=255`）和 `#7`（`Win=16`）吓一跳，以为**接收通告窗口（rwnd）**崩了——其实是因为 **TCP 窗口缩放选项（Window Scale）**！
 
 TCP 首部里的 `Window` 字段只有 16 位（最大 65535 字节），现代高速网络完全不够用，于是双方在握手时各自报一个移位因子：
 - 客户端在 `#3 [SYN]` 里声明了 **`WScale = 8`**（左移 8 位，即 `× 256`），所以 `#5` 里报的 `Win = 255` 实际可用接收窗口是 `255 << 8 = 65280` 字节
@@ -111,8 +111,8 @@ for i, p in enumerate(pkts, 1):
             isn_s = t.seq
             ws_s = next((v for k, v in t.options if k == "WScale"), 0)
         is_c2s = (p[IP].src == client_ip)
-        rseq = (t.seq - (isn_c if is_c2s else isn_s)) if (isn_c and isn_s) else 0
-        rack = 0 if flg == "S" else (t.ack - (isn_s if is_c2s else isn_c) if (isn_c and isn_s) else t.ack)
+        rseq = (t.seq - (isn_c if is_c2s else isn_s)) if (isn_c is not None and isn_s is not None) else 0
+        rack = 0 if flg == "S" else (t.ack - (isn_s if is_c2s else isn_c) if (isn_c is not None and isn_s is not None) else t.ack)
         shift = 0 if "S" in flg else (ws_c if is_c2s else ws_s)
         print(f"#{i:02d} {rt:8.5f}s TCP  [{flg:2s}] Seq={rseq:<4d} Ack={rack:<4d} Win={t.window << shift:<6d} Len={len(pay)}")
 ```

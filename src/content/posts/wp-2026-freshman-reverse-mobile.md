@@ -222,7 +222,7 @@ python pyinstxtractor.py challenge.exe
   - `content[19] + content[20] == target[19]`
   - `content[20] ^ 0x37 == target[20]`
 
-> **亲手验题抓出的一处源码勘误**：出题留档文件夹里同时放着一版废弃的 C 草稿 `challenge.c` 和正式打包用的 `challenge.py`，旧草稿里 `target[20]` 写成了 `79`，而正式打包进 `challenge.exe` 的 `target[20]` 已修正为 **`71`**（因为末尾字符 `'p'` 的 ASCII 是 `0x70`，`0x70 ^ 0x37 = 0x47 = 71`，如果写 `79` 解出来尾巴就歪成 `daY_Ux` 了哈哈）
+> **亲手验题抓出的一处源码勘误**：出题留档文件夹里同时放着一版废弃的 C 草稿 `challenge.c` 和正式打包用的 `challenge.py`，旧草稿里 `target[20]` 写成了 `79`，而正式打包进 `challenge.exe` 的 `target[20]` 已修正为 **`71`**（末尾字符 `'p'` 的 ASCII 是 `0x70`，`0x70 ^ 0x37 = 0x47 = 71`；若按旧草稿 `79` 往回推，到 `i = 13` 会撞出 `2 * x[13] = 175` 的奇数矛盾，整个方程组直接 **UNSAT 无解**）
 
 ### 4.3 Z3 约束求解与原程序实测
 

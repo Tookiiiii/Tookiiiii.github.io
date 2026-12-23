@@ -55,8 +55,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
-    <link rel="preload" href="/ren-live/r.rig.json" as="fetch" crossorigin="anonymous" />
-    <link rel="preload" href="/ren-live/r.atlas.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/ren-live/r.rig.json" as="fetch" crossorigin="anonymous" media="(min-width: 768px)" />
+    <link rel="preload" href="/ren-live/r.atlas.webp" as="image" type="image/webp" media="(min-width: 768px)" />
     <!-- 首帧零依赖防闪现遮罩：外链 CSS 与 JS 尚未就绪前即以同色纯底隐匿主体（保留真实布局供开屏量测） -->
     <style is:inline>
       html[data-boot-veil="1"] {
@@ -91,6 +91,81 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           meta.setAttribute('content', color);
         };
         window.__syncSenrizanThemeColor();
+        window.__applySenrizanTheme = function (nextPref, originPt) {
+          var mqLocal = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+          var pref = nextPref === 'light' || nextPref === 'dark' ? nextPref : 'auto';
+          var nextTheme =
+            pref === 'auto' ? (mqLocal && mqLocal.matches ? 'dark' : 'light') : pref;
+          var prevTheme = document.documentElement.dataset.theme || 'light';
+          try {
+            if (pref === 'auto') localStorage.removeItem('senrizan_theme');
+            else localStorage.setItem('senrizan_theme', pref);
+          } catch (e) {}
+
+          function commitTheme() {
+            document.documentElement.dataset.theme = nextTheme;
+            if (typeof window.__syncSenrizanThemeColor === 'function') {
+              window.__syncSenrizanThemeColor();
+            }
+            window.dispatchEvent(
+              new CustomEvent('senrizan:theme', { detail: { theme: nextTheme, pref: pref } }),
+            );
+          }
+
+          var rmLocal =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var canAnimate =
+            originPt &&
+            nextTheme !== prevTheme &&
+            typeof document.startViewTransition === 'function' &&
+            !rmLocal &&
+            !window.__SENRIZAN_NAV_IN_FLIGHT__ &&
+            document.documentElement.dataset.themeVt !== '1';
+
+          if (!canAnimate) {
+            commitTheme();
+            return { pref: pref, resolved: nextTheme };
+          }
+
+          var x = Number.isFinite(originPt.x) ? originPt.x : window.innerWidth * 0.85;
+          var y = Number.isFinite(originPt.y) ? originPt.y : 40;
+          var endR = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y),
+          );
+          document.documentElement.dataset.themeVt = '1';
+          var vt;
+          try {
+            vt = document.startViewTransition(function () {
+              commitTheme();
+            });
+          } catch (e) {
+            document.documentElement.removeAttribute('data-theme-vt');
+            commitTheme();
+            return { pref: pref, resolved: nextTheme };
+          }
+          vt.ready
+            .then(function () {
+              document.documentElement.animate(
+                {
+                  clipPath: [
+                    'circle(0px at ' + x.toFixed(1) + 'px ' + y.toFixed(1) + 'px)',
+                    'circle(' + endR.toFixed(1) + 'px at ' + x.toFixed(1) + 'px ' + y.toFixed(1) + 'px)',
+                  ],
+                },
+                {
+                  duration: 380,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  pseudoElement: '::view-transition-new(root)',
+                },
+              );
+            })
+            .catch(function () {});
+          vt.finished.finally(function () {
+            document.documentElement.removeAttribute('data-theme-vt');
+          });
+          return { pref: pref, resolved: nextTheme };
+        };
         try {
           var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (!rm && !sessionStorage.getItem('senrizan_t00k1_boot_v5')) {
@@ -157,8 +232,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <CommandPalette />
     <SelectionAskBar />
     {import.meta.env.DEV && <LocalLiveEditor />}
-    <div id="ren-assistant-boot-host" transition:persist="ren-assistant-island">
-      <RenAssistant client:load />
+    <div id="ren-assistant-boot-host" class="hidden md:block" transition:persist="ren-assistant-island">
+      <RenAssistant client:media="(min-width: 768px)" />
     </div>
 
     <!-- 置于静态节点之后：HTML + CSS 就绪即同步起播开屏，无需苦等大体积 module JS 阻塞 DOMContentLoaded -->
@@ -267,7 +342,9 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           requestAnimationFrame(step);
         }
 
+        window.__SENRIZAN_NAV_IN_FLIGHT__ = false;
         document.addEventListener('astro:before-preparation', (ev) => {
+          window.__SENRIZAN_NAV_IN_FLIGHT__ = true;
           isClientNav = true;
           currentFx = FX_MODES[fxCursor % FX_MODES.length];
           fxCursor += 1;
@@ -322,6 +399,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         });
 
         document.addEventListener('astro:after-swap', () => {
+          window.__SENRIZAN_NAV_IN_FLIGHT__ = false;
           document.documentElement.dataset.transitionFx = currentFx.id;
           if (typeof window.__syncSenrizanThemeColor === 'function') {
             window.__syncSenrizanThemeColor();
@@ -360,6 +438,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
         });
 
         document.addEventListener('astro:page-load', () => {
+          window.__SENRIZAN_NAV_IN_FLIGHT__ = false;
           vtSlug = '';
           requestAnimationFrame(() => clearVtNames(document));
           if (!isClientNav || reducedMotion) return;

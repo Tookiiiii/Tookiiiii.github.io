@@ -153,6 +153,9 @@ export default function RenAssistant() {
   } | null>(null);
   const isHoveredRef = useRef(false);
   const speechTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speechDurationRef = useRef<number>(4800);
+  const wasBubbleHoveredRef = useRef<boolean>(false);
+  const isBubbleHoveredRef = useRef<boolean>(false);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shadowChainRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -207,9 +210,12 @@ export default function RenAssistant() {
     setSpeech(text);
     const autoMs =
       durationMs ?? Math.max(4200, Math.min(11000, text.length * 105));
-    speechTimerRef.current = setTimeout(() => {
-      if (isMountedRef.current) setSpeech(null);
-    }, autoMs);
+    speechDurationRef.current = autoMs;
+    if (!isBubbleHoveredRef.current) {
+      speechTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) setSpeech(null);
+      }, autoMs);
+    }
   }, []);
 
   // Restore minimized preference, entrance, and gentle sequential idle preloader (1 sprite / 220ms -> zero hitch, zero blink!)
@@ -260,17 +266,23 @@ export default function RenAssistant() {
     };
   }, []);
 
-  // Pause speech auto-hide while pointer hovers over speech bubble
+  // Pause speech auto-hide while pointer hovers over speech bubble (never clobber speak()'s adaptive timer!)
   useEffect(() => {
+    isBubbleHoveredRef.current = isBubbleHovered;
     if (isBubbleHovered) {
+      wasBubbleHoveredRef.current = true;
       clearTimer(speechTimerRef);
-    } else if (speech) {
-      clearTimer(speechTimerRef);
-      speechTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) setSpeech(null);
-      }, 3800);
+    } else if (wasBubbleHoveredRef.current) {
+      wasBubbleHoveredRef.current = false;
+      if (speech) {
+        clearTimer(speechTimerRef);
+        const resumeMs = Math.max(3800, Math.min(speechDurationRef.current, 6500));
+        speechTimerRef.current = setTimeout(() => {
+          if (isMountedRef.current) setSpeech(null);
+        }, resumeMs);
+      }
     }
-  }, [isBubbleHovered, speech]);
+  }, [isBubbleHovered]);
 
   const playOneShot = useCallback(
     (nextAnim: RenAnimKey, returnTo?: RenAnimKey) => {
@@ -1258,7 +1270,6 @@ export default function RenAssistant() {
               placeholder={quoteContext ? "想问怜关于这段的什么…" : "和怜说点什么…"}
               className="bg-transparent border-none outline-none text-xs px-3 py-1 w-full text-[var(--text-main)] placeholder-[var(--text-muted)]"
               disabled={isThinking}
-              autoFocus
             />
             <button
               type="submit"

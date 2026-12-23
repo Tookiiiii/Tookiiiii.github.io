@@ -13,6 +13,8 @@ import {
   rehypeDevSourceLines,
   localLiveEditVitePlugin,
 } from './scripts/local-live-edit-plugin.mjs';
+import { senrizanShikiTransformer } from './scripts/shiki-senrizan-transformer.mjs';
+import { rehypeTerminalCallouts } from './scripts/rehype-terminal-callouts.mjs';
 
 const isAstroDev = process.argv.includes('dev');
 
@@ -35,11 +37,14 @@ export default defineConfig({
       remarkPlugins: isAstroDev
         ? [remarkCjkFriendly, remarkMath, remarkDevSourceLines]
         : [remarkCjkFriendly, remarkMath],
-      rehypePlugins: isAstroDev ? [rehypeKatex, rehypeDevSourceLines] : [rehypeKatex],
+      rehypePlugins: isAstroDev
+        ? [rehypeKatex, rehypeTerminalCallouts, rehypeDevSourceLines]
+        : [rehypeKatex, rehypeTerminalCallouts],
     }),
     shikiConfig: {
       theme: 'vitesse-dark',
       wrap: false,
+      transformers: [senrizanShikiTransformer()],
       langAlias: {
         vbscript: 'vb',
         brainfuck: 'plaintext',

@@ -213,6 +213,40 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
       left.appendChild(dots);
       left.appendChild(langEl);
 
+      const lineEls = pre.querySelectorAll('.line');
+      const lineCount =
+        lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
+      const isLong = lineCount > 30;
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1.5 shrink-0';
+
+      let toggleBtn = null;
+      let footBtn = null;
+      const syncCollapse = () => {
+        const collapsed = frame.classList.contains('is-collapsed');
+        if (toggleBtn) {
+          toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
+          toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+        if (footBtn) {
+          footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
+          footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+      };
+
+      if (isLong) {
+        frame.classList.add('is-collapsed');
+        toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'code-term-toggle shrink-0';
+        toggleBtn.addEventListener('click', () => {
+          frame.classList.toggle('is-collapsed');
+          syncCollapse();
+        });
+        actions.appendChild(toggleBtn);
+      }
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = 'COPY';
@@ -230,12 +264,25 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
         }
       });
 
+      actions.appendChild(btn);
       bar.appendChild(left);
-      bar.appendChild(btn);
+      bar.appendChild(actions);
 
       pre.parentNode?.insertBefore(frame, pre);
       frame.appendChild(bar);
       frame.appendChild(pre);
+
+      if (isLong) {
+        footBtn = document.createElement('button');
+        footBtn.type = 'button';
+        footBtn.className = 'code-term-expand-foot';
+        footBtn.addEventListener('click', () => {
+          frame.classList.toggle('is-collapsed');
+          syncCollapse();
+        });
+        frame.appendChild(footBtn);
+        syncCollapse();
+      }
     });
 
     // Responsive table wrapper

@@ -49,6 +49,8 @@ const MAX_TRACKED_IPS = 500;
 const ipHits = new Map<string, number[]>();
 
 const getClientIp = (request: Request): string => {
+  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
   const realIp = request.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
@@ -56,8 +58,6 @@ const getClientIp = (request: Request): string => {
     const first = forwarded.split(',')[0]?.trim();
     if (first) return first;
   }
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
-  if (cfIp) return cfIp;
   return 'unknown';
 };
 
@@ -304,7 +304,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const rawBodyText = await request.text();
-    if (rawBodyText.length > MAX_BODY_BYTES) {
+    if (Buffer.byteLength(rawBodyText, 'utf8') > MAX_BODY_BYTES) {
       return jsonResponse({ error: 'Payload too large' }, 413);
     }
 
@@ -362,7 +362,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? `\n[读者划词答疑上下文] 当前所在页面：《${cleanTitle || '千里山中博客'}》；读者选中的原文片段：\n"""\n${cleanSel}\n"""\n请紧扣这段上下文与读者的提问，先温柔接话，再用准确精炼、通俗易懂的语言讲清核心原理。`
       : '';
     const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}${selectionHint}`;
-    const maxOutputTokens = Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512);
+    const maxOutputTokens = Math.min(Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512), 1024);
     const temperature = Math.min(Math.max(Number(siteConfig.aiConfig.temperature ?? 1.0), 0), 2);
 
     const buildGoogleEndpoint = (targetModel: string) => {
@@ -475,6 +475,7 @@ export const POST: APIRoute = async ({ request }) => {
           max_tokens: maxOutputTokens,
           temperature,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
       const data = parseJsonSafe(await response.text());

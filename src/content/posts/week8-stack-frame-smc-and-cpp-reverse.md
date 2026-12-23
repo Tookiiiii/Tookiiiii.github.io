@@ -4,7 +4,7 @@ shortTitle: "初识栈帧、SMC 与多线程逆向"
 date: "2026-01-25 21:00:00"
 category: "CTF / Basics"
 order: 8
-tags: ["Reverse", "C++", "反调试", "Z3"]
+tags: ["Reverse", "C++", "反调试"]
 description: "攻防世界难度 1 刷完正式进军难度 2：记下刚摸到的栈帧与 ESP/EBP 概念，以及三道风格迥异的实战题——首次 C++ 逆向 liniteMe、虚拟机坏掉被迫用 Python 静态拆 SMC 的 BABYRE，和用数学消元看穿干扰项的多线程题 parallel-comparator-200"
 pinned: false
 draft: false

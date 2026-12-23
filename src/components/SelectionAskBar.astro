@@ -131,6 +131,15 @@
         const pageTitle = getPageTitle();
         window.getSelection()?.removeAllRanges();
         hideBar();
+        if (window.innerWidth < 768 && typeof window.openSenrizanRenInTerm === 'function') {
+          window.openSenrizanRenInTerm({
+            selection: snippet,
+            pageTitle,
+            prompt: '怜，能帮我通俗解释一下这段话的核心意思吗？',
+            autoSend: true,
+          });
+          return;
+        }
         window.dispatchEvent(
           new CustomEvent('ren:ask', {
             detail: {
@@ -149,6 +158,15 @@
         const pageTitle = getPageTitle();
         window.getSelection()?.removeAllRanges();
         hideBar();
+        if (window.innerWidth < 768 && typeof window.openSenrizanRenInTerm === 'function') {
+          window.openSenrizanRenInTerm({
+            selection: snippet,
+            pageTitle,
+            prompt: '',
+            autoSend: false,
+          });
+          return;
+        }
         window.dispatchEvent(
           new CustomEvent('ren:ask', {
             detail: {

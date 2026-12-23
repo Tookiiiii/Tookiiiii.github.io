@@ -7,6 +7,7 @@ import KatexStyles from '@/components/KatexStyles.astro';
 import {
   buildKnowledgeTree,
   getCategoryBreadcrumb,
+  getCategoryKey,
   getTreeNeighbors,
 } from '@/data/taxonomy';
 
@@ -17,6 +18,34 @@ export async function getStaticPaths() {
   const tree = buildKnowledgeTree(posts);
   return posts.map((post) => {
     const neighbors = getTreeNeighbors(posts, post.id);
+    const excludeIds = new Set([post.id, neighbors.prev?.id, neighbors.next?.id].filter(Boolean));
+    const postTags = new Set(post.data.tags.map((t) => t.toLowerCase()));
+    const postCatKey = getCategoryKey(post.data.category);
+    const postRootKey = postCatKey.split('/')[0];
+
+    const relatedPosts = posts
+      .filter((other) => !excludeIds.has(other.id))
+      .map((other) => {
+        const sharedTags = other.data.tags.filter((t) => postTags.has(t.toLowerCase()));
+        const otherCatKey = getCategoryKey(other.data.category);
+        const sameLeafCat = otherCatKey === postCatKey;
+        const sameRootCat = otherCatKey.split('/')[0] === postRootKey;
+        const score = sharedTags.length * 3 + (sameLeafCat ? 2 : sameRootCat ? 1 : 0);
+        const crumbs = getCategoryBreadcrumb(other.data.category);
+        return {
+          id: other.id,
+          title: other.data.title,
+          shortTitle: other.data.shortTitle || other.data.title,
+          date: other.data.date,
+          categoryLabel: crumbs[crumbs.length - 1]?.label || other.data.category,
+          tags: (sharedTags.length ? sharedTags : other.data.tags).slice(0, 2),
+          score,
+        };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score || b.date.valueOf() - a.date.valueOf())
+      .slice(0, 3);
+
     return {
       params: { slug: post.id },
       props: {
@@ -27,12 +56,13 @@ export async function getStaticPaths() {
         next: neighbors.next,
         sameSectionPrev: neighbors.sameSectionPrev,
         sameSectionNext: neighbors.sameSectionNext,
+        relatedPosts,
       },
     };
   });
 }
 
-const { post, tree, totalCount, prev, next, sameSectionPrev, sameSectionNext } = Astro.props;
+const { post, tree, totalCount, prev, next, sameSectionPrev, sameSectionNext, relatedPosts } = Astro.props;
 const { Content, headings } = await render(post);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const breadcrumbs = getCategoryBreadcrumb(post.data.category);
@@ -90,6 +120,36 @@ const fmtDate = (d: Date) =>
             />
           </div>
         </details>
+
+        <!-- Mobile / Tablet Pure-HTML Collapsible Article TOC (0 JS) -->
+        {tocHeadings.length > 0 && (
+          <details class="lg:hidden mb-4 term-panel rounded-lg overflow-hidden group">
+            <summary class="px-4 py-3 font-term text-[13px] font-bold text-[var(--text-heading)] flex items-center justify-between cursor-pointer select-none list-none">
+              <span class="flex items-center gap-2">
+                <span class="text-[var(--accent)]">&gt;_</span>
+                <span>📑 本篇目录 ({tocHeadings.length})</span>
+              </span>
+              <span class="text-[var(--text-muted)] text-[11px] group-open:rotate-90 transition-transform">▸</span>
+            </summary>
+            <nav aria-label="移动端文章目录" class="border-t border-[var(--border-dim)] px-3 py-2.5 max-h-[45vh] overflow-y-auto kt-scroll">
+              <ul class="space-y-0.5 text-xs">
+                {tocHeadings.map((h) => (
+                  <li>
+                    <a
+                      href={`#${h.slug}`}
+                      class:list={[
+                        'block py-1.5 px-2 rounded text-[var(--text-body)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.08)] transition-colors leading-snug',
+                        h.depth === 3 ? 'pl-5 text-[var(--text-muted)]' : 'font-medium',
+                      ]}
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        )}
 
         <!-- Breadcrumb Navigation -->
         <nav aria-label="面包屑导航" class="mb-4 flex flex-wrap items-center gap-1.5 font-term text-xs text-[var(--text-muted)]">
@@ -210,6 +270,42 @@ const fmtDate = (d: Date) =>
               </nav>
             )}
 
+            {/* Pure-Static Related Notes (0 JS, tag & category matched) */}
+            {relatedPosts.length > 0 && (
+              <section aria-label="相关文章推荐" class="mt-8 pt-6 border-t border-[var(--border-dim)]/70">
+                <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] mb-3 flex items-center gap-1.5">
+                  <span class="text-[var(--accent)]">&gt;_</span>
+                  <span>RELATED NOTES</span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {relatedPosts.map((rel) => (
+                    <a
+                      href={`/posts/${rel.id}`}
+                      title={rel.title}
+                      class="group p-3 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] transition-colors flex flex-col justify-between gap-2"
+                    >
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-1.5 font-term text-[11px] text-[var(--text-muted)]">
+                          <span class="truncate text-[var(--accent)]">{rel.categoryLabel}</span>
+                          <span class="shrink-0 tabular-nums">{fmtDate(rel.date).slice(5)}</span>
+                        </div>
+                        <div class="text-xs font-semibold text-[var(--text-main)] group-hover:text-[var(--accent-bright)] transition-colors line-clamp-2 leading-snug">
+                          {rel.shortTitle}
+                        </div>
+                      </div>
+                      {rel.tags.length > 0 && (
+                        <div class="flex flex-wrap gap-1.5 font-term text-[11px] text-[var(--text-muted)]">
+                          {rel.tags.map((t) => (
+                            <span>#{t}</span>
+                          ))}
+                        </div>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <GiscusComments />
           </div>
         </div>
@@ -285,6 +381,40 @@ const fmtDate = (d: Date) =>
       left.appendChild(dots);
       left.appendChild(langEl);
 
+      const lineEls = pre.querySelectorAll('.line');
+      const lineCount =
+        lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
+      const isLong = lineCount > 30;
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1.5 shrink-0';
+
+      let toggleBtn = null;
+      let footBtn = null;
+      const syncCollapse = () => {
+        const collapsed = frame.classList.contains('is-collapsed');
+        if (toggleBtn) {
+          toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
+          toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+        if (footBtn) {
+          footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
+          footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+      };
+
+      if (isLong) {
+        frame.classList.add('is-collapsed');
+        toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'code-term-toggle shrink-0';
+        toggleBtn.addEventListener('click', () => {
+          frame.classList.toggle('is-collapsed');
+          syncCollapse();
+        });
+        actions.appendChild(toggleBtn);
+      }
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = 'COPY';
@@ -302,12 +432,25 @@ const fmtDate = (d: Date) =>
         }
       });
 
+      actions.appendChild(btn);
       bar.appendChild(left);
-      bar.appendChild(btn);
+      bar.appendChild(actions);
 
       pre.parentNode?.insertBefore(frame, pre);
       frame.appendChild(bar);
       frame.appendChild(pre);
+
+      if (isLong) {
+        footBtn = document.createElement('button');
+        footBtn.type = 'button';
+        footBtn.className = 'code-term-expand-foot';
+        footBtn.addEventListener('click', () => {
+          frame.classList.toggle('is-collapsed');
+          syncCollapse();
+        });
+        frame.appendChild(footBtn);
+        syncCollapse();
+      }
     });
 
     // 2. Wrap prose tables for full-width desktop layout + clean mobile horizontal scroll

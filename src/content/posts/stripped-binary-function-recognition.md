@@ -4,7 +4,7 @@ shortTitle: "去符号函数识别与数独逆向"
 date: "2025-11-23 22:30:00"
 category: "CTF / Basics"
 order: 4
-tags: ["Reverse", "IDA", "Z3"]
+tags: ["Reverse", "IDA"]
 description: "一边复习 C 语言和摸汇编开头，一边啃了两道很有意思的逆向题：从完全去符号的 ereere 里靠大体形状和代码骨架认出 printf/strlen/strcmp/Base64/RC4，又复用上周迷宫脚本拿下了 moectf2021 的数独题"
 pinned: false
 draft: false

@@ -44,14 +44,14 @@ AES 和 DES 都是分组密码，但它们不是母子关系，更像前后两�
 
 ## 2. 算法详解：分组密码共同框架
 
-```
+```text
 C = E(K, P)
 P = D(K, C)
 ```
 
 核心算法都只是处理一个 block，遇到很长的内容时，通常会走这样一条路：
 
-```
+```text
 明文 -> padding -> 切块 -> 工作模式 -> 密文
 ```
 
@@ -61,11 +61,17 @@ P = D(K, C)
 
 ### 3.1 DES 参数
 
-项目内容分组长度64 bit输入密钥64 bit有效密钥56 bit轮数16结构Feistel
+| 项目 | 内容 |
+| --- | --- |
+| 分组长度 | 64 bit |
+| 输入密钥 | 64 bit |
+| 有效密钥 | 56 bit |
+| 轮数 | 16 |
+| 结构 | Feistel |
 
 DES 总流程：
 
-```
+```text
 64 bit 明文
  -> IP 初始置换
  -> L0 || R0，各 32 bit
@@ -79,20 +85,20 @@ DES 总流程：
 
 第 i 轮：
 
-```
+```text
 Li = R(i-1)
 Ri = L(i-1) XOR F(R(i-1), Ki)
 ```
 
 Feistel 的关键是：`F` 函数不需要可逆，整体仍然能解密，解密时只要把子密钥倒序使用：
 
-```
+```text
 K16, K15, ..., K1
 ```
 
 ### 3.3 DES 轮函数 F
 
-```
+```text
 R(32)
  -> E 扩展置换，32 -> 48
  -> XOR 子密钥 Ki，48 bit
@@ -102,7 +108,7 @@ R(32)
 
 S 盒输入 6 bit：
 
-```
+```text
 b1 b2 b3 b4 b5 b6
 row = b1b6
 col = b2b3b4b5
@@ -124,7 +130,7 @@ DES key 看似 8 字节，实际上每个字节里有 1 bit 是校验位，有�
 
 3DES / DES-EDE：
 
-```
+```text
 C = E_K3(D_K2(E_K1(P)))
 ```
 
@@ -136,7 +142,12 @@ C = E_K3(D_K2(E_K1(P)))
 
 ### 4.1 AES 参数
 
-项目AES-128AES-192AES-256分组长度128 bit128 bit128 bit密钥长度128 bit192 bit256 bitNk468Nr101214
+| 项目 | AES-128 | AES-192 | AES-256 |
+| --- | --- | --- | --- |
+| 分组长度 | 128 bit | 128 bit | 128 bit |
+| 密钥长度 | 128 bit | 192 bit | 256 bit |
+| Nk | 4 | 6 | 8 |
+| Nr | 10 | 12 | 14 |
 
 AES 状态是 4x4 字节矩阵
 
@@ -144,7 +155,7 @@ AES 状态是 4x4 字节矩阵
 
 AES-128：
 
-```
+```text
 明文 state
  -> AddRoundKey(K0)
  -> 9 轮:
@@ -169,7 +180,7 @@ AES-128：
 
 状态矩阵按行循环左移：
 
-```
+```text
 row0: 左移 0
 row1: 左移 1
 row2: 左移 2
@@ -182,7 +193,7 @@ row3: 左移 3
 
 每一列会按固定矩阵混合，资料里经常说这是在 `GF(2^8)` 上做乘法，新手第一次看不用急着深究有限域，先把它理解成“把一列 4 个字节搅在一起”的扩散步骤就行：
 
-```
+```text
 [02 03 01 01]
 [01 02 03 01]
 [01 01 02 03]
@@ -195,7 +206,7 @@ row3: 左移 3
 
 轮密钥和状态 XOR：
 
-```
+```text
 state = state XOR round_key
 ```
 
@@ -207,7 +218,14 @@ AES 不直接重复使用原始 key，而是生成轮密钥，以 AES-128 为例
 
 ### 5.1 Feistel vs SPN
 
-对照DESAES结构FeistelSPN状态L/R 两半4x4 字节矩阵轮函数是否必须可逆不需要需要可逆变换解密子密钥倒序逆变换非线性S 盒S 盒扩散E/P 置换和多轮交换ShiftRows/MixColumns
+| 对照 | DES | AES |
+| --- | --- | --- |
+| 结构 | Feistel | SPN |
+| 状态 | L/R 两半 | 4x4 字节矩阵 |
+| 轮函数是否必须可逆 | 不需要 | 需要可逆变换 |
+| 解密 | 子密钥倒序 | 逆变换 |
+| 非线性 | S 盒 | S 盒 |
+| 扩散 | E/P 置换和多轮交换 | ShiftRows/MixColumns |
 
 二者虽然结构不同，但都绕不开 Shannon 说的混淆和扩散，混淆主要靠 S 盒，让 key 和 ciphertext 的关系别那么线性；扩散则靠置换、行移位、列混合、多轮迭代，让明文里一点变化慢慢扩到很多位置
 
@@ -219,7 +237,7 @@ DES 被 AES 替代，不是因为 Feistel 这个想法突然不行了，而是�
 
 ### 6.1 ECB
 
-```
+```text
 C_i = E_K(P_i)
 ```
 
@@ -227,7 +245,7 @@ ECB 的问题一句话就够：相同明文块会产生相同密文块，结构�
 
 ### 6.2 CBC
 
-```
+```text
 C_i = E_K(P_i XOR C_{i-1})
 P_i = D_K(C_i) XOR C_{i-1}
 ```
@@ -236,14 +254,14 @@ CBC 第一块用 IV，后面的每一块都会和上一块密文发生关系，�
 
 ### 6.3 CTR
 
-```
+```text
 keystream_i = E_K(nonce || counter_i)
 C_i = P_i XOR keystream_i
 ```
 
 CTR 不需要 padding，但 nonce/counter 不能复用，复用后：
 
-```
+```text
 C1 XOR C2 = P1 XOR P2
 ```
 
@@ -251,7 +269,7 @@ C1 XOR C2 = P1 XOR P2
 
 GCM 常用于 AES：
 
-```
+```text
 GCM = CTR 加密 + GHASH 认证
 ```
 
@@ -263,13 +281,18 @@ ECB/CBC 要求明文长度是分组长度倍数
 
 PKCS#7：
 
-```
+```text
 缺 n 字节就补 n 个值为 n 的字节
 ```
 
 AES block size 是 16，DES block size 是 8，padding 这里不用背太多花样，先把 PKCS#7 认准，零填充、ISO/IEC 7816-4、NoPadding 也会遇到，但多数时候是解密后末尾不对劲，才回头检查具体是哪一种
 
-padding特点PKCS#7最常见Zero padding补 `\x00`ISO/IEC 7816-4先补 `0x80` 再补 `0x00`NoPadding输入必须已对齐
+| padding | 特点 |
+| --- | --- |
+| PKCS#7 | 最常见 |
+| Zero padding | 补 `\x00` |
+| ISO/IEC 7816-4 | 先补 `0x80` 再补 `0x00` |
+| NoPadding | 输入必须已对齐 |
 
 逆向里最稳的路线是先把“调用点”找出来，库调用题可以在 `EVP_DecryptUpdate`、`CryptDecrypt`、`BCryptDecrypt`、`Cipher.doFinal` 这类函数附近下断，观察传进去的 key、iv、密文和返回后的明文，自实现题可以在最终比较前下断，看程序拿什么东西和你的输入结果比较，这样做不丢人，逆向本来就是能动态拿就别硬熬静态
 
@@ -277,13 +300,13 @@ padding特点PKCS#7最常见Zero padding补 `\x00`ISO/IEC 7816-4先补 `0x80` �
 
 安装：
 
-```
+```bash
 pip install pycryptodome
 ```
 
 ### 8.1 AES-CBC
 
-```
+```python
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 
@@ -298,7 +321,7 @@ assert got == pt
 
 ### 8.2 DES-CBC
 
-```
+```python
 from Crypto.Cipher import DES
 from Crypto.Util.Padding import pad, unpad
 
@@ -313,7 +336,7 @@ assert got == pt
 
 ### 8.3 AES-GCM
 
-```
+```python
 from Crypto.Cipher import AES
 
 key = b"0123456789abcdef"
@@ -336,7 +359,7 @@ GCM 解密必须验证 tag，只 `decrypt()` 不 `verify()` 等于丢掉认证
 
 EVP 接口统一，AES/DES 只需要换 `EVP_aes_128_cbc()` 或 `EVP_des_cbc()`
 
-```
+```c
 #include <openssl/evp.h>
 #include <stdio.h>
 #include <string.h>
@@ -382,7 +405,7 @@ int main(void) {
 
 编译：
 
-```
+```bash
 gcc aes_des_evp_demo.c -o aes_des_evp_demo -lcrypto
 ```
 
@@ -392,7 +415,7 @@ OpenSSL 3.x 中 DES 可能受 legacy provider 影响，如果报 `unsupported`�
 
 保存为 `aes_des_tool.py`，依赖 `pycryptodome`，支持 AES、DES、3DES 的 ECB/CBC/CTR，以及 AES-GCM
 
-```
+```python
 #!/usr/bin/env python3
 import argparse
 from Crypto.Cipher import AES, DES, DES3
@@ -478,7 +501,7 @@ if __name__ == "__main__":
 
 示例：
 
-```
+```bash
 python aes_des_tool.py 666c61677b6165737d -a aes -k 30313233343536373839616263646566 --iv 31323334353637383930616263646566
 python aes_des_tool.py <cipher_hex> -a aes -k <key_hex> --iv <iv_hex> -d
 python aes_des_tool.py 666c61677b6465737d -a des -k 38627974656b6579 --iv 3132333435363738
@@ -491,7 +514,7 @@ python aes_des_tool.py <cipher_hex> -a des -k 38627974656b6579 --iv 313233343536
 
 AES 按 16 字节切块，DES 按 8 字节切块：
 
-```
+```python
 blocks = [ct[i:i+16] for i in range(0, len(ct), 16)]
 print(len(blocks), len(set(blocks)))
 ```
@@ -500,7 +523,7 @@ print(len(blocks), len(set(blocks)))
 
 ### 11.2 CBC bit flipping
 
-```
+```text
 P_i = D_K(C_i) XOR C_{i-1}
 ```
 
@@ -514,7 +537,7 @@ padding oracle 这个词听起来吓人，其实先记住一句话就行：程�
 
 CTR 复用 nonce：
 
-```
+```text
 C1 XOR C2 = P1 XOR P2
 ```
 
@@ -522,7 +545,7 @@ CTR 复用 nonce 会复用密钥流，两个密文一 XOR 就会露出两个明�
 
 ### 11.5 key/iv 编码坑
 
-```
+```python
 key = b"00112233445566778899aabbccddeeff"              # 32 字节 ASCII，AES-256
 key = bytes.fromhex("00112233445566778899aabbccddeeff") # 16 字节，AES-128
 ```

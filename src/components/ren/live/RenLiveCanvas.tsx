@@ -188,7 +188,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
 
       const frame = (ts: number) => {
         rafId = window.requestAnimationFrame(frame);
-        if (document.hidden) {
+        if (document.hidden || window.innerWidth < 768) {
           lastTs = ts;
           return;
         }

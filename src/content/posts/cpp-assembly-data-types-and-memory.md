@@ -43,7 +43,7 @@ long long = 8 字节
 - **CPU 本身根本不区分内存里的字节是有符号还是无符号**，加法器只管按位算
 - **真正区分“正负”的是后面的条件跳转指令**，靠配合标志寄存器（EFLAGS）来解释同一组比特：
   - `JG` / `JL`（Greater / Less）：有符号比较，检查 `SF`（符号位）和 `OF`（溢出位），看到它们说明源码里在按有符号补码比较
-  - `JA` / `JB`（Above / Below）：无符号比较，只检查 `CF`（进位位），说明源码在按纯无符号数比较
+  - `JA` / `JB`（Above / Below）：无符号比较，`JA` 检查 **`CF=0 && ZF=0`**，`JB` 检查 **`CF=1`**，说明源码在按纯无符号数比较
 
 做 CTF 逆向或漏洞题时，如果发现程序检查长度用的是 `JL` 而不是 `JB`，就得立刻警觉：传入一个负数（高位为 1 的补码）是不是能直接绕过长度上限检查
 
@@ -195,9 +195,9 @@ Windows 下系统先通过 `KERNEL32.DLL` 拉起进程的入口点（OEP），�
 以 VS2019 控制台程序为例，`mainCRTStartup` 里最值得认识的几个关键调用链：
 
 - `_security_init_cookie`：初始化栈溢出保护的全局 GS Cookie
-- `_initterm_e`：初始化 C 全局数据与浮点环境
+- `_initterm_e`：初始化 C 全局初始化表并返回错误码（非 0 则启动失败）
 - `_initterm`：执行 C++ 全局对象与静态对象的构造函数（C++ 规定它们必须在 `main` 前构造、在 `main` 后析构，逆向时这里常常藏着反调试或提前解密！）
-- `_scrt_get_dyn_tls_init_callback` / `_scrt_get_dyn_dtor_init_callback`：获取动态线程局部存储（TLS）的构造与析构回调
+- `__scrt_get_dyn_tls_init_callback` / `__scrt_get_dyn_tls_dtor_callback`：获取动态线程局部存储（TLS）的构造与析构回调
 - `invoke_main`：准备 `argc`、`argv`、`envp` 三个参数并调用用户 `main`
 - `exit`：执行全局析构函数和 `atexit` 注册的清理回调并退出进程
 
@@ -306,7 +306,7 @@ mov  [ebp-8], edx
 jmp  short loc_401016
 ```
 
-在底层跳转开销上，**`do-while > while > for`**，所以编译器开启优化后特别喜欢把 `while` / `for` 改造成 **`if` 外包一个 `do-while`**（先判一次能不能进循环，进去了就享受单次条件回跳）
+在底层跳转开销上，**`do-while < while < for`**，所以编译器开启优化后特别喜欢把 `while` / `for` 改造成 **`if` 外包一个 `do-while`**（先判一次能不能进循环，进去了就享受单次条件回跳）
 
 另外两种逆向里极常见的循环优化也要认得出：
 

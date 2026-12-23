@@ -11,7 +11,7 @@
 <div
   id="cmd-palette-mask"
   transition:persist="cmd-palette-mask"
-  class="hidden fixed inset-0 z-[10004] px-3 sm:px-4 pt-[7vh] sm:pt-[10vh] pb-6 flex items-start justify-center"
+  class="hidden fixed inset-0 z-[10004] px-3 sm:px-4 pt-[3vh] sm:pt-[10vh] pb-4 sm:pb-6 flex items-start justify-center"
   role="dialog"
   aria-modal="true"
   aria-label="千里山中模拟终端"
@@ -20,7 +20,7 @@
 
   <div
     id="senrizan-term-window"
-    class="senrizan-term-window relative z-10 w-full max-w-[780px] rounded-xl overflow-hidden flex flex-col h-[min(74vh,600px)] font-term"
+    class="senrizan-term-window relative z-10 w-full max-w-[780px] rounded-xl overflow-hidden flex flex-col h-[min(78vh,600px)] sm:h-[min(74vh,600px)] font-term"
   >
     <div id="term-scanline" class="term-scanline pointer-events-none" aria-hidden="true"></div>
 
@@ -229,6 +229,48 @@
     let titleRaf = 0;
     let titleTargetText = '';
     let triggerOrigin = null;
+    let pendingRenQuote = null;
+    let vvBound = false;
+
+    function syncMobileViewport() {
+      const { mask, win } = getEls();
+      if (!mask || !win) return;
+      if (window.innerWidth < 768 && window.visualViewport) {
+        const vv = window.visualViewport;
+        mask.style.height = `${Math.round(vv.height)}px`;
+        mask.style.top = `${Math.round(vv.offsetTop)}px`;
+        win.style.height = `${Math.max(220, Math.min(Math.round(vv.height - 24), 560))}px`;
+        scrollToBottom();
+      } else {
+        mask.style.height = '';
+        mask.style.top = '';
+        win.style.height = '';
+      }
+    }
+
+    function bindMobileViewport() {
+      if (vvBound || !window.visualViewport) return;
+      vvBound = true;
+      window.visualViewport.addEventListener('resize', syncMobileViewport);
+      window.visualViewport.addEventListener('scroll', syncMobileViewport);
+      syncMobileViewport();
+    }
+
+    function unbindMobileViewport() {
+      if (vvBound && window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', syncMobileViewport);
+        window.visualViewport.removeEventListener('scroll', syncMobileViewport);
+      }
+      vvBound = false;
+      const { mask, win } = getEls();
+      if (mask) {
+        mask.style.height = '';
+        mask.style.top = '';
+      }
+      if (win) {
+        win.style.height = '';
+      }
+    }
 
     const COMMAND_NAMES = [
       'help',
@@ -330,11 +372,14 @@
     function syncPrompt() {
       const { title, prompt } = getEls();
       const d = displayCwd(cwd);
-      const compact = d.length > 34 ? `~…${d.slice(-30)}` : d;
+      const isNarrow = window.innerWidth < 640;
+      const segs = normalizePath(cwd).split('/').filter(Boolean);
+      const mobileDir = segs.length === 0 ? '~' : `…/${segs[segs.length - 1]}`;
+      const compact = isNarrow ? mobileDir : d.length > 34 ? `~…${d.slice(-30)}` : d;
       const fullTitle = `tooki@senrizan: ${d}`;
       titleTargetText = fullTitle;
       if (title && !titleRaf) title.textContent = fullTitle;
-      if (prompt) prompt.textContent = `tooki@senrizan:${compact}$`;
+      if (prompt) prompt.textContent = isNarrow ? `${compact}$` : `tooki@senrizan:${compact}$`;
     }
 
     function scrambleTitle(finalText) {
@@ -486,7 +531,7 @@
         });
       }
 
-      const projDir = ensureDir(root, '/projects', '项目仓库', '🛠️', { webHref: '/#projects' });
+      const projDir = ensureDir(root, '/projects', '项目仓库', '🛠️', { webHref: '/about' });
       for (const pr of data.projects || []) {
         const content = [
           `# ${pr.name}`,
@@ -888,6 +933,7 @@
       const myGen = fxGen;
       isOpen = true;
       mask.classList.remove('hidden');
+      bindMobileViewport();
 
       // Focus immediately so fast typists never lose a keystroke
       if (input) input.focus({ preventScroll: true });
@@ -1079,6 +1125,7 @@
       stopFx();
       const myGen = fxGen;
       isOpen = false;
+      unbindMobileViewport();
 
       if (isReducedMotion() || !canvas) {
         mask.classList.add('hidden');
@@ -1225,13 +1272,19 @@
     }
 
     function highlightMatch(text, query) {
-      const safe = esc(text);
-      if (!query) return safe;
-      const escapedQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const raw = String(text ?? '');
+      if (!query) return esc(raw);
+      const escapedQ = String(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       try {
-        return safe.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark class="term-match-mark">$1</mark>');
+        const re = new RegExp(`(${escapedQ})`, 'ig');
+        return raw
+          .split(re)
+          .map((part, idx) =>
+            idx % 2 === 1 ? `<mark class="term-match-mark">${esc(part)}</mark>` : esc(part),
+          )
+          .join('');
       } catch {
-        return safe;
+        return esc(raw);
       }
     }
 
@@ -1248,6 +1301,12 @@
     }
 
     function applyTheme(pref) {
+      if (typeof window.__applySenrizanTheme === 'function') {
+        return window.__applySenrizanTheme(pref, {
+          x: window.innerWidth * 0.5,
+          y: window.innerHeight * 0.45,
+        });
+      }
       const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
       const resolved = pref === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : pref;
       try {
@@ -1430,7 +1489,7 @@
               <div class="sm:col-span-2 text-[11px] uppercase tracking-wider text-[var(--term-muted)] pt-1.5">// 站点控制与极客工具</div>
               <div><span class="text-[var(--term-accent)]">theme [light|dark|auto]</span> <span class="text-[var(--term-muted)]">- 切换站点明暗主题</span></div>
               <div><span class="text-[var(--term-accent)]">bgm [play|pause|next|prev|list]</span> <span class="text-[var(--term-muted)]">- 控制 BGM 播放器</span></div>
-              <div><span class="text-[var(--term-accent)]">ren [问题]</span> <span class="text-[var(--term-muted)]">- 唤起或向五十铃怜提问</span></div>
+              <div><span class="text-[var(--term-accent)]">ren &lt;问题&gt; / cat f | ren</span> <span class="text-[var(--term-muted)]">- 终端内向五十铃怜提问</span></div>
               <div><span class="text-[var(--term-accent)]">boot [0|1|2|3]</span> <span class="text-[var(--term-muted)]">- 重播 T00k1 开屏动画</span></div>
               <div><span class="text-[var(--term-accent)]">neofetch / whoami / history</span> <span class="text-[var(--term-muted)]">- 站点名片与历史命令</span></div>
               <div><span class="text-[var(--term-accent)]">base64 / rot13 / rev / xxd</span> <span class="text-[var(--term-muted)]">- 内置编解码与管道</span></div>
@@ -2019,7 +2078,7 @@
           const tracks = api?.list?.() || indexData?.bgm || [];
           if (!query) {
             if (api?.play) api.play();
-            else document.getElementById('bgm-toggle')?.click();
+            else document.getElementById('bgm-play-btn')?.click();
             return { text: 'bgm: playing', html: 'bgm: 开始播放 ♪' };
           }
           let targetIdx = -1;
@@ -2046,19 +2105,62 @@
       }
 
       if (op === 'ren' || op === 'ask') {
-        const promptText = args.join(' ').trim();
-        runCloseFx(() => {
-          window.dispatchEvent(
-            new CustomEvent('ren:ask', {
-              detail: {
-                prompt: promptText,
-                pageTitle: document.title,
-                autoSend: Boolean(promptText),
-              },
-            }),
-          );
+        if (args[0] === '--mascot') {
+          if (window.innerWidth < 768) {
+            return {
+              text: 'ren: mascot is desktop-only; ask directly in terminal!',
+              html: `<span class="text-[var(--term-muted)]">手机端为了专注阅读隐藏了右下角看板娘，直接敲 <span class="text-[var(--term-accent)]">ren &lt;问题&gt;</span> 就可以在终端里和她聊哦 🍀</span>`,
+            };
+          }
+          const promptText = args.slice(1).join(' ').trim();
+          runCloseFx(() => {
+            window.dispatchEvent(
+              new CustomEvent('ren:ask', {
+                detail: {
+                  prompt: promptText,
+                  pageTitle: document.title,
+                  autoSend: Boolean(promptText),
+                },
+              }),
+            );
+          });
+          return { silent: true, text: '' };
+        }
+
+        const userPrompt = args.join(' ').trim();
+        const pipedText = typeof stdin === 'string' ? stdin.trim() : '';
+        const pendingQuote = !pipedText && pendingRenQuote ? pendingRenQuote : null;
+        if (pendingQuote) pendingRenQuote = null;
+
+        if (!userPrompt && !pipedText && !pendingQuote) {
+          return {
+            text: 'usage: ren <question>  |  cat sm4.md | ren [question]',
+            html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">ren &lt;问题&gt;</span> 或管道 <span class="text-[var(--term-accent)]">cat sm4.md | ren 帮我总结核心流程</span></span>`,
+          };
+        }
+
+        const finalPrompt = userPrompt || '请帮我总结并通俗解释这段内容的核心要点';
+        let selection = '';
+        let pageTitle = (document.querySelector('main h1')?.textContent || document.title || '').trim().slice(0, 120);
+        if (pipedText) {
+          selection = pipedText.slice(0, 380);
+          const headingMatch = pipedText.match(/^#\s+([^\r\n]+)/m);
+          if (headingMatch && headingMatch[1]) {
+            pageTitle = headingMatch[1].trim().slice(0, 120);
+          }
+        } else if (pendingQuote) {
+          selection = (pendingQuote.selection || '').trim().slice(0, 380);
+          if (pendingQuote.pageTitle) pageTitle = pendingQuote.pageTitle.trim().slice(0, 120);
+        }
+
+        ctx.alreadyPrinted = true;
+        return await askRenInTerminal({
+          prompt: finalPrompt,
+          selection,
+          pageTitle,
+          cmdLabel: ctx.rawLineForStreaming,
+          promptDir: ctx.promptDir,
         });
-        return { silent: true, text: '' };
       }
 
       if (op === 'boot') {
@@ -2317,6 +2419,120 @@
       if (!isOpen && !isAnimating) return;
       runCloseFx();
     }
+
+    function moodBadgeStyle(mood) {
+      const m = String(mood || 'normal').toLowerCase();
+      if (m === 'shy') return 'background:rgba(244,114,182,0.16);color:#f9a8d4;border:1px solid rgba(244,114,182,0.35)';
+      if (m === 'doppel') return 'background:rgba(192,132,252,0.18);color:#d8b4fe;border:1px solid rgba(192,132,252,0.42)';
+      if (m === 'sleepy') return 'background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35)';
+      if (m === 'shock') return 'background:rgba(251,191,36,0.16);color:#fcd34d;border:1px solid rgba(251,191,36,0.35)';
+      if (m === 'happy' || m === 'battle') return 'background:rgba(52,211,153,0.18);color:#6ee7b7;border:1px solid rgba(52,211,153,0.42)';
+      return 'background:rgba(var(--term-rgb),0.14);color:var(--term-accent);border:1px solid rgba(var(--term-rgb),0.3)';
+    }
+
+    async function askRenInTerminal({ prompt, selection, pageTitle, cmdLabel, promptDir }) {
+      const outEl = appendOutput(
+        cmdLabel,
+        `<div class="flex items-center gap-2 text-[var(--term-muted)]"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="${moodBadgeStyle('normal')}">[ren · thinking]</span><span>……正在翻笔记思考中...</span></div>`,
+        promptDir || displayCwd(cwd),
+      );
+
+      let reply = '……那个、信号好像微微抖了一下，稍后再试一次好不好？🍀';
+      let mood = 'normal';
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: prompt,
+            context: {
+              purity: 100,
+              isDoppel: document.documentElement.dataset.renDoppel === 'true',
+              isNight: new Date().getHours() >= 23 || new Date().getHours() < 6,
+              action: 'chat',
+              ...(selection ? { selection, pageTitle } : {}),
+            },
+          }),
+        });
+
+        if (res.status === 429) {
+          mood = 'shy';
+          reply = '……慢、慢一点啦，我刚说完上一句还有点喘不过气呢，稍等几秒再问我好不好？';
+        } else if (res.ok) {
+          const data = await res.json();
+          reply = data?.reply || '……嗯，我有在认真听哦。';
+          mood = data?.mood || 'normal';
+        }
+      } catch {
+        mood = 'normal';
+        reply = '……那个、信号好像微微抖了一下，稍后再试一次好不好？🍀';
+      }
+
+      if (outEl && outEl.isConnected) {
+        const chars = Array.from(String(reply));
+        outEl.innerHTML = `<div class="leading-relaxed"><span class="inline-block mr-2 align-baseline px-1.5 py-0.5 rounded text-[10px] font-bold" style="${moodBadgeStyle(mood)}">[ren · ${esc(mood)}]</span><span class="ren-type-target text-[var(--term-text)] break-words"></span></div>`;
+        const span = outEl.querySelector('.ren-type-target');
+        if (span) {
+          if (isReducedMotion() || chars.length <= 2) {
+            span.textContent = reply;
+            scrollToBottom();
+          } else {
+            await new Promise((resolve) => {
+              let i = 0;
+              function step() {
+                if (!outEl.isConnected || !span.isConnected) {
+                  resolve();
+                  return;
+                }
+                i = Math.min(chars.length, i + (chars.length > 140 ? 2 : 1));
+                span.textContent = chars.slice(0, i).join('');
+                if (i % 8 === 0 || i === chars.length) scrollToBottom();
+                if (i < chars.length) setTimeout(step, 16);
+                else resolve();
+              }
+              step();
+            });
+          }
+        }
+      }
+
+      return { silent: true, text: reply };
+    }
+
+    window.openSenrizanRenInTerm = function (opts) {
+      const detail = opts || {};
+      const sel = String(detail.selection || '').trim().slice(0, 380);
+      const title = String(detail.pageTitle || document.title || '').trim().slice(0, 120);
+      const prompt = String(detail.prompt || '').trim();
+      openPalette();
+      if (detail.autoSend) {
+        setTimeout(() => {
+          void askRenInTerminal({
+            prompt: prompt || '怜，能帮我通俗解释一下这段话的核心意思吗？',
+            selection: sel,
+            pageTitle: title,
+            cmdLabel: `ren ${prompt || '解释选中内容'}`,
+            promptDir: displayCwd(cwd),
+          });
+        }, 180);
+      } else {
+        pendingRenQuote = sel ? { selection: sel, pageTitle: title } : null;
+        if (sel) {
+          const preview = sel.length > 90 ? `${sel.slice(0, 90)}…` : sel;
+          appendOutput(
+            null,
+            `<div class="text-[11px] text-[var(--term-muted)]">[引用上下文] “${esc(preview)}” — 输入问题并回车即可问怜</div>`,
+            displayCwd(cwd),
+          );
+        }
+        const { input } = getEls();
+        if (input) {
+          input.value = 'ren ';
+          requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+        }
+      }
+    };
 
     window.openSenrizanCmdPalette = openPalette;
     window.closeSenrizanCmdPalette = closePalette;

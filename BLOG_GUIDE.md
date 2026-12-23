@@ -99,7 +99,7 @@ Namecheap (注册商: tookiii.me)
    - `AI_MODEL_ID`（可选）：覆盖 `site.json` 默认模型名
    - `PUBLIC_GISCUS_REPO_ID` / `PUBLIC_GISCUS_CATEGORY` / `PUBLIC_GISCUS_CATEGORY_ID`（可选，已在 `site.json` 内置正式值）
 3. **版本回滚安全锚点**：
-   - 若未来想对比或回退到 v4 离线 WebP 版五十铃怜，Git 已永久保留分支 **`backup/ren-v4-webp`** 与远端标签 **`backup-ren-v4-webp`**（commit `61e4631`）。
+   - 若未来想对比或回退到 v4 离线 WebP 版五十铃怜，Git 已永久保留远端标签 **`backup-ren-v4-webp`**（commit `61e4631`）。
 
 ---
 

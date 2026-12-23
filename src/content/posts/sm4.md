@@ -38,7 +38,7 @@ SM4 在逆向里比 AES 还好认一点，因为国密实现经常把常量表�
 
 SM4 的核心：
 
-```
+```text
 128 bit 明文 -> X0 X1 X2 X3，每个 32 bit
 32 轮迭代:
     X(i+4) = X(i) XOR T(X(i+1) XOR X(i+2) XOR X(i+3) XOR rk(i))
@@ -54,13 +54,13 @@ SM4 的核心：
 
 一轮更新：
 
-```
+```text
 X(i+4) = X(i) XOR T(X(i+1) XOR X(i+2) XOR X(i+3) XOR rk(i))
 ```
 
 这里的 `T` 不是一个单独查表，而是“过 S 盒 + 线性扩散”的合成变换：
 
-```
+```text
 T(A) = L(tau(A))
 ```
 
@@ -68,7 +68,7 @@ T(A) = L(tau(A))
 
 ### 2.2 加密线性变换 L
 
-```
+```text
 L(B) = B XOR (B <<< 2) XOR (B <<< 10) XOR (B <<< 18) XOR (B <<< 24)
 ```
 
@@ -78,13 +78,13 @@ L(B) = B XOR (B <<< 2) XOR (B <<< 10) XOR (B <<< 18) XOR (B <<< 24)
 
 SM4 主密钥为 128 bit，拆成：
 
-```
+```text
 MK0 MK1 MK2 MK3
 ```
 
 先与系统参数 `FK` 异或：
 
-```
+```text
 K0 = MK0 XOR FK0
 K1 = MK1 XOR FK1
 K2 = MK2 XOR FK2
@@ -93,13 +93,13 @@ K3 = MK3 XOR FK3
 
 再生成 32 个轮密钥：
 
-```
+```text
 rk(i) = K(i+4) = K(i) XOR T'(K(i+1) XOR K(i+2) XOR K(i+3) XOR CK(i))
 ```
 
 密钥扩展使用的 `T'` 和加密的 `T` 类似，但线性变换不同：
 
-```
+```text
 L'(B) = B XOR (B <<< 13) XOR (B <<< 23)
 ```
 
@@ -107,7 +107,7 @@ L'(B) = B XOR (B <<< 13) XOR (B <<< 23)
 
 SM4 解密不用写另一套算法，只需要把轮密钥倒序使用：
 
-```
+```text
 加密: rk0, rk1, ..., rk31
 解密: rk31, rk30, ..., rk0
 ```
@@ -118,7 +118,7 @@ SM4 解密不用写另一套算法，只需要把轮密钥倒序使用：
 
 SM4 核心只处理 16 字节分组，ECB/CBC 下需要 padding，常见是 PKCS#7：
 
-```
+```text
 明文长度刚好 16 的倍数时，也要额外补一整块 0x10
 ```
 
@@ -132,13 +132,13 @@ SM4 核心只处理 16 字节分组，ECB/CBC 下需要 padding，常见是 PKCS
 
 安装：
 
-```
+```bash
 pip install gmssl
 ```
 
 ECB 示例：
 
-```
+```python
 from gmssl.sm4 import CryptSM4, SM4_ENCRYPT, SM4_DECRYPT
 
 key = b"0123456789abcdef"
@@ -157,7 +157,7 @@ print(ct.hex())
 
 CBC 示例：
 
-```
+```python
 from gmssl.sm4 import CryptSM4, SM4_ENCRYPT, SM4_DECRYPT
 
 key = b"0123456789abcdef"
@@ -183,7 +183,7 @@ PyCryptodome 主文档里常用的是 AES/DES/ARC4 等算法；SM4 支持情况�
 
 OpenSSL 1.1.1 以后通常提供 SM4，例如 `EVP_sm4_cbc()`、`EVP_sm4_ecb()`、`EVP_sm4_ctr()`，下面是 CBC 示例
 
-```
+```c
 #include <openssl/evp.h>
 #include <stdio.h>
 #include <string.h>
@@ -246,7 +246,7 @@ int main(void) {
 
 编译：
 
-```
+```bash
 gcc sm4_evp_demo.c -o sm4_evp_demo -lcrypto
 ```
 
@@ -258,7 +258,7 @@ gcc sm4_evp_demo.c -o sm4_evp_demo -lcrypto
 
 业务题里很常见的一套组合是：
 
-```
+```text
 SM2 加密会话密钥
 SM3 做摘要
 SM4-CBC 加密数据
@@ -270,7 +270,7 @@ SM4-CBC 加密数据
 
 key/iv 的编码是 SM4 题里最容易翻车的地方，下面这两种写法看起来都像“313233”，实际完全不是一回事：
 
-```
+```python
 key = b"3132333435363738"          # 16 字节 ASCII 的一部分
 key = bytes.fromhex("31323334...") # hex 解码后才是真 key
 ```
@@ -293,20 +293,20 @@ SM4 逆向里最容易识别的是三类常量
 
 系统参数 FK：
 
-```
+```text
 A3B1BAC6 56AA3350 677D9197 B27022DC
 ```
 
 固定参数 CK 一共 32 个 word，开头通常是：
 
-```
+```text
 00070E15 1C232A31 383F464D 545B6269
 70777E85 8C939AA1 A8AFB6BD C4CBD2D9
 ```
 
 S 盒开头常见：
 
-```
+```text
 D6 90 E9 FE CC E1 3D B7 16 B6 14 C2 28 FB 2C 05
 ```
 
@@ -316,7 +316,7 @@ D6 90 E9 FE CC E1 3D B7 16 B6 14 C2 28 FB 2C 05
 
 SM4 标准描述通常按大端把 16 字节分成 4 个 32 bit word：
 
-```
+```text
 X0 = bytes[0..3]
 X1 = bytes[4..7]
 X2 = bytes[8..11]
@@ -325,7 +325,7 @@ X3 = bytes[12..15]
 
 也就是：
 
-```
+```python
 int.from_bytes(block[0:4], "big")
 ```
 
@@ -335,7 +335,7 @@ int.from_bytes(block[0:4], "big")
 
 Python `gmssl` 的 `CryptSM4().crypt_ecb()`、`crypt_cbc()` 通常会处理 PKCS#7 风格 padding，但如果题目用的是 OpenSSL、Java BouncyCastle、前端 sm-crypto，不同库的参数可能写成：
 
-```
+```text
 SM4/ECB/PKCS5Padding
 SM4/CBC/PKCS7Padding
 SM4/CBC/NoPadding
@@ -359,7 +359,7 @@ SM4/CBC/NoPadding
 
 同一个字符串可能代表三种不同 key：
 
-```
+```text
 "0123456789abcdef"                       # 16 字节 ASCII key
 "30313233343536373839616263646566"       # 32 字符 hex 文本
 bytes.fromhex("303132...")               # 解码后又变回 ASCII key
@@ -367,7 +367,7 @@ bytes.fromhex("303132...")               # 解码后又变回 ASCII key
 
 前端 CryptoJS/sm-crypto 常见：
 
-```
+```python
 key = "0123456789abcdeffedcba9876543210"
 ```
 
@@ -375,9 +375,9 @@ key = "0123456789abcdeffedcba9876543210"
 
 ## 9. 代码实现：本篇离线脚本
 
-下面保存为 `sm4_tool.py`，依赖 `gmssl`，支持 ECB/CBC，默认使用 gmssl 自带 padding，若需要 NoPadding，可以加 `--no-pad`，脚本会直接调用底层单块函数较麻烦；比赛中更常见做法是确保输入已经按库预期处理，这里保留 gmssl 高层接口，稳定优先
+下面保存为 `sm4_tool.py`，依赖 `gmssl`，支持 ECB/CBC，默认使用 gmssl 高层接口自带的 PKCS#7 padding（若题目用 NoPadding，改调单块接口即可，这里保留高层接口、稳定优先）
 
-```
+```python
 #!/usr/bin/env python3
 import argparse
 from gmssl.sm4 import CryptSM4, SM4_DECRYPT, SM4_ENCRYPT
@@ -424,10 +424,8 @@ if __name__ == "__main__":
 
 示例：
 
-```
+```bash
 python sm4_tool.py 666c61677b736d347d -k 30313233343536373839616263646566 --iv 31323334353637383930616263646566
 python sm4_tool.py <cipher_hex> -k 30313233343536373839616263646566 --iv 31323334353637383930616263646566 -d
 python sm4_tool.py <cipher_hex> -k 0123456789abcdef --key-raw --iv 1234567890abcdef --iv-raw -d
 ```
-
-##

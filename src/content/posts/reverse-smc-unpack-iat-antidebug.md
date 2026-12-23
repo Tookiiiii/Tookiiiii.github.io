@@ -59,7 +59,7 @@ for (int i = 0; i < size; i++) {
 壳入口 (EP) ──▶ 压栈保存现场 (pushad) ──▶ 解压/解密原程序 + 修环境 ──▶ 恢复现场 (popad) ──▶ 大跳回原入口 (OEP)
 ```
 
-前面 ISCTF 练过的 **ESP 定律** 之所以对经典压缩壳百试百灵，抓的就是 `pushad` 与 `popad` 之间的**堆栈平衡**：在 `pushad` 之后记下 `ESP` 下硬件访问/写入断点，`F9` 放跑直接就能卡在 `popad` 准备跨进 OEP 的大跳转（如 `jmp eax`、`jmp 0040xxxx` 或 `push oep; ret`）之前
+前面 ISCTF 练过的 **ESP 定律** 之所以对经典压缩壳百试百灵，抓的就是 `pushad` 与 `popad` 之间的**堆栈平衡**：在 `pushad` 之后记下 `ESP` 下**硬件访问断点**（因为 `popad` 是读取 `[ESP]` 恢复寄存器），`F9` 放跑直接就能卡在 `popad` 准备跨进 OEP 的大跳转（如 `jmp eax`、`jmp 0040xxxx` 或 `push oep; ret`）之前
 
 ### 2. 找到 OEP 并 Dump 之后，为什么程序还是半身不遂？——认识 IAT
 很多时候明明已经摸到 OEP（出现标准 `push ebp; mov ebp, esp`、正常字符串和业务逻辑），用工具把内存镜像 Dump 出来双击运行却直接崩溃，十有八九是 **IAT（Import Address Table，导入地址表）** 坏了
@@ -98,7 +98,7 @@ for (int i = 0; i < size; i++) {
 遇到反调试别一上来瞎改一通，按“先轻后重”三档处理最稳：
 
 1. **最轻：临时改寄存器 / 改标志位（先验证是不是它作妖）**
-   - `call IsDebuggerPresent` 返回后，手动把 `EAX` 改成 `0`；或者在 `test eax, eax; jnz anti_debug` 之前顺手把 `ZF` 翻个面，立刻确认是不是这里拦的路
+   - `call IsDebuggerPresent` 返回后，在 `test eax, eax` **之前**手动把 `EAX` 改成 `0`，或者单步**执行完 `test eax, eax` 之后**、`jnz anti_debug` 之前顺手把 `ZF` 翻个面（注意别在 `test` 前翻，会被 `test` 立刻覆盖），立刻确认是不是这里拦的路
 2. **最常用：直接 Patch 分支或 NOP 掉**
    - 确认就是反调试点且不想每次重调都手改时，直接把 `jnz anti_debug` 改成相反的 `jz`，或者干脆全部 **`NOP`（`0x90`）** 抹平，一劳永逸
 3. **全局隐藏：直接改 PEB / 挂反反调试插件**

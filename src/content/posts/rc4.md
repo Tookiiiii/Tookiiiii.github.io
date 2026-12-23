@@ -36,7 +36,7 @@ RC4 不是直接拿 key 去异或明文，而是先用 key 把 `S[256]` 这张�
 
 RC4 胜在短，几十行就能写完，逆向时也很显眼，它不是分组密码，所以别往 ECB、CBC、PKCS#7 那套上硬靠；它干的事就是生成一串和明文等长的密钥流，然后 XOR：
 
-```
+```text
 ciphertext = plaintext XOR keystream
 plaintext  = ciphertext XOR keystream
 ```
@@ -49,14 +49,14 @@ RC4 分成两个阶段，前半段是 KSA，也就是 Key Scheduling Algorithm�
 
 初始状态：
 
-```
+```text
 S = [0, 1, 2, ..., 255]
 j = 0
 ```
 
 对 `i = 0..255`：
 
-```
+```text
 j = (j + S[i] + key[i mod key_len]) mod 256
 swap(S[i], S[j])
 ```
@@ -69,14 +69,14 @@ KSA 的本质是：把密钥字节循环参与到 256 次交换里，得到一�
 
 KSA 后设置：
 
-```
+```text
 i = 0
 j = 0
 ```
 
 每输出 1 字节：
 
-```
+```text
 i = (i + 1) mod 256
 j = (j + S[i]) mod 256
 swap(S[i], S[j])
@@ -96,13 +96,13 @@ RC4 题里很常见的一种套路，是不给你名字，只给一段 KSA/PRGA 
 
 安装：
 
-```
+```bash
 pip install pycryptodome
 ```
 
 示例：
 
-```
+```python
 from Crypto.Cipher import ARC4
 from binascii import hexlify
 
@@ -125,7 +125,7 @@ RC4 是流密码，`encrypt()` 和 `decrypt()` 本质相同；但对象内部有
 
 RC4 早期输出有偏差，部分资料会使用 RC4-dropN，例如丢弃前 768 或 3072 字节，PyCryptodome 的 ARC4 支持 `drop` 参数：
 
-```
+```python
 from Crypto.Cipher import ARC4
 
 key = b"secret"
@@ -143,7 +143,7 @@ CTF 中如果你发现官方脚本加密前调用了一段空加密，例如 `rc
 
 ### 3.3 纯 Python 实现，适合断网环境
 
-```
+```python
 def rc4_crypt(data: bytes, key: bytes, drop: int = 0) -> bytes:
     if not key:
         raise ValueError("RC4 key must not be empty")
@@ -183,7 +183,7 @@ print(ct.hex())
 
 下面代码从 KSA、PRGA 到加解密完整实现，加密和解密调用同一个 `rc4_crypt`
 
-```
+```c
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -196,6 +196,7 @@ typedef struct {
 } RC4_CTX;
 
 void rc4_init(RC4_CTX *ctx, const uint8_t *key, size_t key_len) {
+    if (!ctx || !key || key_len == 0) return;
     uint8_t j = 0;
     for (int i = 0; i < 256; i++) {
         ctx->s[i] = (uint8_t)i;
@@ -256,7 +257,7 @@ int main(void) {
 
 编译：
 
-```
+```bash
 gcc rc4_demo.c -o rc4_demo
 ./rc4_demo
 ```
@@ -267,7 +268,7 @@ gcc rc4_demo.c -o rc4_demo
 
 RC4 最大的坑就是密钥流复用，如果同一个 key 加密两段消息：
 
-```
+```text
 C1 = P1 XOR K
 C2 = P2 XOR K
 C1 XOR C2 = P1 XOR P2
@@ -275,7 +276,7 @@ C1 XOR C2 = P1 XOR P2
 
 于是只要你知道其中一段明文的某些位置，就能把对应位置的密钥流抠出来，再去还原另一段消息，CTF 里常用 `flag{`、文件头、JSON 固定字段当已知明文：
 
-```
+```python
 known_p1 = b"flag{"
 stream = bytes(c ^ p for c, p in zip(c1, known_p1))
 recovered_p2 = bytes(c ^ k for c, k in zip(c2, stream))
@@ -285,7 +286,7 @@ recovered_p2 = bytes(c ^ k for c, k in zip(c2, stream))
 
 文件题里 RC4 也挺常见，尤其是 PNG、ZIP、PDF 这种有固定文件头的东西，先把密文头和已知文件头 XOR，就能拿到前几字节密钥流，后面再继续拖明文猜测，常见文件头可以先记这几个：
 
-```
+```text
 PNG: 89504e470d0a1a0a
 ZIP: 504b0304
 PDF: 25504446
@@ -310,7 +311,7 @@ RC4 没有内置 IV，题目里要是给了 IV，多半是协议自己把 IV 拼
 
 RC4 伪代码经常长这样：
 
-```
+```c
 for (i = 0; i < 256; i++)
     s[i] = i;
 
@@ -337,7 +338,7 @@ RC4 曾经出现在 WEP、早期 TLS、一些老式软件授权和游戏资源�
 
 下面脚本可以直接保存为 `rc4_tool.py`，它只依赖 Python 标准库，支持 hex/base64/raw 三种输入输出，适合线下赛断网使用
 
-```
+```python
 #!/usr/bin/env python3
 import argparse
 import base64
@@ -395,7 +396,11 @@ def main() -> None:
 
     key = bytes.fromhex(args.key) if args.key_hex else args.key.encode()
     data = decode_data(args.data, args.in_fmt)
-    sys.stdout.write(encode_data(rc4(data, key, args.drop), args.out_fmt) + "\n")
+    out = rc4(data, key, args.drop)
+    if args.out_fmt == "raw":
+        sys.stdout.buffer.write(out)
+    else:
+        sys.stdout.write(encode_data(out, args.out_fmt) + "\n")
 
 
 if __name__ == "__main__":
@@ -404,9 +409,7 @@ if __name__ == "__main__":
 
 使用示例：
 
-```
+```bash
 python rc4_tool.py 00112233 -k secret --in-fmt hex --out-fmt hex
 python rc4_tool.py 2bbf... -k 736563726574 --key-hex --drop 3072
 ```
-
-##

@@ -284,7 +284,8 @@ Follow the tasks below and you will get flag
 | **`F8`** | 单步步过（Step Over） | 遇到 `call` 按 `F8` 直接跳过不跟进去 |
 | **`F9`** | 继续运行直到下一个断点 | 断下后按 `F9` 接着跑 |
 | **`Ctrl + F7`** | 运行到当前函数返回 | 快速跑出无关子函数 |
-| **`;`（断点上）** | 设置条件断点 | 在断点处写条件比如 `rax == 0` |
+| **`;`** | 添加可重复注释（Repeatable Comment） | 注释会自动回显到所有引用该地址的地方 |
+| **右键断点 → `Edit breakpoint`** | 设置条件断点 | 在 Condition 里写条件比如 `rax == 0` |
 
 ### 视图类
 | 快捷键 | 功能 |

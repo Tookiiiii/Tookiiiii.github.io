@@ -37,7 +37,7 @@ TEA 家族最适合从常量下手，反编译窗口里搜 `0x9e3779b9`，有时
 
 最重要的区别：
 
-```
+```text
 TEA/XTEA: 每次处理 8 字节 block
 XXTEA:    把整个 uint32_t 数组作为一个大 block
 ```
@@ -48,14 +48,14 @@ XXTEA:    把整个 uint32_t 数组作为一个大 block
 
 C 里的 `uint32_t` 会自然溢出：
 
-```
+```c
 uint32_t x = 0xffffffff;
 x += 1;  /* x == 0 */
 ```
 
 Python 整数不会溢出，所以 TEA 家族脚本必须写：
 
-```
+```python
 x = (x + y) & 0xffffffff
 ```
 
@@ -63,19 +63,19 @@ x = (x + y) & 0xffffffff
 
 ### 2.2 delta
 
-```
+```python
 delta = 0x9e3779b9
 ```
 
 标准 TEA/XTEA 32 轮解密时的 sum：
 
-```
+```text
 0xC6EF3720 = 0x9e3779b9 * 32 mod 2^32
 ```
 
 逆向里也常见：
 
-```
+```text
 0x61c88647 = 2^32 - 0x9e3779b9
 ```
 
@@ -85,7 +85,7 @@ delta = 0x9e3779b9
 
 算法处理的是 `uint32_t`，题目给的是 bytes，必须确认大小端：
 
-```
+```python
 struct.unpack("<2I", block)  # 小端
 struct.unpack(">2I", block)  # 大端
 ```
@@ -96,11 +96,17 @@ struct.unpack(">2I", block)  # 大端
 
 ### 3.1 参数
 
-项目内容分组长度64 bit密钥长度128 bit状态`v0, v1`key`k0, k1, k2, k3`标准轮数32 cycles
+| 项目 | 内容 |
+| --- | --- |
+| 分组长度 | 64 bit |
+| 密钥长度 | 128 bit |
+| 状态 | `v0, v1` |
+| key | `k0, k1, k2, k3` |
+| 标准轮数 | 32 cycles |
 
 ### 3.2 加密流程
 
-```
+```text
 sum = 0
 repeat 32:
     sum += delta
@@ -112,7 +118,7 @@ TEA 的 key 使用方式很死板，更新 `v0` 用 `k0/k1`，更新 `v1` 用 `k
 
 ### 3.3 解密流程
 
-```
+```text
 sum = delta * 32
 repeat 32:
     v1 -= ((v0 << 4) + k2) XOR (v0 + sum) XOR ((v0 >> 5) + k3)
@@ -124,7 +130,7 @@ repeat 32:
 
 ### 3.4 TEA 识别点
 
-```
+```text
 0x9e3779b9
 循环 32 次
 两个 uint32_t
@@ -140,7 +146,7 @@ repeat 32:
 
 TEA 的 key 下标固定，XTEA 把 key 下标和 `sum` 绑定：
 
-```
+```text
 key[sum & 3]
 key[(sum >> 11) & 3]
 ```
@@ -149,7 +155,7 @@ key[(sum >> 11) & 3]
 
 ### 4.2 加密流程
 
-```
+```text
 sum = 0
 repeat rounds:
     v0 += (((v1 << 4) XOR (v1 >> 5)) + v1) XOR (sum + key[sum & 3])
@@ -159,7 +165,7 @@ repeat rounds:
 
 ### 4.3 解密流程
 
-```
+```text
 sum = delta * rounds
 repeat rounds:
     v1 -= (((v0 << 4) XOR (v0 >> 5)) + v0) XOR (sum + key[(sum >> 11) & 3])
@@ -185,13 +191,13 @@ repeat rounds:
 
 TEA/XTEA 处理：
 
-```
+```text
 [v0, v1]
 ```
 
 XXTEA 处理：
 
-```
+```text
 [v0, v1, v2, ..., v(n-1)]
 ```
 
@@ -199,7 +205,7 @@ XXTEA 处理：
 
 ### 5.2 轮数
 
-```
+```text
 rounds = 6 + 52 // n
 ```
 
@@ -209,7 +215,7 @@ rounds = 6 + 52 // n
 
 常见宏：
 
-```
+```c
 #define MX (((z >> 5 ^ y << 2) + (y >> 3 ^ z << 4)) ^ ((sum ^ y) + (key[(p & 3) ^ e] ^ z)))
 ```
 
@@ -217,13 +223,13 @@ rounds = 6 + 52 // n
 
 Python 里推荐加满括号：
 
-```
+```python
 mx = (((z >> 5) ^ (y << 2)) + ((y >> 3) ^ (z << 4))) ^ ((s ^ y) + (k[(p & 3) ^ e] ^ z))
 ```
 
 ### 5.4 加密流程
 
-```
+```text
 rounds = 6 + 52 // n
 sum = 0
 z = v[n - 1]
@@ -237,11 +243,12 @@ repeat rounds:
         z = v[p]
     y = v[0]
     v[n - 1] += MX
+    z = v[n - 1]
 ```
 
 ### 5.5 解密流程
 
-```
+```text
 sum = rounds * delta
 y = v[0]
 
@@ -253,6 +260,7 @@ while sum != 0:
         y = v[p]
     z = v[n - 1]
     v[0] -= MX
+    y = v[0]
     sum -= delta
 ```
 
@@ -260,13 +268,23 @@ while sum != 0:
 
 XXTEA 核心只处理 `uint32_t[]`，实际字节串封装常见两种：
 
-封装表现追加原始长度 word解密后最后 4 字节像明文长度只补零到 4 字节倍数解密后末尾可能有 `\x00`
+| 封装 | 表现 |
+| --- | --- |
+| 追加原始长度 word | 解密后最后 4 字节像明文长度 |
+| 只补零到 4 字节倍数 | 解密后末尾可能有 `\x00` |
 
 如果解密结果主体正确、末尾奇怪，优先检查是否用了长度 word
 
 ## 6. 魔改排查表
 
-检查项标准常见魔改delta`0x9e3779b90x61c88647`、随机常量TEA/XTEA 轮数3216、64、自定义sum 初值0非零固定值字节序题目自定大端/小端混用key16 字节ASCII/hex/base64 混淆padding无标准PKCS#7、零填充、NoPaddingXXTEA 长度常追加长度 word裸 word 数组移位TEA `<<4 >>5`改移位数或改括号
+| 检查项 | 标准 | 常见魔改 |
+| --- | --- | --- |
+| delta | `0x9e3779b9` | `0x61c88647`、随机常量 |
+| TEA/XTEA 轮数 | 32 | 16、64、自定义 |
+| sum 初值 | 0 | 非零固定值 |
+| 字节序 | 题目自定 | 大端/小端混用 |
+| key | 16 字节 | ASCII/hex/base64 混淆 |
+| padding | 无标准 | PKCS#7、零填充、NoPadding |XXTEA 长度常追加长度 word裸 word 数组移位TEA `<<4 >>5`改移位数或改括号
 
 做题时可以按这个顺序走：先判断它到底是 TEA、XTEA 还是 XXTEA，再确认 key 是 ASCII 还是 hex 解码，接着看 endian、rounds、delta，最后再处理 padding 或长度 word，不要一上来就怀疑密钥错，很多时候只是大小端或轮数没对上，拿 `flag{`、文件头或者题目给的样例明密文做验证，效率会高很多
 
@@ -276,7 +294,7 @@ XXTEA 核心只处理 `uint32_t[]`，实际字节串封装常见两种：
 
 保存为 `tea_family_tool.py`，一个脚本同时支持 TEA、XTEA、XXTEA，但每个算法是独立函数，方便线下赛直接改魔改逻辑
 
-```
+```python
 #!/usr/bin/env python3
 import argparse
 import struct
@@ -461,7 +479,7 @@ if __name__ == "__main__":
 
 使用示例：
 
-```
+```bash
 python tea_family_tool.py 666c61677b7465617d -a tea -k 30313233343536373839616263646566
 python tea_family_tool.py <cipher_hex> -a tea -k 30313233343536373839616263646566 -d
 python tea_family_tool.py <cipher_hex> -a xtea -k 30313233343536373839616263646566 -d -r 64
@@ -472,7 +490,7 @@ python tea_family_tool.py <cipher_hex> -a xxtea -k 30313233343536373839616263646
 
 ### 8.1 TEA block
 
-```
+```c
 #include <stdint.h>
 #define DELTA 0x9e3779b9u
 
@@ -499,7 +517,7 @@ void tea_decrypt(uint32_t v[2], const uint32_t k[4]) {
 
 ### 8.2 XTEA block
 
-```
+```c
 void xtea_encrypt(uint32_t v[2], const uint32_t k[4], unsigned rounds) {
     uint32_t v0 = v[0], v1 = v[1], sum = 0;
     for (unsigned i = 0; i < rounds; i++) {
@@ -523,7 +541,7 @@ void xtea_decrypt(uint32_t v[2], const uint32_t k[4], unsigned rounds) {
 
 ### 8.3 XXTEA word array
 
-```
+```c
 #define MX (((z >> 5 ^ y << 2) + (y >> 3 ^ z << 4)) ^ ((sum ^ y) + (key[(p & 3) ^ e] ^ z)))
 
 void xxtea_encrypt(uint32_t *v, int n, const uint32_t key[4]) {
@@ -550,7 +568,7 @@ void xxtea_encrypt(uint32_t *v, int n, const uint32_t key[4]) {
 
 快速分类可以这么记：
 
-```
+```text
 0x9e3779b9 + 固定 k0/k1/k2/k3       -> TEA
 0x9e3779b9 + sum&3 + sum>>11&3     -> XTEA
 0x9e3779b9 + 6+52/n + MX/z/y/e/p   -> XXTEA

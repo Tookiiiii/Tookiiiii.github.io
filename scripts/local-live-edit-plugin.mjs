@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import sharp from 'sharp';
 
 const ROOT = process.cwd();
@@ -310,6 +310,23 @@ export function localLiveEditVitePlugin() {
         if (!isLocalClient(req)) {
           return sendJson(res, { error: 'Forbidden: localhost only' }, 403);
         }
+        if (req.method === 'POST') {
+          const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+          if (secFetchSite === 'cross-site') {
+            return sendJson(res, { error: 'Forbidden cross-origin request' }, 403);
+          }
+          const rawOrigin = String(req.headers.origin || req.headers.referer || '').trim();
+          if (rawOrigin) {
+            try {
+              const h = new URL(rawOrigin).hostname.toLowerCase();
+              if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+                return sendJson(res, { error: 'Forbidden cross-origin request' }, 403);
+              }
+            } catch {
+              return sendJson(res, { error: 'Forbidden cross-origin request' }, 403);
+            }
+          }
+        }
 
         const url = new URL(req.url, 'http://127.0.0.1');
         const pathname = url.pathname;
@@ -458,16 +475,16 @@ export function localLiveEditVitePlugin() {
               `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
             const logs = [];
             try {
-              runCmd('git add -A');
+              execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
               logs.push('$ git add -A  ✓');
-              const st = runCmd('git status --porcelain');
+              const st = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
               if (st) {
-                const commitOut = runCmd(`git commit -m ${JSON.stringify(commitMsg)}`);
+                const commitOut = execFileSync('git', ['commit', '-m', commitMsg], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
                 logs.push(`$ git commit -m ${JSON.stringify(commitMsg)}\n${commitOut}`);
               } else {
                 logs.push('工作区无新改动，直接尝试推送...');
               }
-              const pushOut = runCmd('git push');
+              const pushOut = execFileSync('git', ['push'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
               logs.push(`$ git push\n${pushOut || 'Everything pushed cleanly!'}`);
               logs.push('\n✅ 已直接推送到 GitHub！Vercel 正在自动更新 https://tookiii.me');
               return sendJson(res, { ok: true, output: logs.join('\n'), git: getGitInfo() });

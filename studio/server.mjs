@@ -10,7 +10,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -305,9 +305,33 @@ const MIME = {
   '.lrc': 'text/plain; charset=utf-8',
 };
 
+function isAllowedStudioOrigin(req) {
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (secFetchSite === 'cross-site') return false;
+  const rawOrigin = String(req.headers.origin || req.headers.referer || '').trim();
+  if (!rawOrigin) return true;
+  try {
+    const h = new URL(rawOrigin).hostname.toLowerCase();
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+  } catch {
+    return false;
+  }
+}
+
+const ALLOWED_AUDIO_EXTS = new Set(['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.lrc']);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${HOST}:${PORT}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return sendJson(res, { error: 'Invalid URL encoding' }, 400);
+  }
+
+  if (['POST', 'PUT', 'DELETE'].includes(req.method || '') && !isAllowedStudioOrigin(req)) {
+    return sendJson(res, { error: 'Forbidden cross-origin request' }, 403);
+  }
 
   try {
     // 1. Studio Frontend UI
@@ -321,7 +345,7 @@ const server = http.createServer(async (req, res) => {
     // 2. Serve local public/* previews inside Studio
     if (req.method === 'GET' && !pathname.startsWith('/api/')) {
       const candidate = path.resolve(PATHS.publicDir, pathname.replace(/^\/+/, ''));
-      if (candidate.startsWith(PATHS.publicDir) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      if (candidate.startsWith(PATHS.publicDir + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         const ext = path.extname(candidate).toLowerCase();
         res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
         fs.createReadStream(candidate).pipe(res);
@@ -349,7 +373,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, { error: 'Invalid media filename' }, 400);
       }
       const target = path.resolve(PATHS.media, file);
-      if (!target.startsWith(PATHS.media) || !fs.existsSync(target)) {
+      if (!target.startsWith(PATHS.media + path.sep) || !fs.existsSync(target)) {
         return sendJson(res, { error: 'Media file not found' }, 404);
       }
       fs.unlinkSync(target);
@@ -415,6 +439,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (kind === 'audio') {
         const ext = path.extname(filename || '.mp3').toLowerCase() || '.mp3';
+        if (!ALLOWED_AUDIO_EXTS.has(ext)) {
+          return sendJson(res, { error: `不支持的音频/歌词后缀: ${ext}` }, 400);
+        }
         const outName = `${base}${ext}`;
         fs.writeFileSync(path.join(PATHS.audio, outName), buf);
         return sendJson(res, { ok: true, url: `/audio/${outName}` });
@@ -471,16 +498,16 @@ const server = http.createServer(async (req, res) => {
         `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
       const logs = [];
       try {
-        runCmd('git add -A');
+        execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
         logs.push('$ git add -A  ✓');
-        const st = runCmd('git status --porcelain');
+        const st = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
         if (st) {
-          const commitOut = runCmd(`git commit -m ${JSON.stringify(commitMsg)}`);
+          const commitOut = execFileSync('git', ['commit', '-m', commitMsg], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
           logs.push(`$ git commit -m ${JSON.stringify(commitMsg)}\n${commitOut}`);
         } else {
           logs.push('工作区无新改动，尝试直接同步远程...');
         }
-        const pushOut = runCmd('git push');
+        const pushOut = execFileSync('git', ['push'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
         logs.push(`$ git push\n${pushOut || 'Everything pushed cleanly!'}`);
         logs.push('\n✅ 已直推 GitHub！Vercel 正在自动构建并更新 https://tookiii.me');
         return sendJson(res, { ok: true, output: logs.join('\n'), git: getGitInfo() });

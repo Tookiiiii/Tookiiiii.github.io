@@ -183,17 +183,23 @@ const isActive = (href: string) => {
       themeBtn.addEventListener('click', () => {
         const cur = getThemePref();
         const nextPref = cur === 'auto' ? 'light' : cur === 'light' ? 'dark' : 'auto';
-        const nextTheme = nextPref === 'auto' ? resolveSystemTheme() : nextPref;
-        try {
-          if (nextPref === 'auto') localStorage.removeItem('senrizan_theme');
-          else localStorage.setItem('senrizan_theme', nextPref);
-        } catch {}
-        document.documentElement.dataset.theme = nextTheme;
-        if (typeof window.__syncSenrizanThemeColor === 'function') {
-          window.__syncSenrizanThemeColor();
+        const r = themeBtn.getBoundingClientRect();
+        const originPt = { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+        if (typeof window.__applySenrizanTheme === 'function') {
+          window.__applySenrizanTheme(nextPref, originPt);
+        } else {
+          const nextTheme = nextPref === 'auto' ? resolveSystemTheme() : nextPref;
+          try {
+            if (nextPref === 'auto') localStorage.removeItem('senrizan_theme');
+            else localStorage.setItem('senrizan_theme', nextPref);
+          } catch {}
+          document.documentElement.dataset.theme = nextTheme;
+          if (typeof window.__syncSenrizanThemeColor === 'function') {
+            window.__syncSenrizanThemeColor();
+          }
+          window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: nextTheme, pref: nextPref } }));
         }
         syncThemeBtn();
-        window.dispatchEvent(new CustomEvent('senrizan:theme', { detail: { theme: nextTheme, pref: nextPref } }));
       });
     }
 
