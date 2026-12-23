@@ -166,7 +166,7 @@ sombrero = "Sombrero"
 
 flag_chars = [
     andromeda[8],   # a
-    triangulum[7],  # m -> 注意原索引依次拼接
+    triangulum[7],  # l -> 注意原索引依次拼接
     messier[4],
     andromeda[6],
     andromeda[1],

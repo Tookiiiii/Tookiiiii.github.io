@@ -94,8 +94,9 @@
     }
 
     function closeLb() {
-      const { root } = getEls();
+      const { root, img } = getEls();
       if (root) root.classList.add('hidden');
+      if (img) img.removeAttribute('src');
     }
 
     function step(delta) {

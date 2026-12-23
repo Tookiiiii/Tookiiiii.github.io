@@ -5,9 +5,15 @@
  */
 import { execFileSync } from 'node:child_process';
 
+const formatLocalStamp = () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const msg =
   process.argv.slice(2).join(' ').trim() ||
-  `chore(content): update blog ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+  `chore(content): update blog ${formatLocalStamp()}`;
 
 const runGit = (args) => {
   console.log(`\n> git ${args.join(' ')}`);

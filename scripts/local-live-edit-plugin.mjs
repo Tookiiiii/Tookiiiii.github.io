@@ -470,9 +470,11 @@ export function localLiveEditVitePlugin() {
             if (!git.isRepo) {
               return sendJson(res, { ok: false, output: '当前目录不是 Git 仓库' }, 400);
             }
+            const now = new Date();
+            const pad2 = (n) => String(n).padStart(2, '0');
+            const localStamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
             const commitMsg =
-              String(message || '').trim() ||
-              `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+              String(message || '').trim() || `update: ${localStamp}`;
             const logs = [];
             try {
               execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

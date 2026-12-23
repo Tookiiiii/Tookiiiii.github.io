@@ -196,10 +196,7 @@ def to_ascii(v0, v1):
         # 小端序每次右移 8 位，把 32 位整数拆回 4 个字节
         for j in range(4):
             result += bytes([(value >> (j * 8)) & 0xFF])
-    try:
-        return result.decode('utf-8', errors='ignore')
-    except Exception:
-        return result.decode('latin-1', errors='ignore')
+    return result.decode('utf-8', errors='ignore')
 
 print("解密结果:")
 for i, (v6, v5) in enumerate(plaintext_blocks):

@@ -1059,7 +1059,7 @@ export default function RenAssistant() {
               >
                 ×
               </button>
-              <p className="m-0 text-[12.5px]">{speech}</p>
+              <p className="m-0 text-[12.5px] whitespace-pre-line">{speech}</p>
               <div className="sm:hidden absolute -bottom-[5px] right-10 w-2.5 h-2.5 rotate-45 border-b border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
               <div className="hidden sm:block absolute top-1/2 -right-[5px] -translate-y-1/2 w-2.5 h-2.5 rotate-45 border-t border-r bg-[var(--bg-panel-solid)] border-[var(--border-mid)]" />
             </div>

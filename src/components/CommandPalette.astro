@@ -1642,7 +1642,7 @@
 
           if (showLong) {
             const mode = isDir ? 'drwxr-xr-x' : n.kind === 'audio' ? '-rwxr--r--' : '-rw-r--r--';
-            const dateStr = (n.date || '2026-12-23').padEnd(10, ' ');
+            const dateStr = (n.date || '----------').padEnd(10, ' ');
             plainLines.push(`${mode}  ${sizeStr.padStart(8, ' ')}  ${dateStr}  ${dispName}  ${note}`);
             return `<div class="flex items-baseline gap-2.5 py-0.5 leading-snug">
               <span class="text-[var(--term-muted)]/60 shrink-0">[${num}]</span>

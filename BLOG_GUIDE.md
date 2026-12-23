@@ -2,7 +2,7 @@
 
 > **站点地址**：https://tookiii.me  
 > **唯一主仓库**：`D:\CTF\AAA study note\Tookiiiii.github.io`  
-> **技术栈**：Astro 7 + React 19 + Tailwind CSS 4 + Framer Motion + KaTeX + Sharp + Vercel Edge/Serverless  
+> **技术栈**：Astro 7 + React 19 + Tailwind CSS 4 + KaTeX + Sharp + Vercel Serverless  
 > **更新日期**：2026-12-01
 
 ---

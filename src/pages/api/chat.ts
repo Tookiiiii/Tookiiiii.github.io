@@ -205,7 +205,10 @@ const cleanReplyText = (text: unknown): { reply: string; mood: RenMood | null } 
 
   const reply = trimmed
     .replace(/^["'“”]+|["'“”]+$/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
     .slice(0, 480);
 
@@ -377,7 +380,8 @@ export const POST: APIRoute = async ({ request }) => {
     const selectionHint = cleanSel
       ? `\n[读者划词答疑上下文] 当前所在页面：《${cleanTitle || '千里山中博客'}》；读者选中的原文片段：\n"""\n${cleanSel}\n"""\n请紧扣这段上下文与读者的提问，先温柔接话，再用准确精炼、通俗易懂的语言讲清核心原理。`
       : '';
-    const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}${selectionHint}`;
+    const systemPrompt = `${siteConfig.aiConfig.systemPrompt}\n${MOOD_PROTOCOL_PROMPT}${stateHint}`;
+    const userContent = selectionHint ? `${selectionHint}\n\n[读者提问]\n${message}` : message;
     const maxOutputTokens = Math.min(Math.max(Number(siteConfig.aiConfig.maxOutputTokens || 0), 512), 2048);
     const temperature = Math.min(Math.max(Number(siteConfig.aiConfig.temperature ?? 1.0), 0), 2);
 
@@ -416,7 +420,7 @@ export const POST: APIRoute = async ({ request }) => {
         },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: message }] }],
+          contents: [{ role: 'user', parts: [{ text: userContent }] }],
           generationConfig,
         }),
         signal: AbortSignal.timeout(timeoutMs),
@@ -486,7 +490,7 @@ export const POST: APIRoute = async ({ request }) => {
           model: modelId,
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: message },
+            { role: 'user', content: userContent },
           ],
           max_tokens: maxOutputTokens,
           temperature,

@@ -284,7 +284,9 @@ XXTEA 核心只处理 `uint32_t[]`，实际字节串封装常见两种：
 | sum 初值 | 0 | 非零固定值 |
 | 字节序 | 题目自定 | 大端/小端混用 |
 | key | 16 字节 | ASCII/hex/base64 混淆 |
-| padding | 无标准 | PKCS#7、零填充、NoPadding |XXTEA 长度常追加长度 word裸 word 数组移位TEA `<<4 >>5`改移位数或改括号
+| padding | 无标准 | PKCS#7、零填充、NoPadding |
+| XXTEA 长度 | 常追加长度 word | 裸 word 数组 |
+| 移位 | TEA `<<4 >>5` | 改移位数或改括号 |
 
 做题时可以按这个顺序走：先判断它到底是 TEA、XTEA 还是 XXTEA，再确认 key 是 ASCII 还是 hex 解码，接着看 endian、rounds、delta，最后再处理 padding 或长度 word，不要一上来就怀疑密钥错，很多时候只是大小端或轮数没对上，拿 `flag{`、文件头或者题目给的样例明密文做验证，效率会高很多
 

@@ -351,7 +351,10 @@ const server = http.createServer(async (req, res) => {
       const candidate = path.resolve(PATHS.publicDir, pathname.replace(/^\/+/, ''));
       if (candidate.startsWith(PATHS.publicDir + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         const ext = path.extname(candidate).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.writeHead(200, {
+          'Content-Type': MIME[ext] || 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+        });
         fs.createReadStream(candidate).pipe(res);
         return;
       }
@@ -507,9 +510,11 @@ const server = http.createServer(async (req, res) => {
           400,
         );
       }
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const localStamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
       const commitMsg =
-        String(message || '').trim() ||
-        `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+        String(message || '').trim() || `update: ${localStamp}`;
       const logs = [];
       try {
         execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

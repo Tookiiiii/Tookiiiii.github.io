@@ -1086,9 +1086,12 @@
       closeActiveInlineEditor();
       await refreshGitStatus();
       const files = gitState?.files || [];
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const localStamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
       const defaultMsg = currentDoc
         ? `edit(${currentDoc.collection === 'posts' ? 'post' : 'log'}): ${currentDoc.data?.shortTitle || currentDoc.data?.title || currentDoc.slug}`
-        : `update: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+        : `update: ${localStamp}`;
       openModal(`
         <div class="lle-modal-head">
           <span>🚀 直接推送到 GitHub → 自动更新 tookiii.me</span>
