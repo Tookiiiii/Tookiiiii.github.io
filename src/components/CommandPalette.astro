@@ -1,23 +1,30 @@
 ---
 /**
- * 千里山中 // 交互式真终端 & fzf 秒搜面板 (tooki@senrizan:~$)
- * - 按 `/`（非输入态）或 `Ctrl/⌘ + K` 或点击顶栏 SEARCH 随时唤起
- * - 既可像真终端一样敲 help / ls / cd / grep / neofetch / cat flag.txt / sudo rm -rf / / theme / bgm / ren / clear / exit
- * - 也可零门槛直接打关键词（如 sm4、60hz）或点上方快捷胶囊，按 ↑↓ + Enter 秒开文章
- * - 按需拉取并缓存 /search-index.json，首屏 0 体积负担
+ * 千里山中 // Senrizan Terminal v2 (tooki@senrizan:~$)
+ * - 按 `/`（非输入态）、`Ctrl/⌘ + K` 或点击顶栏 `TERMINAL` 随时唤起
+ * - 同源开屏风格的 90° 正交比特数据流具象化入场 / 退场转场（零空转 CPU，支持减弱动效）
+ * - 构建期自动同步的完整博客虚拟文件系统（posts 多级知识树 / logs / projects / friends / bgm / about / 隐藏 .ctf）
+ * - 当前浏览页面与工作目录 cwd 自动同步；支持 ls / cd / pwd / tree / cat / open / search / download / copy / bgm / theme / ren / boot / 管道 | 与 && 串联
  */
 ---
 
 <div
   id="cmd-palette-mask"
   transition:persist="cmd-palette-mask"
-  class="hidden fixed inset-0 z-[10004] bg-black/58 px-3 sm:px-4 pt-[8vh] sm:pt-[11vh] pb-6 flex items-start justify-center"
+  class="hidden fixed inset-0 z-[10004] px-3 sm:px-4 pt-[7vh] sm:pt-[10vh] pb-6 flex items-start justify-center"
   role="dialog"
   aria-modal="true"
-  aria-label="千里山中交互式终端"
+  aria-label="千里山中模拟终端"
 >
-  <div class="senrizan-term-window w-full max-w-[760px] rounded-xl overflow-hidden flex flex-col max-h-[76vh] font-term">
-    <!-- Terminal Window Title Bar -->
+  <canvas id="term-fx-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <div
+    id="senrizan-term-window"
+    class="senrizan-term-window relative z-10 w-full max-w-[780px] rounded-xl overflow-hidden flex flex-col h-[min(74vh,600px)] font-term"
+  >
+    <div id="term-scanline" class="term-scanline pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Minimal Terminal Window Chrome -->
     <div class="term-win-bar px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0 select-none">
       <div class="flex items-center gap-2 shrink-0">
         <button
@@ -27,42 +34,37 @@
           title="关闭终端 (ESC)"
           class="w-3 h-3 rounded-full bg-[#ff5f56] hover:brightness-110 cursor-pointer transition-[filter]"
         ></button>
-        <span class="w-3 h-3 rounded-full bg-[#ffbd2e] opacity-85" aria-hidden="true"></span>
-        <span class="w-3 h-3 rounded-full bg-[#27c93f] opacity-85" aria-hidden="true"></span>
+        <button
+          type="button"
+          id="term-win-clear"
+          aria-label="清屏"
+          title="清屏 (Ctrl+L)"
+          class="w-3 h-3 rounded-full bg-[#ffbd2e] hover:brightness-110 cursor-pointer transition-[filter]"
+        ></button>
+        <button
+          type="button"
+          id="term-win-wide"
+          aria-label="切换终端宽度"
+          title="切换宽屏 / 标准尺寸"
+          class="w-3 h-3 rounded-full bg-[#27c93f] hover:brightness-110 cursor-pointer transition-[filter]"
+        ></button>
       </div>
 
       <div id="term-win-title" class="text-xs font-semibold truncate text-[var(--term-text)] tracking-wide">
         tooki@senrizan: ~
       </div>
 
-      <div class="hidden sm:flex items-center gap-2 text-[11px] text-[var(--term-muted)] shrink-0">
-        <span>/ 呼出</span>
-        <span>·</span>
-        <span>ESC 退出</span>
+      <div class="hidden sm:flex items-center text-[11px] text-[var(--term-muted)]/80 shrink-0">
+        <span>ESC</span>
       </div>
     </div>
 
-    <!-- One-click Quick Command Chips (zero memorization required) -->
-    <div class="term-chip-bar px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 select-none">
-      <span class="text-[11px] text-[var(--term-muted)] shrink-0 mr-0.5">快捷:</span>
-      {['ls', 'neofetch', 'help', 'theme', 'bgm', 'ren', 'cat flag.txt', 'clear'].map((cmd) => (
-        <button
-          type="button"
-          data-term-chip={cmd}
-          class="term-chip px-2 py-0.5 rounded text-[11px] shrink-0 cursor-pointer transition-[border-color,color,background-color]"
-        >
-          {cmd}
-        </button>
-      ))}
+    <!-- Clean Scrollable Stdout Screen -->
+    <div id="term-screen" class="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-2.5 text-[12.5px] leading-relaxed">
+      <div id="term-history-log" class="space-y-3"></div>
     </div>
 
-    <!-- Scrollable Terminal Screen: History Output + Live fzf Matches -->
-    <div id="term-screen" class="flex-1 min-h-[240px] overflow-y-auto px-4 py-3 space-y-3 text-xs leading-relaxed">
-      <div id="term-history-log" class="space-y-2.5"></div>
-      <div id="cmd-palette-list" class="space-y-0.5"></div>
-    </div>
-
-    <!-- Persistent Shell Prompt Input Line -->
+    <!-- Minimal Shell Prompt Input Line -->
     <div class="term-input-bar px-4 py-2.5 flex items-center gap-2 shrink-0">
       <span id="term-prompt-label" class="text-xs font-semibold text-[var(--term-bright)] shrink-0 select-none">
         tooki@senrizan:~$
@@ -73,66 +75,85 @@
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        placeholder="输入关键词直搜，或敲命令 (Tab 补全 · ↑↓ 选择 · Enter 执行)"
-        class="term-cmd-input w-full bg-transparent border-none outline-none text-xs sm:text-[13px] text-[var(--term-text)] placeholder-[var(--term-muted)]/75"
+        placeholder="help 以获得提示"
+        class="term-cmd-input w-full bg-transparent border-none outline-none text-xs sm:text-[13px] text-[var(--term-text)] placeholder-[var(--term-muted)]/65"
       />
-      <span id="cmd-palette-count" class="hidden sm:inline text-[11px] text-[var(--term-muted)] shrink-0 tabular-nums"></span>
     </div>
   </div>
 </div>
 
 <style is:global>
+  #cmd-palette-mask {
+    background: rgba(3, 8, 6, 0.56);
+    transition: opacity 180ms ease-out;
+  }
+  html[data-ren-doppel="true"] #cmd-palette-mask {
+    background: rgba(8, 4, 15, 0.6);
+  }
+
   .senrizan-term-window {
-    --term-bg: #08110d;
-    --term-bar: #0d1a14;
-    --term-border: rgba(52, 211, 153, 0.48);
-    --term-dim: rgba(52, 211, 153, 0.18);
+    --term-bg: #07100c;
+    --term-bar: #0c1813;
+    --term-border: rgba(52, 211, 153, 0.46);
+    --term-dim: rgba(52, 211, 153, 0.16);
     --term-text: #e6f4ed;
-    --term-muted: #7aa391;
+    --term-muted: #78a390;
     --term-accent: #34d399;
     --term-bright: #6ee7b7;
+    --term-dir: #38bdf8;
+    --term-warn: #fbbf24;
+    --term-err: #f87171;
     --term-rgb: 52, 211, 153;
 
     background: var(--term-bg);
     border: 1px solid var(--term-border);
     box-shadow:
-      0 22px 60px rgba(0, 0, 0, 0.55),
+      0 24px 64px rgba(0, 0, 0, 0.58),
       0 0 0 1px rgba(var(--term-rgb), 0.14),
-      0 0 36px rgba(var(--term-rgb), 0.10);
+      0 0 38px rgba(var(--term-rgb), 0.1);
     color: var(--term-text);
+    transition: max-width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: clip-path, transform, opacity;
   }
+  .senrizan-term-window.is-wide {
+    max-width: min(94vw, 1060px);
+  }
+
   html[data-ren-doppel="true"] .senrizan-term-window {
-    --term-bg: #0c0816;
-    --term-bar: #150e26;
-    --term-border: rgba(192, 132, 252, 0.52);
-    --term-dim: rgba(192, 132, 252, 0.22);
+    --term-bg: #0b0714;
+    --term-bar: #140d24;
+    --term-border: rgba(192, 132, 252, 0.5);
+    --term-dim: rgba(192, 132, 252, 0.2);
     --term-text: #f3e8ff;
     --term-muted: #a78bfa;
     --term-accent: #c084fc;
     --term-bright: #e9d5ff;
+    --term-dir: #f0abfc;
     --term-rgb: 192, 132, 252;
   }
+
+  .term-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    opacity: 0;
+    z-index: 30;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(var(--term-rgb), 0.9) 25%,
+      var(--term-bright) 50%,
+      rgba(var(--term-rgb), 0.9) 75%,
+      transparent 100%
+    );
+    box-shadow: 0 0 16px rgba(var(--term-rgb), 0.75);
+  }
+
   .term-win-bar {
     background: var(--term-bar);
     border-bottom: 1px solid var(--term-dim);
-  }
-  .term-chip-bar {
-    background: rgba(var(--term-rgb), 0.04);
-    border-bottom: 1px solid var(--term-dim);
-    scrollbar-width: none;
-  }
-  .term-chip-bar::-webkit-scrollbar {
-    display: none;
-  }
-  .term-chip {
-    border: 1px solid var(--term-dim);
-    background: rgba(var(--term-rgb), 0.06);
-    color: var(--term-muted);
-  }
-  .term-chip:hover {
-    border-color: var(--term-accent);
-    background: rgba(var(--term-rgb), 0.16);
-    color: var(--term-bright);
   }
   .term-input-bar {
     background: var(--term-bar);
@@ -145,27 +166,33 @@
     outline: none !important;
     box-shadow: none !important;
   }
+
   #term-screen {
     scrollbar-width: thin;
-    scrollbar-color: rgba(var(--term-rgb), 0.35) transparent;
+    scrollbar-color: rgba(var(--term-rgb), 0.32) transparent;
   }
   #term-screen::-webkit-scrollbar {
     width: 5px;
   }
   #term-screen::-webkit-scrollbar-thumb {
-    background: rgba(var(--term-rgb), 0.35);
+    background: rgba(var(--term-rgb), 0.32);
     border-radius: 999px;
   }
-  .term-match-row {
-    color: var(--term-text);
+
+  .term-link-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: color 120ms ease, text-decoration-color 120ms ease;
   }
-  .term-match-row:hover {
-    background: rgba(var(--term-rgb), 0.09);
+  .term-link-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .term-match-row.is-active {
-    background: rgba(var(--term-rgb), 0.18);
-    color: var(--term-bright);
-  }
+
   .term-match-mark {
     background: rgba(var(--term-rgb), 0.28);
     color: var(--term-bright);
@@ -180,56 +207,65 @@
     if (window.__SENRIZAN_CMD_BOOTED__) return;
     window.__SENRIZAN_CMD_BOOTED__ = true;
 
+    const CTF_STORAGE_KEY = 'senrizan_term_ctf_solved_v1';
+    const CTF_FLAG = 'flag{senrizan_3_turns_ahead}';
+    const CTF_CIPHER = 'fXFucnVuX2ZhZWhnXzNfYW5tdmVhcmZ7dG55cw==';
+    const HEX = '0123456789ABCDEF01>_:';
+
     let indexData = null;
     let loadingPromise = null;
-    let flatItems = [];
-    let activeIdx = 0;
+    let vfsRoot = null;
+    let cwd = '/';
+    let prevCwd = '/';
+    let currentPageFile = null;
+    let lastSyncedPathname = '';
+    let lastListed = [];
     let cmdHistory = [];
     let histCursor = -1;
-    let bootedWelcome = false;
+    let isOpen = false;
+    let isAnimating = false;
+    let fxGen = 0;
+    let fxRaf = 0;
+    let titleRaf = 0;
+    let titleTargetText = '';
+    let triggerOrigin = null;
 
-    const ROUTE_DIRS = {
-      home: '/',
-      '~': '/',
-      '/': '/',
-      posts: '/posts',
-      '/posts': '/posts',
-      blog: '/posts',
-      logs: '/logs',
-      '/logs': '/logs',
-      archive: '/archive',
-      '/archive': '/archive',
-      friends: '/friends',
-      '/friends': '/friends',
-      about: '/about',
-      '/about': '/about',
-    };
-
-    const COMPLETIONS = [
+    const COMMAND_NAMES = [
       'help',
       'ls',
-      'ls posts',
-      'ls logs',
-      'cd posts',
-      'cd logs',
-      'cd archive',
-      'cd friends',
-      'cd about',
-      'cd ~',
-      'grep ',
-      'find ',
+      'll',
+      'cd',
+      'pwd',
+      'tree',
+      'search',
+      'grep',
+      'find',
+      'cat',
+      'open',
+      'download',
+      'dl',
+      'wget',
+      'copy',
+      'cp',
+      'theme',
+      'bgm',
+      'play',
+      'ren',
+      'ask',
+      'boot',
       'neofetch',
       'whoami',
-      'cat flag.txt',
-      'theme',
-      'theme light',
-      'theme dark',
-      'theme auto',
-      'bgm',
-      'bgm next',
-      'bgm prev',
-      'ren ',
-      'ask ',
+      'uname',
+      'date',
+      'echo',
+      'history',
+      'base64',
+      'rot13',
+      'rev',
+      'xxd',
+      'head',
+      'wc',
+      'submit',
       'clear',
       'exit',
     ];
@@ -237,54 +273,955 @@
     function getEls() {
       return {
         mask: document.getElementById('cmd-palette-mask'),
+        win: document.getElementById('senrizan-term-window'),
+        canvas: document.getElementById('term-fx-canvas'),
+        scanline: document.getElementById('term-scanline'),
         input: document.getElementById('cmd-palette-input'),
-        list: document.getElementById('cmd-palette-list'),
         log: document.getElementById('term-history-log'),
         screen: document.getElementById('term-screen'),
         title: document.getElementById('term-win-title'),
         prompt: document.getElementById('term-prompt-label'),
-        count: document.getElementById('cmd-palette-count'),
         closeBtn: document.getElementById('term-win-close'),
+        clearBtn: document.getElementById('term-win-clear'),
+        wideBtn: document.getElementById('term-win-wide'),
       };
     }
 
-    function currentDirLabel() {
-      const p = location.pathname.replace(/\/+$/, '') || '/';
-      if (p === '/') return '~';
-      return `~${p.length > 26 ? p.slice(0, 24) + '…' : p}`;
+    function isReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function getFxPalette() {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      const isDoppel = document.documentElement.dataset.renDoppel === 'true';
+      if (isDoppel) {
+        return isDark
+          ? { rgb: '192, 132, 252', hi: '243, 232, 255' }
+          : { rgb: '139, 92, 246', hi: '233, 213, 255' };
+      }
+      return isDark
+        ? { rgb: '52, 211, 153', hi: '214, 249, 232' }
+        : { rgb: '16, 185, 129', hi: '209, 250, 229' };
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escAttr(s) {
+      return esc(s).replace(/"/g, '&quot;');
+    }
+
+    function formatBytes(n) {
+      const b = Number(n || 0);
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function displayCwd(pathStr) {
+      const p = normalizePath(pathStr || cwd);
+      return p === '/' ? '~' : `~${p}`;
     }
 
     function syncPrompt() {
       const { title, prompt } = getEls();
-      const dir = currentDirLabel();
-      if (title) title.textContent = `tooki@senrizan: ${dir}`;
-      if (prompt) prompt.textContent = `tooki@senrizan:${dir}$`;
+      const d = displayCwd(cwd);
+      const compact = d.length > 34 ? `~…${d.slice(-30)}` : d;
+      const fullTitle = `tooki@senrizan: ${d}`;
+      titleTargetText = fullTitle;
+      if (title && !titleRaf) title.textContent = fullTitle;
+      if (prompt) prompt.textContent = `tooki@senrizan:${compact}$`;
+    }
+
+    function scrambleTitle(finalText) {
+      const { title } = getEls();
+      titleTargetText = finalText;
+      if (!title || isReducedMotion()) {
+        if (title) title.textContent = finalText;
+        return;
+      }
+      if (titleRaf) cancelAnimationFrame(titleRaf);
+      const start = performance.now();
+      const dur = 200;
+      function tick(now) {
+        const target = titleTargetText || finalText;
+        const p = Math.min(1, (now - start) / dur);
+        const settled = Math.floor(p * target.length);
+        let out = '';
+        for (let i = 0; i < target.length; i++) {
+          const ch = target[i];
+          if (i < settled || ch === ' ' || ch === ':' || ch === '/' || ch === '@') out += ch;
+          else out += HEX[(Math.floor(now * 0.05) + i * 7) % HEX.length];
+        }
+        title.textContent = out;
+        if (p < 1) titleRaf = requestAnimationFrame(tick);
+        else {
+          title.textContent = target;
+          titleRaf = 0;
+        }
+      }
+      titleRaf = requestAnimationFrame(tick);
+    }
+
+    /* ==================== Path & Virtual Filesystem ==================== */
+
+    function normalizePath(rawPath, basePath = '/') {
+      let s = String(rawPath || '').trim();
+      if (!s || s === '~') return '/';
+      if (s.startsWith('~/')) s = '/' + s.slice(2);
+      const combined = s.startsWith('/') ? s : `${basePath.replace(/\/+$/, '')}/${s}`;
+      const parts = combined.split('/');
+      const stack = [];
+      for (const part of parts) {
+        if (!part || part === '.') continue;
+        if (part === '..') stack.pop();
+        else stack.push(part);
+      }
+      return '/' + stack.join('/');
+    }
+
+    function makeDir(name, path, label = '', icon = '📁', opts = {}) {
+      return {
+        type: 'dir',
+        name,
+        path,
+        label,
+        icon,
+        hidden: Boolean(opts.hidden),
+        webHref: opts.webHref || '',
+        children: new Map(),
+      };
+    }
+
+    function ensureDir(root, absDirPath, label = '', icon = '📁', opts = {}) {
+      const norm = normalizePath(absDirPath);
+      if (norm === '/') return root;
+      const parts = norm.slice(1).split('/');
+      let cur = root;
+      let acc = '';
+      for (let i = 0; i < parts.length; i++) {
+        const seg = parts[i];
+        acc += '/' + seg;
+        let next = cur.children.get(seg);
+        if (!next || next.type !== 'dir') {
+          const isLeaf = i === parts.length - 1;
+          next = makeDir(seg, acc, isLeaf ? label : '', isLeaf ? icon : '📁', isLeaf ? opts : {});
+          cur.children.set(seg, next);
+        } else if (i === parts.length - 1) {
+          if (label) next.label = label;
+          if (icon) next.icon = icon;
+          if (opts.webHref) next.webHref = opts.webHref;
+          if (opts.hidden) next.hidden = true;
+        }
+        cur = next;
+      }
+      return cur;
+    }
+
+    function addFile(dirNode, fileObj) {
+      const fullPath = dirNode.path === '/' ? `/${fileObj.name}` : `${dirNode.path}/${fileObj.name}`;
+      const node = {
+        type: 'file',
+        hidden: fileObj.name.startsWith('.'),
+        ...fileObj,
+        path: fullPath,
+      };
+      dirNode.children.set(fileObj.name, node);
+      return node;
+    }
+
+    function buildVfs(data) {
+      const root = makeDir('', '/', '千里山中根目录', '🏠', { webHref: '/' });
+
+      ensureDir(root, '/posts', '全部文章与笔记', '📚', { webHref: '/posts' });
+      function mountTree(nodes, parentPath) {
+        for (const n of nodes || []) {
+          const dirPath = `${parentPath}/${n.segment}`;
+          ensureDir(root, dirPath, n.label, n.icon || '📁', { webHref: '/posts' });
+          if (n.children && n.children.length) mountTree(n.children, dirPath);
+        }
+      }
+      mountTree(data.tree, '/posts');
+
+      for (const p of data.posts || []) {
+        const dir = ensureDir(root, p.vfsDir || '/posts');
+        addFile(dir, {
+          name: p.filename || `${p.id}.md`,
+          kind: 'post',
+          id: p.id,
+          title: p.title,
+          shortTitle: p.shortTitle || p.title,
+          meta: p.meta,
+          tags: p.tags || [],
+          desc: p.desc || '',
+          excerpt: p.excerpt || '',
+          date: p.date || '',
+          size: p.bytes || 0,
+          href: p.href,
+          rawUrl: p.rawUrl,
+          downloadName: p.filename || `${p.id}.md`,
+        });
+      }
+
+      const logsDir = ensureDir(root, '/logs', 'T的发癫纪录', '⚡', { webHref: '/logs' });
+      for (const l of data.logs || []) {
+        addFile(logsDir, {
+          name: l.filename || `${l.id}.md`,
+          kind: 'log',
+          id: l.id,
+          title: l.title,
+          meta: l.meta,
+          tags: l.tags || [],
+          desc: l.desc || '',
+          excerpt: l.excerpt || '',
+          date: l.date || '',
+          size: l.bytes || 0,
+          href: l.href,
+          rawUrl: l.rawUrl,
+          downloadName: l.filename || `${l.id}.md`,
+        });
+      }
+
+      const projDir = ensureDir(root, '/projects', '项目仓库', '🛠️', { webHref: '/#projects' });
+      for (const pr of data.projects || []) {
+        const content = [
+          `# ${pr.name}`,
+          `Status : ${pr.status}`,
+          `Repo   : ${pr.repoUrl}`,
+          `Tags   : ${(pr.tags || []).join(', ')}`,
+          '',
+          pr.description,
+        ].join('\n');
+        addFile(projDir, {
+          name: pr.filename,
+          kind: 'project',
+          title: pr.name,
+          meta: pr.status,
+          tags: pr.tags || [],
+          desc: pr.description,
+          size: new Blob([content]).size,
+          externalUrl: pr.repoUrl,
+          content,
+          downloadName: pr.filename,
+        });
+      }
+
+      const friendsDir = ensureDir(root, '/friends', '友链邻居', '🔗', { webHref: '/friends' });
+      const friendsSummary = (data.friends || [])
+        .map((f) => `[${f.tag || 'LINK'}] ${f.name}  ->  ${f.url}\n       ${f.description}`)
+        .join('\n\n');
+      addFile(friendsDir, {
+        name: 'friends.txt',
+        kind: 'virtual',
+        title: '全站友链名录',
+        desc: '千里山中的邻居们',
+        size: new Blob([friendsSummary]).size,
+        href: '/friends',
+        content: friendsSummary,
+        downloadName: 'friends.txt',
+      });
+      for (const fr of data.friends || []) {
+        const content = [
+          `Name : ${fr.name}`,
+          `Tag  : ${fr.tag}`,
+          `URL  : ${fr.url}`,
+          `Bio  : ${fr.description}`,
+        ].join('\n');
+        addFile(friendsDir, {
+          name: fr.filename,
+          kind: 'friend',
+          title: fr.name,
+          meta: fr.tag,
+          desc: fr.description,
+          size: new Blob([content]).size,
+          externalUrl: fr.url,
+          content,
+          downloadName: fr.filename,
+        });
+      }
+
+      const bgmDir = ensureDir(root, '/bgm', 'BGM 曲库与歌词', '🎧');
+      for (const tr of data.bgm || []) {
+        addFile(bgmDir, {
+          name: tr.mp3Name,
+          kind: 'audio',
+          title: `${tr.title} — ${tr.artist}`,
+          meta: `TRACK #${tr.index}`,
+          trackIndex: tr.index - 1,
+          rawUrl: tr.src,
+          downloadName: tr.mp3Name,
+        });
+        if (tr.lrcName && tr.lrcUrl) {
+          addFile(bgmDir, {
+            name: tr.lrcName,
+            kind: 'lrc',
+            title: `${tr.title} 同步歌词`,
+            meta: 'LRC',
+            trackIndex: tr.index - 1,
+            rawUrl: tr.lrcUrl,
+            downloadName: tr.lrcName,
+          });
+        }
+      }
+
+      const s = data.site || {};
+      const aboutContent = [
+        `# ${s.title || '千里山中'} // ${s.handle || 'T00k1'}`,
+        '',
+        `Author : ${s.author || 'Tooki'}`,
+        `Bio    : ${s.bio || ''}`,
+        `Site   : ${s.siteUrl || 'https://tookiii.me'}`,
+        `GitHub : ${s.github || ''}`,
+        `Email  : ${s.email || ''}`,
+        `Since  : ${s.buildDate || '2026-05-10'}`,
+        `Model  : ${s.modelId || 'gemini-4-helium'} (Isuzu Ren v5.1)`,
+        `Corpus : ${(data.posts || []).length} posts · ${(data.logs || []).length} logs · ${(data.projects || []).length} projects · ${(data.friends || []).length} friends`,
+      ].join('\n');
+
+      addFile(root, {
+        name: 'about.md',
+        kind: 'virtual',
+        title: '关于 Tooki 与千里山中',
+        size: new Blob([aboutContent]).size,
+        href: '/about',
+        content: aboutContent,
+        downloadName: 'about.md',
+      });
+
+      const readmeContent = [
+        '# Senrizan Virtual Filesystem',
+        '',
+        'posts/     多级知识库文章目录（支持 cat 预览 / open 打开 / download 下载原文 .md）',
+        'logs/      T的发癫纪录与日常相册',
+        'projects/  开源与折腾项目卡片',
+        'friends/   友链邻居传送门',
+        'bgm/       本地音轨与双语同步歌词（支持 play 点歌 / cat 读词 / download）',
+        'about.md   关于本站与作者信息',
+        '',
+        'Tip: 敲 help 查看完整指令集；试试 ls -a 看看隐藏目录里藏着什么。',
+      ].join('\n');
+
+      addFile(root, {
+        name: 'README.md',
+        kind: 'virtual',
+        title: '千里山中终端导览',
+        size: new Blob([readmeContent]).size,
+        content: readmeContent,
+        downloadName: 'README.md',
+      });
+
+      const bashrc = [
+        '# ~/.bashrc — Senrizan OS',
+        'export USER="tooki"',
+        'export HOST="senrizan"',
+        `export AI_MODEL="${s.modelId || 'gemini-4-helium'}"`,
+        'alias ll="ls -l"',
+        'alias dl="download"',
+        'alias rm="echo Nice try, kernel protected"',
+      ].join('\n');
+      addFile(root, {
+        name: '.bashrc',
+        kind: 'virtual',
+        hidden: true,
+        title: 'Shell 配置',
+        size: new Blob([bashrc]).size,
+        content: bashrc,
+      });
+
+      // Hidden mini-CTF challenge
+      const ctfDir = ensureDir(root, '/.ctf', '隐藏逆向小关卡', '🚩', { hidden: true });
+      const ctfReadme = [
+        '[SENRIZAN MINI-CTF // Lv.1]',
+        '恭喜你用 ls -a 摸到了隐藏关卡！',
+        '',
+        '任务：解开 cipher.txt 里的多层编码，找出真正的 flag{...} 并执行：',
+        '  submit <flag>',
+        '',
+        '提示：本终端自带 base64 -d / rev / rot13 / xxd 等小工具，且原生支持管道 |',
+        '      三巡千里目——先 cat cipher.txt 看看，再一层层剥开就行 :)',
+      ].join('\n');
+      addFile(ctfDir, {
+        name: 'readme.txt',
+        kind: 'virtual',
+        title: '隐藏关卡说明',
+        size: new Blob([ctfReadme]).size,
+        content: ctfReadme,
+      });
+      addFile(ctfDir, {
+        name: 'cipher.txt',
+        kind: 'virtual',
+        title: '多层密文样本',
+        size: CTF_CIPHER.length,
+        content: CTF_CIPHER,
+      });
+      const ctfHint = '提示链：cat cipher.txt | base64 -d | rev | rot13';
+      addFile(ctfDir, {
+        name: '.hint',
+        kind: 'virtual',
+        hidden: true,
+        title: '通关锦囊',
+        size: new Blob([ctfHint]).size,
+        content: ctfHint,
+      });
+
+      return root;
+    }
+
+    function getNode(absPath) {
+      if (!vfsRoot) return null;
+      const norm = normalizePath(absPath);
+      if (norm === '/') return vfsRoot;
+      const parts = norm.slice(1).split('/');
+      let cur = vfsRoot;
+      for (const seg of parts) {
+        if (!cur || cur.type !== 'dir') return null;
+        cur = cur.children.get(seg) || null;
+      }
+      return cur;
+    }
+
+    function listChildren(dirNode, showHidden = false) {
+      if (!dirNode || dirNode.type !== 'dir') return [];
+      const arr = Array.from(dirNode.children.values()).filter((n) => showHidden || !n.hidden);
+      arr.sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+        if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date);
+        return a.name.localeCompare(b.name, 'zh-CN');
+      });
+      return arr;
+    }
+
+    function resolveTarget(arg, preferDir = false) {
+      if (!vfsRoot) return { error: 'filesystem not ready' };
+      const raw = String(arg || '').trim();
+      if (!raw) return { node: getNode(cwd) };
+
+      // Numeric quick-index from last ls / search output
+      if (/^\d+$/.test(raw)) {
+        const idx = parseInt(raw, 10) - 1;
+        if (idx >= 0 && idx < lastListed.length) {
+          const item = lastListed[idx];
+          const node = getNode(item.path);
+          if (node) return { node };
+        }
+        return { error: `index #${raw} out of range (run ls or search first)` };
+      }
+
+      // Exact path match
+      const exactPath = normalizePath(raw, cwd);
+      const exactNode = getNode(exactPath);
+      if (exactNode) return { node: exactNode };
+
+      // Missing .md / .txt / .lnk extension match
+      for (const ext of ['.md', '.txt', '.lnk', '.mp3', '.lrc']) {
+        const withExt = getNode(normalizePath(raw + ext, cwd));
+        if (withExt) return { node: withExt };
+      }
+
+      // Fuzzy prefix/substring match inside parent dir of raw
+      const lastSlash = raw.lastIndexOf('/');
+      const dirPart = lastSlash >= 0 ? raw.slice(0, lastSlash) || '/' : '';
+      const basePart = (lastSlash >= 0 ? raw.slice(lastSlash + 1) : raw).toLowerCase();
+      const parentDir = getNode(dirPart ? normalizePath(dirPart, cwd) : cwd);
+
+      if (parentDir && parentDir.type === 'dir' && basePart) {
+        const includeHidden = basePart.startsWith('.');
+        const children = listChildren(parentDir, includeHidden);
+        const filtered = preferDir ? children.filter((c) => c.type === 'dir') : children;
+
+        const prefixHits = filtered.filter((c) => c.name.toLowerCase().startsWith(basePart));
+        if (prefixHits.length === 1) return { node: prefixHits[0] };
+
+        const subHits = filtered.filter(
+          (c) =>
+            c.name.toLowerCase().includes(basePart) ||
+            (c.title && c.title.toLowerCase().includes(basePart)) ||
+            (c.label && c.label.toLowerCase().includes(basePart)),
+        );
+        if (subHits.length === 1) return { node: subHits[0] };
+        if (subHits.length > 1) {
+          return {
+            ambiguous: subHits.slice(0, 8),
+            error: `ambiguous target "${raw}" (${subHits.length} matches)`,
+          };
+        }
+      }
+
+      // Global fallback by slug for posts/logs if no slash
+      if (!raw.includes('/') && !preferDir && indexData) {
+        const cleanSlug = raw.replace(/\.md$/i, '').toLowerCase();
+        const postHit = (indexData.posts || []).find((p) => p.id.toLowerCase() === cleanSlug);
+        if (postHit) {
+          const node = getNode(postHit.vfsPath);
+          if (node) return { node };
+        }
+        const logHit = (indexData.logs || []).find((l) => l.id.toLowerCase() === cleanSlug);
+        if (logHit) {
+          const node = getNode(logHit.vfsPath);
+          if (node) return { node };
+        }
+      }
+
+      return { error: `no such file or directory: ${raw}` };
+    }
+
+    function syncCwdFromLocation(force = false) {
+      const p = location.pathname.replace(/\/+$/, '') || '/';
+      if (!force && p === lastSyncedPathname) return;
+      lastSyncedPathname = p;
+      currentPageFile = null;
+
+      if (p === '/' || p === '/about') {
+        cwd = '/';
+        if (p === '/about') currentPageFile = '/about.md';
+      } else if (p === '/posts' || p === '/archive') {
+        cwd = '/posts';
+      } else if (p.startsWith('/posts/')) {
+        const slug = decodeURIComponent(p.slice('/posts/'.length));
+        const hit = indexData?.posts?.find((x) => x.id === slug);
+        if (hit) {
+          cwd = hit.vfsDir || '/posts';
+          currentPageFile = hit.vfsPath;
+        } else {
+          cwd = '/posts';
+        }
+      } else if (p === '/logs') {
+        cwd = '/logs';
+      } else if (p.startsWith('/logs/')) {
+        const slug = decodeURIComponent(p.slice('/logs/'.length));
+        cwd = '/logs';
+        currentPageFile = `/logs/${slug}.md`;
+      } else if (p === '/friends') {
+        cwd = '/friends';
+      } else {
+        cwd = '/';
+      }
+      prevCwd = cwd;
+      syncPrompt();
     }
 
     function loadIndex() {
-      if (indexData) return Promise.resolve(indexData);
+      if (indexData && vfsRoot) return Promise.resolve(indexData);
       if (loadingPromise) return loadingPromise;
       loadingPromise = fetch('/search-index.json')
-        .then((r) => (r.ok ? r.json() : { posts: [], logs: [] }))
+        .then((r) => (r.ok ? r.json() : { posts: [], logs: [], tree: [], projects: [], friends: [], bgm: [], site: {} }))
         .then((d) => {
-          indexData = {
-            posts: Array.isArray(d?.posts) ? d.posts : [],
-            logs: Array.isArray(d?.logs) ? d.logs : [],
-          };
+          indexData = d || {};
+          vfsRoot = buildVfs(indexData);
+          syncCwdFromLocation(true);
           return indexData;
         })
         .catch(() => {
           loadingPromise = null;
-          return { posts: [], logs: [] };
+          return null;
         });
       return loadingPromise;
     }
 
-    function esc(s) {
-      return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    /* ==================== Bitstream Materialization FX ==================== */
+
+    function evalOrtho(x0, y0, bx, by, x1, y1, k) {
+      const d1 = Math.hypot(bx - x0, by - y0);
+      const d2 = Math.hypot(x1 - bx, y1 - by);
+      const tot = d1 + d2 || 1;
+      const dist = k * tot;
+      if (dist <= d1) {
+        const u = d1 > 0 ? dist / d1 : 1;
+        return [x0 + (bx - x0) * u, y0 + (by - y0) * u];
+      }
+      const u = d2 > 0 ? (dist - d1) / d2 : 1;
+      return [bx + (x1 - bx) * u, by + (y1 - by) * u];
+    }
+
+    function easeOutExpo(x) {
+      return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function sampleRectPerimeter(rect, idx, total) {
+      const perim = (rect.width + rect.height) * 2;
+      let d = ((idx + 0.5) / total) * perim;
+      if (d <= rect.width) return { x: rect.left + d, y: rect.top, side: 0 };
+      d -= rect.width;
+      if (d <= rect.height) return { x: rect.right, y: rect.top + d, side: 1 };
+      d -= rect.height;
+      if (d <= rect.width) return { x: rect.right - d, y: rect.bottom, side: 2 };
+      d -= rect.width;
+      return { x: rect.left, y: rect.bottom - d, side: 3 };
+    }
+
+    function stopFx() {
+      fxGen++;
+      if (fxRaf) {
+        cancelAnimationFrame(fxRaf);
+        fxRaf = 0;
+      }
+      const { canvas, win, scanline } = getEls();
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (win) {
+        win.style.clipPath = '';
+        win.style.opacity = '';
+        win.style.transform = '';
+      }
+      if (scanline) {
+        scanline.style.opacity = '0';
+        scanline.style.transform = '';
+      }
+      isAnimating = false;
+    }
+
+    function runOpenFx() {
+      const { mask, win, canvas, scanline, input } = getEls();
+      if (!mask || !win) return;
+
+      stopFx();
+      const myGen = fxGen;
+      isOpen = true;
+      mask.classList.remove('hidden');
+
+      // Focus immediately so fast typists never lose a keystroke
+      if (input) input.focus({ preventScroll: true });
+
+      if (isReducedMotion() || !canvas) {
+        mask.style.opacity = '1';
+        syncPrompt();
+        return;
+      }
+
+      isAnimating = true;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const rect = win.getBoundingClientRect();
+      const pal = getFxPalette();
+
+      // Anchor burst origin (header button if available)
+      const hdrBtn = document.getElementById('header-terminal-btn');
+      const btnRect = hdrBtn ? hdrBtn.getBoundingClientRect() : null;
+      const originPt = triggerOrigin || (btnRect && btnRect.width > 0
+        ? { x: btnRect.left + btnRect.width * 0.5, y: btnRect.top + btnRect.height * 0.5 }
+        : { x: W * 0.86, y: 36 });
+
+      const PACKET_COUNT = 56;
+      const packets = [];
+      for (let i = 0; i < PACKET_COUNT; i++) {
+        const dst = sampleRectPerimeter(rect, i, PACKET_COUNT);
+        let sx, sy;
+        if (i % 3 === 0) {
+          sx = originPt.x + (Math.random() - 0.5) * 44;
+          sy = originPt.y + (Math.random() - 0.5) * 20;
+        } else if (dst.side === 0) {
+          sx = dst.x + (Math.random() - 0.5) * 200;
+          sy = -12;
+        } else if (dst.side === 1) {
+          sx = W + 12;
+          sy = dst.y + (Math.random() - 0.5) * 160;
+        } else if (dst.side === 2) {
+          sx = dst.x + (Math.random() - 0.5) * 200;
+          sy = H + 12;
+        } else {
+          sx = -12;
+          sy = dst.y + (Math.random() - 0.5) * 160;
+        }
+        const horizFirst = i % 2 === 0;
+        packets.push({
+          x0: sx,
+          y0: sy,
+          bx: horizFirst ? dst.x : sx,
+          by: horizFirst ? sy : dst.y,
+          x1: dst.x,
+          y1: dst.y,
+          delay: (i % 10) * 0.02,
+          dur: 0.46 + (i % 5) * 0.055,
+          glyph: HEX[(i * 5 + 3) % HEX.length],
+        });
+      }
+
+      mask.style.opacity = '0';
+      win.style.opacity = '0';
+      win.style.clipPath = 'inset(0 0 100% 0 round 12px)';
+      win.style.transform = 'translate3d(0, 10px, 0)';
+
+      scrambleTitle(`tooki@senrizan: ${displayCwd(cwd)}`);
+
+      const TOTAL_MS = 420;
+      const startTs = performance.now();
+
+      function frame(now) {
+        if (myGen !== fxGen) return;
+        const p = Math.min(1, (now - startTs) / TOTAL_MS);
+        mask.style.opacity = String(Math.min(1, p * 2.8));
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '600 11px "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // 1. Orthogonal bitstream packets streaming into terminal perimeter
+        for (let i = 0; i < packets.length; i++) {
+          const pk = packets[i];
+          const local = (p - pk.delay) / pk.dur;
+          if (local <= 0 || local >= 1.15) continue;
+          const k = easeOutCubic(Math.min(1, local));
+          const fade = local > 0.82 ? Math.max(0, 1 - (local - 0.82) / 0.33) : Math.min(1, local * 4);
+          const [hx, hy] = evalOrtho(pk.x0, pk.y0, pk.bx, pk.by, pk.x1, pk.y1, k);
+          const [tx, ty] = evalOrtho(pk.x0, pk.y0, pk.bx, pk.by, pk.x1, pk.y1, Math.max(0, k - 0.22));
+
+          ctx.strokeStyle = `rgba(${pal.rgb}, ${(0.52 * fade).toFixed(3)})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(${pal.hi}, ${(0.92 * fade).toFixed(3)})`;
+          const ch = local < 0.85 ? HEX[(i + Math.floor(now * 0.04)) % HEX.length] : pk.glyph;
+          ctx.fillText(ch, hx, hy);
+        }
+
+        // 2. Corner solder nodes & laser border trace
+        if (p > 0.16 && p < 0.96) {
+          const bp = Math.min(1, (p - 0.16) / 0.56);
+          const bFade = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.24) : 1;
+          const easeB = easeOutExpo(bp);
+
+          ctx.strokeStyle = `rgba(${pal.rgb}, ${(0.78 * bFade).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+
+          // Top & bottom laser split from center
+          const hw = rect.width * 0.5 * easeB;
+          const cx = rect.left + rect.width * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - hw, rect.top);
+          ctx.lineTo(cx + hw, rect.top);
+          ctx.moveTo(cx - hw, rect.bottom);
+          ctx.lineTo(cx + hw, rect.bottom);
+          ctx.stroke();
+
+          // Left & right downward trace
+          const vh = rect.height * easeB;
+          ctx.beginPath();
+          ctx.moveTo(rect.left, rect.top);
+          ctx.lineTo(rect.left, rect.top + vh);
+          ctx.moveTo(rect.right, rect.top);
+          ctx.lineTo(rect.right, rect.top + vh);
+          ctx.stroke();
+
+          // Four glowing corner nodes
+          const corners = [
+            [rect.left, rect.top],
+            [rect.right, rect.top],
+            [rect.left, rect.bottom],
+            [rect.right, rect.bottom],
+          ];
+          ctx.fillStyle = `rgba(${pal.hi}, ${(0.95 * bFade).toFixed(3)})`;
+          for (const [cx0, cy0] of corners) {
+            ctx.fillRect(cx0 - 2.5, cy0 - 2.5, 5, 5);
+          }
+        }
+
+        // 3. Terminal body top-to-bottom demodulation
+        if (p >= 0.22) {
+          const rp = easeOutExpo(Math.min(1, (p - 0.22) / 0.78));
+          const bottomInset = ((1 - rp) * 100).toFixed(2);
+          win.style.clipPath = `inset(0 0 ${bottomInset}% 0 round 12px)`;
+          win.style.opacity = String(Math.min(1, rp * 1.45));
+          win.style.transform = `translate3d(0, ${((1 - rp) * 10).toFixed(2)}px, 0)`;
+
+          if (scanline) {
+            const scanFade = rp < 0.92 ? 0.95 : Math.max(0, (1 - rp) / 0.08);
+            scanline.style.opacity = String(scanFade);
+            scanline.style.transform = `translate3d(0, ${(rp * rect.height).toFixed(1)}px, 0)`;
+          }
+        }
+
+        if (p < 1) {
+          fxRaf = requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, W, H);
+          win.style.clipPath = '';
+          win.style.opacity = '';
+          win.style.transform = '';
+          if (scanline) {
+            scanline.style.opacity = '0';
+            scanline.style.transform = '';
+          }
+          fxRaf = 0;
+          isAnimating = false;
+        }
+      }
+
+      fxRaf = requestAnimationFrame(frame);
+    }
+
+    function runCloseFx(onDone) {
+      const { mask, win, canvas, scanline } = getEls();
+      if (!mask || !win || !isOpen) {
+        if (onDone) onDone();
+        return;
+      }
+
+      stopFx();
+      const myGen = fxGen;
+      isOpen = false;
+
+      if (isReducedMotion() || !canvas) {
+        mask.classList.add('hidden');
+        mask.style.opacity = '';
+        if (onDone) onDone();
+        return;
+      }
+
+      isAnimating = true;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const rect = win.getBoundingClientRect();
+      const pal = getFxPalette();
+
+      const PACKET_COUNT = 28;
+      const packets = [];
+      for (let i = 0; i < PACKET_COUNT; i++) {
+        const src = sampleRectPerimeter(rect, i, PACKET_COUNT);
+        let ex, ey;
+        if (src.side === 0) {
+          ex = src.x + (Math.random() - 0.5) * 140;
+          ey = Math.max(-12, src.y - 140);
+        } else if (src.side === 1) {
+          ex = Math.min(W + 12, src.x + 180);
+          ey = src.y + (Math.random() - 0.5) * 120;
+        } else if (src.side === 2) {
+          ex = src.x + (Math.random() - 0.5) * 140;
+          ey = Math.min(H + 12, src.y + 140);
+        } else {
+          ex = Math.max(-12, src.x - 180);
+          ey = src.y + (Math.random() - 0.5) * 120;
+        }
+        const horizFirst = i % 2 === 1;
+        packets.push({
+          x0: src.x,
+          y0: src.y,
+          bx: horizFirst ? ex : src.x,
+          by: horizFirst ? src.y : ey,
+          x1: ex,
+          y1: ey,
+          glyph: HEX[(i * 3 + 1) % HEX.length],
+        });
+      }
+
+      const TOTAL_MS = 210;
+      const startTs = performance.now();
+
+      function frame(now) {
+        if (myGen !== fxGen) return;
+        const p = Math.min(1, (now - startTs) / TOTAL_MS);
+        const k = easeOutCubic(p);
+
+        mask.style.opacity = String(Math.max(0, 1 - p * 1.15));
+        const pinch = (k * 48).toFixed(2);
+        win.style.clipPath = `inset(${pinch}% 0 ${pinch}% 0 round 12px)`;
+        win.style.opacity = String(Math.max(0, 1 - k * 1.3));
+        win.style.transform = `translate3d(0, ${(-k * 6).toFixed(2)}px, 0)`;
+
+        if (scanline) {
+          scanline.style.opacity = String(Math.max(0, 1 - p));
+          scanline.style.transform = `translate3d(0, ${(rect.height * 0.5).toFixed(1)}px, 0)`;
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = '600 11px "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const fade = Math.max(0, 1 - p);
+        for (let i = 0; i < packets.length; i++) {
+          const pk = packets[i];
+          const [hx, hy] = evalOrtho(pk.x0, pk.y0, pk.bx, pk.by, pk.x1, pk.y1, k);
+          const [tx, ty] = evalOrtho(pk.x0, pk.y0, pk.bx, pk.by, pk.x1, pk.y1, Math.max(0, k - 0.28));
+          ctx.strokeStyle = `rgba(${pal.rgb}, ${(0.4 * fade).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(${pal.hi}, ${(0.85 * fade).toFixed(3)})`;
+          ctx.fillText(pk.glyph, hx, hy);
+        }
+
+        if (p < 1) {
+          fxRaf = requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, W, H);
+          win.style.clipPath = '';
+          win.style.opacity = '';
+          win.style.transform = '';
+          if (scanline) {
+            scanline.style.opacity = '0';
+            scanline.style.transform = '';
+          }
+          mask.classList.add('hidden');
+          mask.style.opacity = '';
+          fxRaf = 0;
+          isAnimating = false;
+          if (onDone) onDone();
+        }
+      }
+
+      fxRaf = requestAnimationFrame(frame);
+    }
+
+    /* ==================== Terminal Output Helpers ==================== */
+
+    function scrollToBottom() {
+      const { screen } = getEls();
+      if (screen) requestAnimationFrame(() => (screen.scrollTop = screen.scrollHeight));
+    }
+
+    function appendOutput(cmdText, bodyHtml, promptDirSnapshot) {
+      const { log } = getEls();
+      if (!log) return null;
+      const block = document.createElement('div');
+      block.className = 'space-y-1.5';
+      if (cmdText !== null) {
+        const line = document.createElement('div');
+        line.className = 'flex items-baseline gap-2';
+        const d = promptDirSnapshot || displayCwd(cwd);
+        const compact = d.length > 34 ? `~…${d.slice(-30)}` : d;
+        line.innerHTML = `<span class="text-[var(--term-bright)] font-semibold shrink-0">tooki@senrizan:${esc(compact)}$</span><span class="text-[var(--term-text)] break-all">${esc(cmdText)}</span>`;
+        block.appendChild(line);
+      }
+      let outEl = null;
+      if (bodyHtml !== null && bodyHtml !== '') {
+        outEl = document.createElement('div');
+        outEl.className = 'pl-2.5 border-l border-[var(--term-dim)] text-[var(--term-text)]/92';
+        outEl.innerHTML = bodyHtml;
+        block.appendChild(outEl);
+      }
+      log.appendChild(block);
+      while (log.children.length > 48) log.removeChild(log.firstChild);
+      scrollToBottom();
+      return outEl;
     }
 
     function highlightMatch(text, query) {
@@ -298,52 +1235,16 @@
       }
     }
 
-    function scrollToBottom() {
-      const { screen } = getEls();
-      if (screen) requestAnimationFrame(() => (screen.scrollTop = screen.scrollHeight));
-    }
-
-    function appendOutput(cmdText, bodyHtml) {
-      const { log } = getEls();
-      if (!log) return;
-      const block = document.createElement('div');
-      block.className = 'space-y-1';
-      if (cmdText !== null) {
-        const line = document.createElement('div');
-        line.className = 'flex items-center gap-2';
-        line.innerHTML = `<span class="text-[var(--term-bright)] font-semibold shrink-0">tooki@senrizan:${esc(currentDirLabel())}$</span><span class="text-[var(--term-text)] break-all">${esc(cmdText)}</span>`;
-        block.appendChild(line);
-      }
-      if (bodyHtml) {
-        const out = document.createElement('div');
-        out.className = 'pl-2 border-l border-[var(--term-dim)] text-[var(--term-text)]/90';
-        out.innerHTML = bodyHtml;
-        block.appendChild(out);
-      }
-      log.appendChild(block);
-      while (log.children.length > 18) log.removeChild(log.firstChild);
-      scrollToBottom();
-    }
-
-    function ensureWelcome() {
-      if (bootedWelcome) return;
-      bootedWelcome = true;
-      appendOutput(
-        null,
-        `<div class="text-[var(--term-bright)] font-semibold">Senrizan OS v2.4 // Tooki's Terminal</div>` +
-          `<div class="text-[var(--term-muted)]">直接打字秒搜全站笔记，或敲 <span class="text-[var(--term-accent)]">help</span> / <span class="text-[var(--term-accent)]">ls</span> / <span class="text-[var(--term-accent)]">neofetch</span> / <span class="text-[var(--term-accent)]">cat flag.txt</span></div>`,
-      );
-    }
-
     function navigate(href) {
-      closePalette();
       if (!href) return;
-      const tmp = document.createElement('a');
-      tmp.href = href;
-      tmp.style.display = 'none';
-      document.body.appendChild(tmp);
-      tmp.click();
-      tmp.remove();
+      runCloseFx(() => {
+        const tmp = document.createElement('a');
+        tmp.href = href;
+        tmp.style.display = 'none';
+        document.body.appendChild(tmp);
+        tmp.click();
+        tmp.remove();
+      });
     }
 
     function applyTheme(pref) {
@@ -369,435 +1270,1083 @@
       return 'auto';
     }
 
-    function shortCat(meta) {
-      const s = String(meta || '');
-      const parts = s.split('/').map((x) => x.trim()).filter(Boolean);
-      return parts.slice(-1)[0] || s;
+    function isCtfSolved() {
+      try {
+        return localStorage.getItem(CTF_STORAGE_KEY) === '1';
+      } catch {
+        return false;
+      }
     }
 
-    function renderMatches(queryRaw) {
-      const { list, count } = getEls();
-      if (!list) return;
-      const trimmed = (queryRaw || '').trim();
-      const lower = trimmed.toLowerCase();
+    /* ==================== Tokenizer & Pipeline Parsing ==================== */
 
-      // Determine search term if user typed direct keyword or grep/find
-      let q = '';
-      let mode = 'default';
-      if (!trimmed) {
-        mode = 'default';
-      } else if (/^(grep|find)\s+/i.test(trimmed)) {
-        mode = 'search';
-        q = trimmed.replace(/^(grep|find)\s+/i, '').trim().toLowerCase();
-      } else if (/^(help|\?|ls|ll|cd|neofetch|whoami|cat|open|flag|theme|bgm|ren|ask|clear|cls|exit|quit|q|sudo|rm)(\s|$)/i.test(trimmed)) {
-        mode = 'command';
-      } else {
-        mode = 'search';
-        q = lower;
+    function splitByOperator(line, op) {
+      const parts = [];
+      let cur = '';
+      let quote = '';
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) {
+          if (ch === quote) quote = '';
+          cur += ch;
+        } else if (ch === '"' || ch === "'") {
+          quote = ch;
+          cur += ch;
+        } else if (op === '&&' && ch === '&' && line[i + 1] === '&') {
+          parts.push(cur.trim());
+          cur = '';
+          i++;
+        } else if (op === '|' && ch === '|' && line[i + 1] !== '|' && line[i - 1] !== '|') {
+          parts.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
       }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts;
+    }
 
-      flatItems = [];
-      if (mode === 'command') {
-        list.innerHTML = `<div class="pt-1 text-[11px] text-[var(--term-muted)]">↵ 按 Enter 执行命令 · Tab 自动补全</div>`;
-        if (count) count.textContent = 'CMD';
-        return;
+    function tokenize(segment) {
+      const tokens = [];
+      let cur = '';
+      let quote = '';
+      for (let i = 0; i < segment.length; i++) {
+        const ch = segment[i];
+        if (quote) {
+          if (ch === quote) quote = '';
+          else cur += ch;
+        } else if (ch === '"' || ch === "'") {
+          quote = ch;
+        } else if (/\s/.test(ch)) {
+          if (cur) {
+            tokens.push(cur);
+            cur = '';
+          }
+        } else {
+          cur += ch;
+        }
       }
+      if (cur) tokens.push(cur);
+      return tokens;
+    }
 
-      const posts = indexData?.posts || [];
-      const logs = indexData?.logs || [];
+    /* ==================== Encoding / Crypto Mini-Tools ==================== */
 
-      if (mode === 'default') {
-        flatItems = posts.slice(0, 6).map((p) => ({
-          kind: 'POST',
-          title: p.title,
-          date: p.date,
-          cat: shortCat(p.meta),
-          href: p.href,
-        }));
-      } else {
-        const postHits = posts
-          .filter((p) => `${p.title} ${p.meta} ${(p.tags || []).join(' ')} ${p.desc}`.toLowerCase().includes(q))
-          .slice(0, 12)
-          .map((p) => ({
-            kind: 'POST',
-            title: p.title,
-            date: p.date,
-            cat: shortCat(p.meta),
-            href: p.href,
-          }));
-        const logHits = logs
-          .filter((l) => `${l.title} ${l.meta} ${(l.tags || []).join(' ')} ${l.desc}`.toLowerCase().includes(q))
-          .slice(0, 6)
-          .map((l) => ({
-            kind: 'LOG',
-            title: l.title,
-            date: l.date,
-            cat: shortCat(l.meta),
-            href: l.href,
-          }));
-        flatItems = [...postHits, ...logHits];
-      }
-
-      if (activeIdx >= flatItems.length) activeIdx = 0;
-
-      if (!flatItems.length) {
-        list.innerHTML = indexData
-          ? `<div class="py-2 text-[var(--term-muted)]">grep: no matches for <span class="text-[var(--term-accent)]">"${esc(q)}"</span> — 试试输入 <span class="text-[var(--term-accent)]">ren ${esc(q)}</span> 直接问五十铃怜</div>`
-          : `<div class="py-2 text-[var(--term-muted)]">loading /search-index.json ...</div>`;
-        if (count) count.textContent = '0 项';
-        return;
-      }
-
-      const header =
-        mode === 'default'
-          ? `// recent notes (${posts.length} posts · ${logs.length} logs)`
-          : `// grep "${esc(q)}" — ${flatItems.length} matches`;
-
-      let html = `<div class="text-[11px] text-[var(--term-muted)] pb-1 border-b border-[var(--term-dim)]/70">${header}</div>`;
-      flatItems.forEach((row, idx) => {
-        const isAct = idx === activeIdx;
-        const num = String(idx + 1).padStart(2, '0');
-        const tag = row.kind === 'LOG' ? 'LOG ' : 'POST';
-        html += `<button type="button" data-cmd-idx="${idx}" class="term-match-row w-full text-left px-2 py-1.5 rounded flex items-center justify-between gap-3 cursor-pointer transition-colors ${isAct ? 'is-active' : ''}">
-          <span class="flex items-center gap-2 min-w-0">
-            <span class="w-3 shrink-0 text-[var(--term-bright)]">${isAct ? '▸' : ' '}</span>
-            <span class="text-[var(--term-muted)] shrink-0 tabular-nums">[${num}]</span>
-            <span class="text-[10px] px-1 rounded border border-[var(--term-dim)] text-[var(--term-accent)] shrink-0">${tag}</span>
-            <span class="truncate">${highlightMatch(row.title, q)}</span>
-          </span>
-          <span class="hidden sm:flex items-center gap-2.5 shrink-0 text-[11px] text-[var(--term-muted)] tabular-nums">
-            <span class="max-w-[110px] truncate">${esc(row.cat)}</span>
-            <span>${esc(row.date)}</span>
-          </span>
-        </button>`;
-      });
-
-      list.innerHTML = html;
-      if (count) count.textContent = `${flatItems.length} 项`;
-      list.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.getAttribute('data-cmd-idx') || 0);
-          const item = flatItems[idx];
-          if (item?.href) navigate(item.href);
-        });
+    function rot13(str) {
+      return String(str).replace(/[A-Za-z]/g, (c) => {
+        const base = c <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
       });
     }
 
-    function executeCommand(rawInput) {
-      const cmd = rawInput.trim();
-      if (!cmd) return;
-      cmdHistory.push(cmd);
-      if (cmdHistory.length > 30) cmdHistory.shift();
-      histCursor = -1;
+    function toBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin);
+    }
 
-      const lower = cmd.toLowerCase();
-      const parts = cmd.split(/\s+/);
-      const bin = parts[0].toLowerCase();
-      const arg = cmd.slice(parts[0].length).trim();
+    function fromBase64(str) {
+      const clean = String(str).replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
 
-      // Easter egg: sudo rm -rf /
-      if (/^(sudo\s+)?rm\s+(-[a-z]*r[a-z]*\s+)?(\/|\*|\.)/i.test(cmd)) {
-        appendOutput(
-          cmd,
-          `<span class="text-purple-300 font-semibold">[ren-guard]</span> ……那个、请不要把 Tooki 辛苦写的笔记删掉呀 🍀💦 <span class="text-rose-400">(Permission denied)</span>`,
-        );
-        return;
+    function toHexDump(str) {
+      const bytes = new TextEncoder().encode(str);
+      const lines = [];
+      for (let off = 0; off < bytes.length; off += 16) {
+        const chunk = bytes.slice(off, off + 16);
+        const hex = Array.from(chunk)
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join(' ')
+          .padEnd(47, ' ');
+        const ascii = Array.from(chunk)
+          .map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.'))
+          .join('');
+        lines.push(`${off.toString(16).padStart(8, '0')}: ${hex}  ${ascii}`);
+      }
+      return lines.join('\n');
+    }
+
+    function fromHex(str) {
+      const clean = String(str).replace(/[^0-9a-fA-F]/g, '');
+      if (clean.length % 2 !== 0) throw new Error('odd hex length');
+      const bytes = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    /* ==================== Single Command Executor ==================== */
+
+    async function fetchNodeRawText(node) {
+      if (typeof node.content === 'string') return node.content;
+      if (node.rawUrl) {
+        const res = await fetch(node.rawUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.text();
+      }
+      return '';
+    }
+
+    function resolveCurrentOrArgFile(arg) {
+      if (!arg || arg === '.') {
+        if (currentPageFile) {
+          const n = getNode(currentPageFile);
+          if (n) return { node: n };
+        }
+        return { error: null, missingArg: true };
+      }
+      return resolveTarget(arg, false);
+    }
+
+    async function runStage(tokens, stdin, ctx) {
+      if (!tokens.length) return { text: '', html: '' };
+      const op = tokens[0].toLowerCase();
+      const args = tokens.slice(1);
+
+      if (op === 'help' || op === '?') {
+        const html = `
+          <div class="space-y-2.5 text-xs">
+            <div class="text-[var(--term-bright)] font-semibold">Senrizan Terminal v2 // 指令手册</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1">
+              <div class="sm:col-span-2 text-[11px] uppercase tracking-wider text-[var(--term-muted)] pt-1">// 目录与文件系统</div>
+              <div><span class="text-[var(--term-accent)]">ls [路径] [-l] [-a]</span> <span class="text-[var(--term-muted)]">- 列出目录与文件（ll 同 ls -l）</span></div>
+              <div><span class="text-[var(--term-accent)]">cd [路径]</span> <span class="text-[var(--term-muted)]">- 切换目录（支持 .. / ~ / -）</span></div>
+              <div><span class="text-[var(--term-accent)]">pwd</span> <span class="text-[var(--term-muted)]">- 打印当前完整路径</span></div>
+              <div><span class="text-[var(--term-accent)]">tree [路径] [-L n]</span> <span class="text-[var(--term-muted)]">- 树形展开目录</span></div>
+
+              <div class="sm:col-span-2 text-[11px] uppercase tracking-wider text-[var(--term-muted)] pt-1.5">// 搜索、阅读与原文下载</div>
+              <div><span class="text-[var(--term-accent)]">search &lt;关键词&gt;</span> <span class="text-[var(--term-muted)]">- 全站搜索文章/日志/项目/友链</span></div>
+              <div><span class="text-[var(--term-accent)]">cat &lt;文件|序号&gt; [--raw]</span> <span class="text-[var(--term-muted)]">- 预览摘要或原始全文</span></div>
+              <div><span class="text-[var(--term-accent)]">open &lt;文件|目录|序号&gt;</span> <span class="text-[var(--term-muted)]">- 跳转到对应网页或外链</span></div>
+              <div><span class="text-[var(--term-accent)]">download [文件|序号]</span> <span class="text-[var(--term-muted)]">- 下载 .md / .lrc / .mp3（别名 dl）</span></div>
+              <div><span class="text-[var(--term-accent)]">copy [文件|序号]</span> <span class="text-[var(--term-muted)]">- 复制整篇 Markdown 到剪贴板</span></div>
+
+              <div class="sm:col-span-2 text-[11px] uppercase tracking-wider text-[var(--term-muted)] pt-1.5">// 站点控制与极客工具</div>
+              <div><span class="text-[var(--term-accent)]">theme [light|dark|auto]</span> <span class="text-[var(--term-muted)]">- 切换站点明暗主题</span></div>
+              <div><span class="text-[var(--term-accent)]">bgm [play|pause|next|prev|list]</span> <span class="text-[var(--term-muted)]">- 控制 BGM 播放器</span></div>
+              <div><span class="text-[var(--term-accent)]">ren [问题]</span> <span class="text-[var(--term-muted)]">- 唤起或向五十铃怜提问</span></div>
+              <div><span class="text-[var(--term-accent)]">boot [0|1|2|3]</span> <span class="text-[var(--term-muted)]">- 重播 T00k1 开屏动画</span></div>
+              <div><span class="text-[var(--term-accent)]">neofetch / whoami / history</span> <span class="text-[var(--term-muted)]">- 站点名片与历史命令</span></div>
+              <div><span class="text-[var(--term-accent)]">base64 / rot13 / rev / xxd</span> <span class="text-[var(--term-muted)]">- 内置编解码与管道</span></div>
+              <div><span class="text-[var(--term-accent)]">submit &lt;flag&gt;</span> <span class="text-[var(--term-muted)]">- 提交隐藏 CTF 彩蛋 Flag</span></div>
+              <div><span class="text-[var(--term-accent)]">clear / exit</span> <span class="text-[var(--term-muted)]">- 清屏 / 关闭终端</span></div>
+            </div>
+            <div class="text-[11px] text-[var(--term-muted)] pt-1">
+              快捷键：Tab 路径与命令补全 · ↑↓ 历史命令 · Ctrl+L 清屏 · Ctrl+C 中断 · 支持 <span class="text-[var(--term-accent)]">|</span> 管道与 <span class="text-[var(--term-accent)]">&amp;&amp;</span> 串联 · ls/search 输出可直接点击或按序号操作
+            </div>
+          </div>`;
+        return { html, text: 'Senrizan Terminal v2 help' };
       }
 
-      if (bin === 'clear' || bin === 'cls') {
+      if (op === 'clear' || op === 'cls') {
         const { log } = getEls();
         if (log) log.innerHTML = '';
-        return;
+        return { silent: true, text: '' };
       }
 
-      if (bin === 'exit' || bin === 'quit' || bin === 'q') {
-        closePalette();
-        return;
+      if (op === 'exit' || op === 'quit' || op === 'q') {
+        runCloseFx();
+        return { silent: true, text: '' };
       }
 
-      if (bin === 'help' || bin === '?') {
-        appendOutput(
-          cmd,
-          `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-            <div><span class="text-[var(--term-bright)]">&lt;关键词&gt;</span> <span class="text-[var(--term-muted)]">— 直接秒搜文章/发癫纪录</span></div>
-            <div><span class="text-[var(--term-bright)]">ls [posts|logs]</span> <span class="text-[var(--term-muted)]">— 列出最近条目</span></div>
-            <div><span class="text-[var(--term-bright)]">cd &lt;栏目&gt;</span> <span class="text-[var(--term-muted)]">— posts/logs/archive/friends/about</span></div>
-            <div><span class="text-[var(--term-bright)]">cat &lt;序号&gt;</span> <span class="text-[var(--term-muted)]">— 打开列表第 N 篇</span></div>
-            <div><span class="text-[var(--term-bright)]">neofetch</span> <span class="text-[var(--term-muted)]">— 站点与作者名片</span></div>
-            <div><span class="text-[var(--term-bright)]">theme [light|dark|auto]</span> <span class="text-[var(--term-muted)]">— 切换主题</span></div>
-            <div><span class="text-[var(--term-bright)]">bgm [next|prev]</span> <span class="text-[var(--term-muted)]">— 控制背景音乐</span></div>
-            <div><span class="text-[var(--term-bright)]">ren [问题]</span> <span class="text-[var(--term-muted)]">— 唤起/提问五十铃怜</span></div>
-            <div><span class="text-[var(--term-bright)]">cat flag.txt</span> <span class="text-[var(--term-muted)]">— 嗯？好像有啥</span></div>
-            <div><span class="text-[var(--term-bright)]">clear / exit</span> <span class="text-[var(--term-muted)]">— 清屏 / 关闭终端</span></div>
-          </div>`,
-        );
-        return;
+      if (op === 'pwd') {
+        const text = cwd;
+        return { text, html: `<span class="text-[var(--term-bright)]">${esc(text)}</span>` };
       }
 
-      if (bin === 'whoami' || bin === 'neofetch') {
-        const postCnt = indexData?.posts?.length ?? 45;
-        const logCnt = indexData?.logs?.length ?? 3;
-        const themeCur = document.documentElement.dataset.theme || 'light';
-        appendOutput(
-          cmd,
-          `<div class="flex flex-col sm:flex-row gap-4 items-start py-0.5">
-            <pre class="text-[var(--term-accent)] leading-tight text-[11px] m-0 select-none">   ╭─────╮
-  ╭╯ 🍀  ╰╮
-  │  T00  │
-  │  k 1  │
-  ╰───────╯</pre>
-            <div class="space-y-0.5 text-xs">
-              <div class="text-[var(--term-bright)] font-bold">tooki@senrizan</div>
-              <div class="text-[var(--term-muted)]">──────────────────</div>
-              <div><span class="text-[var(--term-accent)]">Host:</span> 千里山中 (tookiii.me)</div>
-              <div><span class="text-[var(--term-accent)]">Stack:</span> Astro 7 · React 19 · Tailwind 4</div>
-              <div><span class="text-[var(--term-accent)]">Focus:</span> CTF Reverse / ASM / Crypto</div>
-              <div><span class="text-[var(--term-accent)]">Mascot:</span> 五十铃怜 (Gemini 4 Helium)</div>
-              <div><span class="text-[var(--term-accent)]">Theme:</span> ${esc(themeCur)} (pref: ${esc(currentThemePref())})</div>
-              <div><span class="text-[var(--term-accent)]">Archive:</span> ${postCnt} Posts · ${logCnt} Logs</div>
-            </div>
-          </div>`,
-        );
-        return;
+      if (op === 'whoami') {
+        const text = 'tooki (Senrizan Observatory // CTF Reverse & Crypto)';
+        return { text, html: esc(text) };
       }
 
-      if (lower === 'flag' || lower === 'cat flag.txt' || lower === 'cat /flag' || lower === 'cat flag') {
-        appendOutput(
-          cmd,
-          `<span class="text-[var(--term-bright)] font-bold">flag{w3lc0m3_t0_s3nr1z4n_t00k1_t3rm1n4l_🍀}</span>`,
-        );
-        return;
+      if (op === 'uname') {
+        const text = args.includes('-a')
+          ? 'SenrizanOS tookiii.me 7.0.0-astro #v2 SMP x86_64 RenLive/5.1 CyberCanvas/300Hz'
+          : 'SenrizanOS';
+        return { text, html: esc(text) };
       }
 
-      if (bin === 'ls' || bin === 'll') {
-        const target = arg.toLowerCase();
-        const pool = target === 'logs' ? indexData?.logs || [] : indexData?.posts || [];
-        const label = target === 'logs' ? 'logs' : 'posts';
-        if (!pool.length) {
-          appendOutput(cmd, `<span class="text-[var(--term-muted)]">索引加载中，稍等一秒再敲试试…</span>`);
-          return;
+      if (op === 'date') {
+        const text = new Date().toLocaleString('zh-CN', { hour12: false });
+        return { text, html: esc(text) };
+      }
+
+      if (op === 'echo') {
+        const text = args.join(' ');
+        return { text, html: esc(text) };
+      }
+
+      if (op === 'history') {
+        const lines = cmdHistory.map((h, i) => `${String(i + 1).padStart(3, ' ')}  ${h}`);
+        const text = lines.join('\n') || '(empty)';
+        return {
+          text,
+          html: `<pre class="whitespace-pre-wrap font-term text-xs">${esc(text)}</pre>`,
+        };
+      }
+
+      if (op === 'cd') {
+        const raw = args[0] || '~';
+        if (raw === '-') {
+          const tmp = cwd;
+          cwd = prevCwd;
+          prevCwd = tmp;
+          syncPrompt();
+          return { text: cwd, html: `<span class="text-[var(--term-muted)]">${esc(displayCwd(cwd))}</span>` };
         }
-        const rows = pool.slice(0, 8).map(
-          (item, i) =>
-            `<button type="button" data-ls-href="${esc(item.href)}" class="block w-full text-left hover:text-[var(--term-bright)] cursor-pointer"><span class="text-[var(--term-muted)]">${String(i + 1).padStart(2, '0')}  ${esc(item.date)}  </span><span class="text-[var(--term-accent)]">${esc(shortCat(item.meta))}</span>  ${esc(item.title)}</button>`,
-        );
-        appendOutput(cmd, `<div class="space-y-0.5"><div class="text-[var(--term-muted)]">total ${pool.length} in ~/${label}</div>${rows.join('')}</div>`);
-        const { log } = getEls();
-        log?.querySelectorAll('[data-ls-href]').forEach((btn) => {
-          if (btn.dataset.bound) return;
-          btn.dataset.bound = '1';
-          btn.addEventListener('click', () => navigate(btn.getAttribute('data-ls-href')));
+        const resolved = resolveTarget(raw, true);
+        if (resolved.error) {
+          const extra = resolved.ambiguous
+            ? `<div class="mt-1 text-[var(--term-muted)]">${resolved.ambiguous.map((n) => esc(n.name)).join('  ')}</div>`
+            : '';
+          return {
+            text: `cd: ${resolved.error}`,
+            html: `<span class="text-[var(--term-err)]">cd: ${esc(resolved.error)}</span>${extra}`,
+          };
+        }
+        if (resolved.node.type !== 'dir') {
+          return {
+            text: `cd: not a directory: ${raw}`,
+            html: `<span class="text-[var(--term-err)]">cd: not a directory: ${esc(raw)}</span> <span class="text-[var(--term-muted)]">(试试 open 或 cat)</span>`,
+          };
+        }
+        prevCwd = cwd;
+        cwd = resolved.node.path;
+        syncPrompt();
+        return { text: '', html: '' };
+      }
+
+      if (op === 'ls' || op === 'll') {
+        let showLong = op === 'll';
+        let showHidden = false;
+        let pathArg = '';
+        for (const a of args) {
+          if (a.startsWith('-')) {
+            if (a.includes('l')) showLong = true;
+            if (a.includes('a')) showHidden = true;
+          } else if (!pathArg) {
+            pathArg = a;
+          }
+        }
+        const resolved = pathArg ? resolveTarget(pathArg, false) : { node: getNode(cwd) };
+        if (resolved.error) {
+          return {
+            text: `ls: ${resolved.error}`,
+            html: `<span class="text-[var(--term-err)]">ls: ${esc(resolved.error)}</span>`,
+          };
+        }
+        const target = resolved.node;
+        const items = target.type === 'dir' ? listChildren(target, showHidden) : [target];
+        lastListed = items.map((n) => ({ path: n.path, type: n.type }));
+
+        if (!items.length) {
+          return { text: '(empty directory)', html: `<span class="text-[var(--term-muted)]">(空目录)</span>` };
+        }
+
+        const plainLines = [];
+        const htmlRows = items.map((n, idx) => {
+          const num = String(idx + 1).padStart(2, '0');
+          const isDir = n.type === 'dir';
+          const dispName = isDir ? `${n.name}/` : n.name;
+          const note = isDir ? `${n.icon ? n.icon + ' ' : ''}${n.label || ''}`.trim() : n.shortTitle || n.title || '';
+          const sizeStr = isDir ? `${n.children.size} items` : n.size ? formatBytes(n.size) : n.meta || '';
+
+          if (showLong) {
+            const mode = isDir ? 'drwxr-xr-x' : n.kind === 'audio' ? '-rwxr--r--' : '-rw-r--r--';
+            const dateStr = (n.date || '2026-12-23').padEnd(10, ' ');
+            plainLines.push(`${mode}  ${sizeStr.padStart(8, ' ')}  ${dateStr}  ${dispName}  ${note}`);
+            return `<div class="flex items-baseline gap-2.5 py-0.5 leading-snug">
+              <span class="text-[var(--term-muted)]/60 shrink-0">[${num}]</span>
+              <span class="hidden sm:inline text-[var(--term-muted)]/75 shrink-0">${mode}</span>
+              <span class="hidden sm:inline text-[var(--term-muted)] shrink-0 w-16 text-right tabular-nums">${esc(sizeStr)}</span>
+              <span class="hidden md:inline text-[var(--term-muted)]/85 shrink-0 tabular-nums">${esc(n.date || '----------')}</span>
+              <button type="button" data-vfs-action="${isDir ? 'cd' : 'open'}" data-vfs-path="${escAttr(n.path)}" class="term-link-btn shrink-0 font-semibold ${isDir ? 'text-[var(--term-dir)]' : 'text-[var(--term-bright)]'}">${esc(dispName)}</button>
+              ${note ? `<span class="text-[var(--term-muted)] truncate">${esc(note)}</span>` : ''}
+            </div>`;
+          }
+
+          plainLines.push(`[${num}] ${dispName}${note ? '  # ' + note : ''}`);
+          return `<div class="flex items-baseline gap-2.5 py-0.5 leading-snug">
+            <span class="text-[var(--term-muted)]/60 shrink-0">[${num}]</span>
+            <button type="button" data-vfs-action="${isDir ? 'cd' : 'open'}" data-vfs-path="${escAttr(n.path)}" class="term-link-btn shrink-0 font-semibold ${isDir ? 'text-[var(--term-dir)]' : 'text-[var(--term-text)]'}">${esc(dispName)}</button>
+            ${note ? `<span class="text-[var(--term-muted)] truncate">${esc(note)}</span>` : ''}
+          </div>`;
         });
-        return;
+
+        const header = `<div class="text-[11px] text-[var(--term-muted)] mb-1">${esc(displayCwd(target.path))} (${items.length})</div>`;
+        return {
+          text: plainLines.join('\n'),
+          html: `${header}<div class="space-y-0.5">${htmlRows.join('')}</div>`,
+        };
       }
 
-      if (bin === 'cd') {
-        const dest = arg.toLowerCase() || '~';
-        const route = ROUTE_DIRS[dest] || ROUTE_DIRS[dest.replace(/^\/+|\/+$/g, '')];
-        if (dest === '..') {
-          appendOutput(cmd, `<span class="text-[var(--term-accent)]">cd /</span> [200 OK]`);
-          setTimeout(() => navigate('/'), 160);
-          return;
+      if (op === 'tree') {
+        let showHidden = false;
+        let maxDepth = 3;
+        let pathArg = '';
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i];
+          if (a === '-a') showHidden = true;
+          else if (a === '-L' && args[i + 1]) {
+            maxDepth = Math.max(1, Math.min(6, parseInt(args[++i], 10) || 3));
+          } else if (!a.startsWith('-') && !pathArg) {
+            pathArg = a;
+          }
         }
-        if (route) {
-          appendOutput(cmd, `<span class="text-[var(--term-accent)]">mounting ${esc(route)} ... [200 OK]</span>`);
-          setTimeout(() => navigate(route), 160);
-        } else {
-          appendOutput(
-            cmd,
-            `<span class="text-rose-400">cd: ${esc(arg)}: No such directory</span> (可选: posts, logs, archive, friends, about, ~)`,
-          );
+        const resolved = pathArg ? resolveTarget(pathArg, false) : { node: getNode(cwd) };
+        if (resolved.error || resolved.node.type !== 'dir') {
+          const msg = resolved.error || `not a directory: ${pathArg}`;
+          return { text: `tree: ${msg}`, html: `<span class="text-[var(--term-err)]">tree: ${esc(msg)}</span>` };
         }
-        return;
+        const rootNode = resolved.node;
+        const linesPlain = [displayCwd(rootNode.path)];
+        const linesHtml = [`<div class="text-[var(--term-dir)] font-semibold">${esc(displayCwd(rootNode.path))}</div>`];
+        let dirsCount = 0;
+        let filesCount = 0;
+
+        function walk(node, prefix, depth) {
+          if (depth > maxDepth) return;
+          const kids = listChildren(node, showHidden);
+          kids.forEach((child, idx) => {
+            const isLast = idx === kids.length - 1;
+            const branch = isLast ? '└── ' : '├── ';
+            const nextPrefix = prefix + (isLast ? '    ' : '│   ');
+            if (child.type === 'dir') {
+              dirsCount++;
+              const label = child.label ? `  (${child.label})` : '';
+              linesPlain.push(`${prefix}${branch}${child.name}/${label}`);
+              linesHtml.push(
+                `<div><span class="text-[var(--term-muted)]/60 whitespace-pre">${esc(prefix + branch)}</span><button type="button" data-vfs-action="cd" data-vfs-path="${escAttr(child.path)}" class="term-link-btn text-[var(--term-dir)] font-semibold">${esc(child.name)}/</button>${child.label ? `<span class="text-[var(--term-muted)]"> ${esc(child.label)}</span>` : ''}</div>`,
+              );
+              walk(child, nextPrefix, depth + 1);
+            } else {
+              filesCount++;
+              linesPlain.push(`${prefix}${branch}${child.name}`);
+              linesHtml.push(
+                `<div><span class="text-[var(--term-muted)]/60 whitespace-pre">${esc(prefix + branch)}</span><button type="button" data-vfs-action="open" data-vfs-path="${escAttr(child.path)}" class="term-link-btn text-[var(--term-text)]">${esc(child.name)}</button></div>`,
+              );
+            }
+          });
+        }
+        walk(rootNode, '', 1);
+        const summary = `${dirsCount} directories, ${filesCount} files`;
+        linesPlain.push('', summary);
+        linesHtml.push(`<div class="text-[11px] text-[var(--term-muted)] pt-1">${esc(summary)}</div>`);
+        return { text: linesPlain.join('\n'), html: `<div class="leading-snug">${linesHtml.join('')}</div>` };
       }
 
-      if (bin === 'open' || bin === 'cat') {
-        const idx = parseInt(arg, 10) - 1;
-        if (!Number.isNaN(idx) && flatItems[idx]?.href) {
-          appendOutput(cmd, `<span class="text-[var(--term-accent)]">opening ${esc(flatItems[idx].title)} ...</span>`);
-          setTimeout(() => navigate(flatItems[idx].href), 140);
-          return;
+      if (op === 'search' || op === 'find' || (op === 'grep' && stdin === null)) {
+        const query = args.join(' ').trim();
+        if (!query) {
+          return {
+            text: `usage: ${op} <keyword>`,
+            html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">${esc(op)} &lt;关键词&gt;</span>（例如 <span class="text-[var(--term-accent)]">search sm4</span> 或 <span class="text-[var(--term-accent)]">search 逆向</span>）</span>`,
+          };
         }
-        appendOutput(cmd, `<span class="text-rose-400">${esc(bin)}: ${esc(arg || '(empty)')}: No such file</span> (试试 cat flag.txt 或 cat 1)`);
-        return;
+        const q = query.toLowerCase();
+        const hits = [];
+
+        for (const p of indexData?.posts || []) {
+          const hay = `${p.title} ${p.id} ${p.meta} ${(p.tags || []).join(' ')} ${p.desc} ${p.vfsPath}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ kind: 'POST', title: p.title, path: p.vfsPath, date: p.date, sub: p.meta });
+          }
+        }
+        for (const l of indexData?.logs || []) {
+          const hay = `${l.title} ${l.id} ${l.meta} ${(l.tags || []).join(' ')} ${l.desc}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ kind: 'LOG', title: l.title, path: l.vfsPath, date: l.date, sub: l.meta });
+          }
+        }
+        for (const pr of indexData?.projects || []) {
+          const hay = `${pr.name} ${pr.id} ${(pr.tags || []).join(' ')} ${pr.description}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ kind: 'PROJ', title: pr.name, path: `/projects/${pr.filename}`, date: pr.status, sub: (pr.tags || []).slice(0, 2).join(' · ') });
+          }
+        }
+        for (const fr of indexData?.friends || []) {
+          const hay = `${fr.name} ${fr.tag} ${fr.description} ${fr.url}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ kind: 'LINK', title: fr.name, path: `/friends/${fr.filename}`, date: fr.tag, sub: fr.description });
+          }
+        }
+
+        const top = hits.slice(0, 20);
+        lastListed = top.map((h) => ({ path: h.path, type: 'file' }));
+
+        if (!top.length) {
+          return {
+            text: `search: no matches for "${query}"`,
+            html: `<span class="text-[var(--term-muted)]">未命中 <span class="text-[var(--term-accent)]">"${esc(query)}"</span> — 可试试 <span class="text-[var(--term-accent)]">ren ${esc(query)}</span> 直接问五十铃怜</span>`,
+          };
+        }
+
+        const plain = top.map((h, i) => `[${String(i + 1).padStart(2, '0')}] [${h.kind}] ${h.title}  (${h.path})`).join('\n');
+        const rows = top
+          .map((h, i) => {
+            const num = String(i + 1).padStart(2, '0');
+            return `<div class="py-1 border-b border-[var(--term-dim)]/50 last:border-b-0">
+              <div class="flex items-baseline gap-2">
+                <span class="text-[var(--term-muted)]/60 shrink-0">[${num}]</span>
+                <span class="px-1 rounded text-[10px] font-bold bg-[rgba(var(--term-rgb),0.14)] text-[var(--term-accent)] shrink-0">${h.kind}</span>
+                <button type="button" data-vfs-action="open" data-vfs-path="${escAttr(h.path)}" class="term-link-btn text-[var(--term-bright)] font-medium truncate">${highlightMatch(h.title, query)}</button>
+                <span class="hidden sm:inline text-[11px] text-[var(--term-muted)] shrink-0 ml-auto tabular-nums">${esc(h.date)}</span>
+              </div>
+              <div class="pl-8 text-[11px] text-[var(--term-muted)]/85 truncate">${highlightMatch(h.path, query)}</div>
+            </div>`;
+          })
+          .join('');
+        const foot = `<div class="text-[11px] text-[var(--term-muted)] pt-1">共命中 ${hits.length} 条${hits.length > 20 ? '（显示前 20 条）' : ''} · 点击打开，或敲 <span class="text-[var(--term-accent)]">open 1</span> / <span class="text-[var(--term-accent)]">dl 1</span></div>`;
+        return { text: plain, html: `${rows}${foot}` };
       }
 
-      if (bin === 'theme') {
-        const cur = currentThemePref();
-        const want = arg.toLowerCase();
+      // Pipeline grep when stdin is present
+      if (op === 'grep' && stdin !== null) {
+        const invert = args.includes('-v');
+        const pattern = args.filter((a) => !a.startsWith('-')).join(' ');
+        if (!pattern) return { text: stdin, html: `<pre class="whitespace-pre-wrap font-term text-xs">${esc(stdin)}</pre>` };
+        const q = pattern.toLowerCase();
+        const matched = String(stdin)
+          .split('\n')
+          .filter((line) => {
+            const ok = line.toLowerCase().includes(q);
+            return invert ? !ok : ok;
+          });
+        const text = matched.join('\n');
+        return {
+          text,
+          html: matched.length
+            ? `<pre class="whitespace-pre-wrap font-term text-xs">${matched.map((l) => highlightMatch(l, pattern)).join('\n')}</pre>`
+            : `<span class="text-[var(--term-muted)]">(grep: 0 matches)</span>`,
+        };
+      }
+
+      if (op === 'head') {
+        const src = stdin !== null ? String(stdin) : '';
+        const nArg = args.find((a) => /^-?\d+$/.test(a));
+        const n = Math.max(1, Math.min(200, Math.abs(parseInt(nArg || '10', 10))));
+        const text = src.split('\n').slice(0, n).join('\n');
+        return { text, html: `<pre class="whitespace-pre-wrap font-term text-xs">${esc(text)}</pre>` };
+      }
+
+      if (op === 'wc') {
+        const src = stdin !== null ? String(stdin) : '';
+        const lines = src ? src.split('\n').length : 0;
+        const words = src.trim() ? src.trim().split(/\s+/).length : 0;
+        const bytes = new Blob([src]).size;
+        const text = args.includes('-l') ? `${lines}` : `${lines} lines  ${words} words  ${bytes} bytes`;
+        return { text, html: esc(text) };
+      }
+
+      if (op === 'base64') {
+        const decode = args.includes('-d') || args.includes('--decode');
+        const payload = args.filter((a) => a !== '-d' && a !== '--decode').join(' ') || (stdin ?? '');
+        if (!payload.trim()) return { text: 'usage: base64 [-d] <text>', html: `<span class="text-[var(--term-muted)]">usage: base64 [-d] &lt;text&gt;</span>` };
+        try {
+          const out = decode ? fromBase64(payload.trim()) : toBase64(payload);
+          return { text: out, html: `<pre class="whitespace-pre-wrap break-all font-term text-xs text-[var(--term-bright)]">${esc(out)}</pre>` };
+        } catch {
+          return { text: 'base64: invalid input', html: `<span class="text-[var(--term-err)]">base64: invalid base64 input</span>` };
+        }
+      }
+
+      if (op === 'rot13') {
+        const payload = args.join(' ') || (stdin ?? '');
+        if (!payload.trim()) return { text: 'usage: rot13 <text>', html: `<span class="text-[var(--term-muted)]">usage: rot13 &lt;text&gt;</span>` };
+        const out = rot13(payload);
+        return { text: out, html: `<pre class="whitespace-pre-wrap break-all font-term text-xs text-[var(--term-bright)]">${esc(out)}</pre>` };
+      }
+
+      if (op === 'rev') {
+        const payload = args.join(' ') || (stdin ?? '');
+        if (!payload) return { text: 'usage: rev <text>', html: `<span class="text-[var(--term-muted)]">usage: rev &lt;text&gt;</span>` };
+        const out = String(payload)
+          .split('\n')
+          .map((line) => Array.from(line).reverse().join(''))
+          .join('\n');
+        return { text: out, html: `<pre class="whitespace-pre-wrap break-all font-term text-xs text-[var(--term-bright)]">${esc(out)}</pre>` };
+      }
+
+      if (op === 'xxd') {
+        const reverse = args.includes('-r');
+        const payload = args.filter((a) => a !== '-r').join(' ') || (stdin ?? '');
+        if (!payload) return { text: 'usage: xxd [-r] <text>', html: `<span class="text-[var(--term-muted)]">usage: xxd [-r] &lt;text&gt;</span>` };
+        try {
+          const out = reverse ? fromHex(payload) : toHexDump(payload);
+          return { text: out, html: `<pre class="whitespace-pre-wrap break-all font-term text-xs">${esc(out)}</pre>` };
+        } catch {
+          return { text: 'xxd: invalid hex', html: `<span class="text-[var(--term-err)]">xxd: invalid hex string</span>` };
+        }
+      }
+
+      if (op === 'cat') {
+        const wantRaw = args.includes('--raw') || args.includes('-r');
+        const targetArg = args.find((a) => !a.startsWith('-')) || '';
+        if (!targetArg) {
+          return { text: 'usage: cat <file> [--raw]', html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">cat &lt;文件|序号&gt; [--raw]</span></span>` };
+        }
+        if (/^flag(\.txt)?$/i.test(targetArg)) {
+          const msg = `flag{t00k1_nice_try_check_ls_-a}  — 真正的隐藏关卡藏在 ls -a 里哦 :)`;
+          return {
+            text: msg,
+            html: `<span class="text-[var(--term-accent)] font-bold">flag{t00k1_nice_try}</span> <span class="text-[var(--term-muted)]">— 真正的隐藏小关卡藏在 <span class="text-[var(--term-bright)]">ls -a</span> 里哦 :)</span>`,
+          };
+        }
+        const resolved = resolveTarget(targetArg, false);
+        if (resolved.error) {
+          return { text: `cat: ${resolved.error}`, html: `<span class="text-[var(--term-err)]">cat: ${esc(resolved.error)}</span>` };
+        }
+        const node = resolved.node;
+        if (node.type === 'dir') {
+          return { text: `cat: ${node.name}: Is a directory`, html: `<span class="text-[var(--term-err)]">cat: ${esc(node.name)}: Is a directory</span>` };
+        }
+        if (node.kind === 'audio') {
+          return {
+            text: `[binary audio] ${node.name}`,
+            html: `<span class="text-[var(--term-muted)]">二进制音轨 <span class="text-[var(--term-bright)]">${esc(node.name)}</span> (${esc(node.title)}) — 可用 <span class="text-[var(--term-accent)]">play ${node.trackIndex + 1}</span> 播放或 <span class="text-[var(--term-accent)]">dl ${esc(node.name)}</span> 下载</span>`,
+          };
+        }
+        if (node.kind === 'lrc' || ((node.kind === 'post' || node.kind === 'log') && wantRaw)) {
+          try {
+            const rawText = await fetchNodeRawText(node);
+            const clipped = ctx.isPiped ? rawText : rawText.length > 6000 ? `${rawText.slice(0, 6000)}\n\n... [truncated, use download ${node.name} for full file]` : rawText;
+            return {
+              text: rawText,
+              html: `<pre class="whitespace-pre-wrap break-words font-term text-xs leading-relaxed">${esc(clipped)}</pre>`,
+            };
+          } catch (e) {
+            return { text: `cat: failed to read ${node.name}`, html: `<span class="text-[var(--term-err)]">cat: 读取失败 (${esc(e?.message || 'network')})</span>` };
+          }
+        }
+        if (node.kind === 'post' || node.kind === 'log') {
+          const metaLines = [
+            `# ${node.title}`,
+            `Path : ${node.path}`,
+            `Date : ${node.date}   Size : ${formatBytes(node.size)}`,
+            `Cat  : ${node.meta}   Tags : ${(node.tags || []).join(', ') || '-'}`,
+            '',
+            node.desc || node.excerpt || '',
+          ].join('\n');
+          const html = `<div class="space-y-1.5">
+            <div class="text-[var(--term-bright)] font-semibold">${esc(node.title)}</div>
+            <div class="text-[11px] text-[var(--term-muted)]">${esc(node.path)} · ${esc(node.date)} · ${formatBytes(node.size)} · ${esc(node.meta)}</div>
+            ${node.desc ? `<div class="text-[var(--term-text)]/90">${esc(node.desc)}</div>` : ''}
+            ${node.excerpt && node.excerpt !== node.desc ? `<div class="text-[var(--term-muted)]/90 text-[11.5px] leading-relaxed">${esc(node.excerpt)}</div>` : ''}
+            <div class="text-[11px] text-[var(--term-muted)] pt-1 flex flex-wrap gap-3">
+              <button type="button" data-vfs-action="open" data-vfs-path="${escAttr(node.path)}" class="term-link-btn text-[var(--term-accent)]">[open 打开精装页]</button>
+              <button type="button" data-vfs-action="download" data-vfs-path="${escAttr(node.path)}" class="term-link-btn text-[var(--term-accent)]">[download 下载 .md]</button>
+              <button type="button" data-vfs-action="copy" data-vfs-path="${escAttr(node.path)}" class="term-link-btn text-[var(--term-accent)]">[copy 复制原文]</button>
+            </div>
+          </div>`;
+          return { text: metaLines, html };
+        }
+        const content = node.content || '';
+        return {
+          text: content,
+          html: `<pre class="whitespace-pre-wrap break-words font-term text-xs leading-relaxed">${esc(content)}</pre>`,
+        };
+      }
+
+      if (op === 'open') {
+        const arg = args[0] || '';
+        if (!arg) {
+          return { text: 'usage: open <file|dir|index>', html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">open &lt;文件|目录|序号&gt;</span></span>` };
+        }
+        const resolved = resolveTarget(arg, false);
+        if (resolved.error) {
+          return { text: `open: ${resolved.error}`, html: `<span class="text-[var(--term-err)]">open: ${esc(resolved.error)}</span>` };
+        }
+        const node = resolved.node;
+        if (node.kind === 'audio' && typeof node.trackIndex === 'number') {
+          window.__SENRIZAN_BGM__?.playIndex?.(node.trackIndex);
+          return { text: `playing ${node.title}`, html: `bgm: 正在播放 <span class="text-[var(--term-bright)]">${esc(node.title)}</span> ♪` };
+        }
+        if (node.externalUrl) {
+          window.open(node.externalUrl, '_blank', 'noopener,noreferrer');
+          return { text: `opened ${node.externalUrl}`, html: `已在新标签打开 <span class="text-[var(--term-bright)]">${esc(node.externalUrl)}</span>` };
+        }
+        const href = node.href || node.webHref;
+        if (href) {
+          navigate(href);
+          return { text: `opening ${href}`, html: `opening <span class="text-[var(--term-bright)]">${esc(href)}</span> ...` };
+        }
+        return runStage(['cat', node.path], null, ctx);
+      }
+
+      if (op === 'download' || op === 'dl' || op === 'wget') {
+        const arg = args[0] || '';
+        const resolved = resolveCurrentOrArgFile(arg);
+        if (resolved.missingArg) {
+          return {
+            text: 'usage: download <file|index>',
+            html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">download &lt;文件|序号&gt;</span>（在文章页内直接敲 <span class="text-[var(--term-accent)]">download</span> 可直接下载当前文章）</span>`,
+          };
+        }
+        if (resolved.error) {
+          return { text: `download: ${resolved.error}`, html: `<span class="text-[var(--term-err)]">download: ${esc(resolved.error)}</span>` };
+        }
+        const node = resolved.node;
+        if (node.type === 'dir') {
+          return { text: `download: ${node.name} is a directory`, html: `<span class="text-[var(--term-err)]">download: ${esc(node.name)} 是目录，请指定具体文件</span>` };
+        }
+
+        const outEl = appendOutput(
+          ctx.rawLineForStreaming,
+          `<div class="text-[var(--term-muted)]">fetching <span class="text-[var(--term-bright)]">${esc(node.name)}</span> ...</div><div class="text-[var(--term-accent)]">[██░░░░░░░░]  20%</div>`,
+          ctx.promptDir,
+        );
+        ctx.alreadyPrinted = true;
+
+        try {
+          let blob;
+          if (node.rawUrl) {
+            const res = await fetch(node.rawUrl);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (outEl) {
+              outEl.innerHTML = `<div class="text-[var(--term-muted)]">fetching <span class="text-[var(--term-bright)]">${esc(node.name)}</span> ...</div><div class="text-[var(--term-accent)]">[███████░░░]  70%</div>`;
+            }
+            blob = await res.blob();
+          } else {
+            blob = new Blob([node.content || ''], { type: 'text/plain;charset=utf-8' });
+          }
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = node.downloadName || node.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+          if (outEl) {
+            outEl.innerHTML = `<div class="text-[var(--term-bright)]">[██████████] 100%  ${esc(node.downloadName || node.name)} <span class="text-[var(--term-muted)]">(${formatBytes(blob.size)}) — saved</span></div>`;
+          }
+          scrollToBottom();
+          return { silent: true, text: `downloaded ${node.name}` };
+        } catch (e) {
+          if (outEl) {
+            outEl.innerHTML = `<span class="text-[var(--term-err)]">download: failed (${esc(e?.message || 'network')})</span>`;
+          }
+          return { silent: true, text: 'download failed' };
+        }
+      }
+
+      if (op === 'copy' || op === 'cp') {
+        const arg = args[0] || '';
+        const resolved = resolveCurrentOrArgFile(arg);
+        if (resolved.missingArg) {
+          return {
+            text: 'usage: copy <file|index>',
+            html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">copy &lt;文件|序号&gt;</span>（文章页内直接敲 <span class="text-[var(--term-accent)]">copy</span> 可一键复制当前全文 Markdown）</span>`,
+          };
+        }
+        if (resolved.error || resolved.node.type === 'dir' || resolved.node.kind === 'audio') {
+          const msg = resolved.error || `cannot copy binary/directory: ${resolved.node?.name}`;
+          return { text: `copy: ${msg}`, html: `<span class="text-[var(--term-err)]">copy: ${esc(msg)}</span>` };
+        }
+        try {
+          const raw = await fetchNodeRawText(resolved.node);
+          await navigator.clipboard.writeText(raw);
+          const text = `copied ${resolved.node.name} (${formatBytes(new Blob([raw]).size)}) to clipboard`;
+          return { text, html: `<span class="text-[var(--term-bright)]">✓ ${esc(text)}</span>` };
+        } catch {
+          return { text: 'copy: clipboard unavailable', html: `<span class="text-[var(--term-err)]">copy: 剪贴板写入被浏览器拦截，请改用 download</span>` };
+        }
+      }
+
+      if (op === 'theme') {
+        const arg = (args[0] || '').toLowerCase();
         const nextPref =
-          want === 'light' || want === 'dark' || want === 'auto'
-            ? want
-            : cur === 'auto'
+          arg === 'light' || arg === 'dark' || arg === 'auto'
+            ? arg
+            : currentThemePref() === 'auto'
               ? 'light'
-              : cur === 'light'
+              : currentThemePref() === 'light'
                 ? 'dark'
                 : 'auto';
         const res = applyTheme(nextPref);
-        appendOutput(cmd, `theme switched → <span class="text-[var(--term-bright)] font-semibold">${esc(res.pref)}</span> (active: ${esc(res.resolved)})`);
-        return;
+        const text = `theme -> ${res.pref.toUpperCase()} (${res.resolved})`;
+        return { text, html: `theme: <span class="text-[var(--term-bright)]">${res.pref.toUpperCase()}</span> <span class="text-[var(--term-muted)]">(${res.resolved})</span>` };
       }
 
-      if (bin === 'bgm') {
-        const sub = arg.toLowerCase();
-        if (sub === 'next') {
-          document.getElementById('bgm-next')?.click();
-          appendOutput(cmd, `bgm: skipped to next track ⏭`);
-        } else if (sub === 'prev') {
-          document.getElementById('bgm-prev')?.click();
-          appendOutput(cmd, `bgm: returned to previous track ⏮`);
-        } else {
-          document.getElementById('bgm-play-btn')?.click();
-          appendOutput(cmd, `bgm: toggled play/pause ♪`);
+      if (op === 'bgm' || op === 'play') {
+        const api = window.__SENRIZAN_BGM__;
+        const sub = op === 'play' ? 'play' : (args[0] || 'toggle').toLowerCase();
+        const rest = op === 'play' ? args.join(' ').trim() : args.slice(1).join(' ').trim();
+
+        if (sub === 'list' || sub === 'ls') {
+          const tracks = api?.list?.() || indexData?.bgm || [];
+          const curIdx = api?.current?.()?.index ?? -1;
+          const rows = tracks.map((t, i) => {
+            const mark = i === curIdx ? '▶' : ' ';
+            return `${mark} [${i + 1}] ${t.title} — ${t.artist}`;
+          });
+          const text = rows.join('\n') || '(no tracks)';
+          return {
+            text,
+            html: `<div class="space-y-0.5">${tracks
+              .map((t, i) => {
+                const isCur = i === curIdx;
+                return `<div class="${isCur ? 'text-[var(--term-bright)] font-semibold' : 'text-[var(--term-text)]'}">${isCur ? '▶' : '&nbsp;'} [${i + 1}] ${esc(t.title)} <span class="text-[var(--term-muted)]">— ${esc(t.artist)}</span></div>`;
+              })
+              .join('')}</div>`,
+          };
         }
-        return;
-      }
 
-      if (bin === 'ren' || bin === 'ask') {
-        closePalette();
-        if (arg) {
-          window.dispatchEvent(new CustomEvent('ren:ask', { detail: { prompt: arg, autoSend: true } }));
-        } else {
-          window.dispatchEvent(new CustomEvent('ren:ask', { detail: { prompt: '', autoSend: false } }));
+        if (sub === 'next' || sub === 'n') {
+          if (api?.next) api.next();
+          else document.getElementById('bgm-next')?.click();
+          return { text: 'bgm: next track', html: 'bgm: 已切换至下一曲 ⏭' };
         }
-        return;
-      }
-
-      if (bin === 'grep' || bin === 'find') {
-        if (flatItems[activeIdx]?.href) {
-          navigate(flatItems[activeIdx].href);
-          return;
+        if (sub === 'prev' || sub === 'p') {
+          if (api?.prev) api.prev();
+          else document.getElementById('bgm-prev')?.click();
+          return { text: 'bgm: previous track', html: 'bgm: 已切换至上一曲 ⏮' };
         }
-        appendOutput(cmd, `<span class="text-[var(--term-muted)]">no matches for "${esc(arg)}"</span>`);
-        return;
+        if (sub === 'pause' || sub === 'stop') {
+          if (api?.pause) api.pause();
+          return { text: 'bgm: paused', html: 'bgm: 已暂停播放 ❚❚' };
+        }
+        if (sub === 'play' || /^\d+$/.test(sub)) {
+          const query = /^\d+$/.test(sub) ? sub : rest;
+          const tracks = api?.list?.() || indexData?.bgm || [];
+          if (!query) {
+            if (api?.play) api.play();
+            else document.getElementById('bgm-toggle')?.click();
+            return { text: 'bgm: playing', html: 'bgm: 开始播放 ♪' };
+          }
+          let targetIdx = -1;
+          if (/^\d+$/.test(query)) {
+            targetIdx = parseInt(query, 10) - 1;
+          } else {
+            const q = query.toLowerCase();
+            targetIdx = tracks.findIndex((t) => `${t.title} ${t.artist} ${t.src || ''}`.toLowerCase().includes(q));
+          }
+          if (targetIdx >= 0 && targetIdx < tracks.length && api?.playIndex) {
+            api.playIndex(targetIdx);
+            const t = tracks[targetIdx];
+            return {
+              text: `bgm: playing ${t.title}`,
+              html: `bgm: 正在播放 <span class="text-[var(--term-bright)]">[${targetIdx + 1}] ${esc(t.title)}</span> <span class="text-[var(--term-muted)]">— ${esc(t.artist)}</span> ♪`,
+            };
+          }
+          return { text: `bgm: track not found "${query}"`, html: `<span class="text-[var(--term-err)]">bgm: 未找到曲目 "${esc(query)}"，敲 bgm list 查看歌单</span>` };
+        }
+
+        if (api?.toggle) api.toggle();
+        else document.getElementById('bgm-toggle')?.click();
+        return { text: 'bgm: toggled', html: 'bgm: 已切换播放/暂停 ♪' };
       }
 
-      // Unknown text falls back to opening the highlighted match, or helpful shell hint
-      if (flatItems[activeIdx]?.href) {
-        navigate(flatItems[activeIdx].href);
-        return;
+      if (op === 'ren' || op === 'ask') {
+        const promptText = args.join(' ').trim();
+        runCloseFx(() => {
+          window.dispatchEvent(
+            new CustomEvent('ren:ask', {
+              detail: {
+                prompt: promptText,
+                pageTitle: document.title,
+                autoSend: Boolean(promptText),
+              },
+            }),
+          );
+        });
+        return { silent: true, text: '' };
       }
-      appendOutput(cmd, `<span class="text-rose-400">bash: ${esc(bin)}: command not found</span> — 输入 <span class="text-[var(--term-accent)]">help</span> 查看可用指令`);
+
+      if (op === 'boot') {
+        const modeRaw = args[0];
+        const modeNum = modeRaw !== undefined && /^[0-3]$/.test(modeRaw) ? parseInt(modeRaw, 10) : undefined;
+        runCloseFx(() => {
+          if (typeof window.replaySenrizanLoader === 'function') {
+            window.replaySenrizanLoader(modeNum);
+          }
+        });
+        return { silent: true, text: '' };
+      }
+
+      if (op === 'submit') {
+        const candidate = args.join(' ').trim();
+        if (!candidate) {
+          return { text: 'usage: submit flag{...}', html: `<span class="text-[var(--term-muted)]">用法：<span class="text-[var(--term-accent)]">submit flag&#123;...&#125;</span></span>` };
+        }
+        if (candidate === CTF_FLAG) {
+          try {
+            localStorage.setItem(CTF_STORAGE_KEY, '1');
+          } catch {}
+          window.dispatchEvent(
+            new CustomEvent('ren:celebrate', {
+              detail: {
+                reply: '……哇！你、你居然把藏在终端里的隐藏 flag 给解出来啦！不愧是能看穿三巡先的高手呢，请收下这朵四叶草……🍀✨',
+                mood: 'happy',
+              },
+            }),
+          );
+          return {
+            text: `ACCEPTED: ${CTF_FLAG}`,
+            html: `<div class="inline-block rounded-md border border-[var(--term-accent)] bg-[rgba(var(--term-rgb),0.08)] px-3.5 py-2 shadow-[inset_0_0_0_2px_var(--term-bg),inset_0_0_0_3px_var(--term-dim)]">
+              <div class="text-[var(--term-bright)] font-bold tracking-wide">✓ FLAG ACCEPTED // SENRIZAN MINI-CTF Lv.1</div>
+              <div class="text-[var(--term-text)]/90 text-[11.5px] mt-0.5">「ここから先は、みんながくれた一巡先や」</div>
+            </div>
+            <div class="text-[11px] text-[var(--term-muted)] mt-1.5">已解锁 neofetch 彩蛋徽章 · 五十铃怜正在角落为你鼓掌 🍀</div>`,
+          };
+        }
+        return {
+          text: 'wrong flag',
+          html: `<span class="text-[var(--term-err)]">✗ Flag 不匹配</span> <span class="text-[var(--term-muted)]">— 提示：检查 <span class="text-[var(--term-accent)]">ls -a</span> 里的隐藏目录</span>`,
+        };
+      }
+
+      if (op === 'neofetch') {
+        const postsN = indexData?.posts?.length || 0;
+        const logsN = indexData?.logs?.length || 0;
+        const theme = document.documentElement.dataset.theme || 'light';
+        const doppel = document.documentElement.dataset.renDoppel === 'true';
+        const solved = isCtfSolved();
+        const s = indexData?.site || {};
+        const art = [
+          '  _____ ___   ___  _    _ ',
+          ' |_   _/ _ \\ / _ \\| | _/ |',
+          '   | || | | | | | | |/ / |',
+          '   | || |_| | |_| |   <| |',
+          '   |_| \\___/ \\___/|_|\\_\\_|',
+        ].join('\n');
+        const info = [
+          ['Host', 'tookiii.me (千里山中)'],
+          ['Stack', 'Astro 7 · Tailwind 4 · React 19'],
+          ['Mascot', `Isuzu Ren v5.1 (${s.modelId || 'gemini-4-helium'})`],
+          ['Corpus', `${postsN} posts · ${logsN} logs · ${(indexData?.bgm || []).length} bgm`],
+          ['Theme', `${theme.toUpperCase()}${doppel ? ' // DOPPEL' : ''}`],
+          ['CWD', displayCwd(cwd)],
+          ['CTF', solved ? 'SOLVED 🚩 (3 turns ahead)' : 'LOCKED (try ls -a)'],
+        ];
+        const plain = info.map(([k, v]) => `${k}: ${v}`).join('\n');
+        const html = `<div class="flex flex-col sm:flex-row gap-4 py-1">
+          <pre class="text-[var(--term-accent)] leading-tight text-[11px] select-none shrink-0">${esc(art)}</pre>
+          <div class="space-y-0.5 text-xs">
+            ${info
+              .map(
+                ([k, v]) =>
+                  `<div><span class="text-[var(--term-bright)] font-semibold">${esc(k.padEnd(7, ' '))}</span><span class="text-[var(--term-muted)]">: </span><span>${esc(v)}</span></div>`,
+              )
+              .join('')}
+          </div>
+        </div>`;
+        return { text: plain, html };
+      }
+
+      if (op === 'sudo' || op === 'rm') {
+        const text =
+          op === 'sudo'
+            ? 'tooki is not in the sudoers file. 五十铃怜已记入小本本。'
+            : 'rm: cannot remove: 千里山中只读文件系统，禁止删库跑路。';
+        return { text, html: `<span class="text-[var(--term-warn)]">${esc(text)}</span>` };
+      }
+
+      return {
+        text: `command not found: ${op}`,
+        html: `<span class="text-[var(--term-err)]">command not found: ${esc(op)}</span> <span class="text-[var(--term-muted)]">— 输入 <span class="text-[var(--term-accent)]">help</span> 查看可用指令</span>`,
+      };
     }
 
-    function openPalette() {
-      const { mask, input } = getEls();
-      if (!mask || !input) return;
+    async function executeCommandLine(rawLine, echoCmd = true) {
+      const line = String(rawLine || '').trim();
+      if (!line) return;
+
+      if (cmdHistory[cmdHistory.length - 1] !== line) {
+        cmdHistory.push(line);
+        if (cmdHistory.length > 60) cmdHistory.shift();
+      }
+      histCursor = cmdHistory.length;
+
+      if (!vfsRoot) {
+        await loadIndex();
+      }
+
+      const promptDirSnapshot = displayCwd(cwd);
+      const chains = splitByOperator(line, '&&');
+      let anyPrinted = false;
+
+      for (const chainSeg of chains) {
+        const pipes = splitByOperator(chainSeg, '|');
+        let stdin = null;
+        let lastRes = { text: '', html: '', silent: false };
+
+        for (let i = 0; i < pipes.length; i++) {
+          const tokens = tokenize(pipes[i]);
+          const ctx = {
+            isPiped: i < pipes.length - 1,
+            rawLineForStreaming: echoCmd && !anyPrinted ? line : null,
+            promptDir: promptDirSnapshot,
+            alreadyPrinted: false,
+          };
+          lastRes = await runStage(tokens, stdin, ctx);
+          if (ctx.alreadyPrinted) anyPrinted = true;
+          stdin = lastRes.text ?? '';
+        }
+
+        if (!lastRes.silent) {
+          const bodyHtml = lastRes.html !== undefined ? lastRes.html : lastRes.text ? `<pre class="whitespace-pre-wrap font-term text-xs">${esc(lastRes.text)}</pre>` : '';
+          appendOutput(echoCmd && !anyPrinted ? line : null, bodyHtml, promptDirSnapshot);
+          anyPrinted = true;
+        }
+      }
+    }
+
+    /* ==================== Smart Tab Autocomplete ==================== */
+
+    function commonPrefix(list) {
+      if (!list.length) return '';
+      let pref = list[0];
+      for (let i = 1; i < list.length; i++) {
+        while (pref && !list[i].startsWith(pref)) pref = pref.slice(0, -1);
+      }
+      return pref;
+    }
+
+    function handleTabComplete() {
+      const { input } = getEls();
+      if (!input) return;
+      const val = input.value;
+      const cursorAtEnd = input.selectionStart === val.length;
+      if (!cursorAtEnd) return;
+
+      const lastSepIdx = Math.max(val.lastIndexOf('&&'), val.lastIndexOf('|'));
+      const prefixBeforeOp = lastSepIdx >= 0 ? val.slice(0, lastSepIdx + (val[lastSepIdx] === '&' ? 2 : 1)) : '';
+      const activeSeg = lastSepIdx >= 0 ? val.slice(prefixBeforeOp.length) : val;
+      const leadingSpace = activeSeg.match(/^\s*/)?.[0] || '';
+      const trimmedLeft = activeSeg.slice(leadingSpace.length);
+
+      const parts = trimmedLeft.split(/\s+/);
+      const endsWithSpace = /\s$/.test(activeSeg);
+
+      // Complete command name
+      if (parts.length <= 1 && !endsWithSpace) {
+        const frag = (parts[0] || '').toLowerCase();
+        const hits = COMMAND_NAMES.filter((c) => c.startsWith(frag));
+        if (hits.length === 1) {
+          input.value = `${prefixBeforeOp}${leadingSpace}${hits[0]} `;
+        } else if (hits.length > 1) {
+          const cp = commonPrefix(hits);
+          if (cp.length > frag.length) {
+            input.value = `${prefixBeforeOp}${leadingSpace}${cp}`;
+          } else {
+            appendOutput(val, `<div class="text-[var(--term-muted)] flex flex-wrap gap-x-4 gap-y-1">${hits.map((h) => `<span>${esc(h)}</span>`).join('')}</div>`);
+          }
+        }
+        return;
+      }
+
+      const cmd = parts[0].toLowerCase();
+      const argFrag = endsWithSpace ? '' : parts[parts.length - 1];
+      const beforeArg = endsWithSpace ? val : val.slice(0, val.length - argFrag.length);
+
+      // Subcommand completions
+      if (cmd === 'theme') {
+        const opts = ['light', 'dark', 'auto'].filter((x) => x.startsWith(argFrag.toLowerCase()));
+        if (opts.length === 1) input.value = `${beforeArg}${opts[0]}`;
+        return;
+      }
+      if (cmd === 'bgm') {
+        const opts = ['play', 'pause', 'next', 'prev', 'list'].filter((x) => x.startsWith(argFrag.toLowerCase()));
+        if (opts.length === 1) input.value = `${beforeArg}${opts[0]} `;
+        return;
+      }
+      if (cmd === 'boot') {
+        const opts = ['0', '1', '2', '3'].filter((x) => x.startsWith(argFrag));
+        if (opts.length === 1) input.value = `${beforeArg}${opts[0]}`;
+        return;
+      }
+
+      // VFS path completion
+      if (!vfsRoot) return;
+      const slashIdx = argFrag.lastIndexOf('/');
+      const dirText = slashIdx >= 0 ? argFrag.slice(0, slashIdx + 1) : '';
+      const nameFrag = slashIdx >= 0 ? argFrag.slice(slashIdx + 1) : argFrag;
+      const parentPath = dirText ? normalizePath(dirText, cwd) : cwd;
+      const parentNode = getNode(parentPath);
+      if (!parentNode || parentNode.type !== 'dir') return;
+
+      const showHidden = nameFrag.startsWith('.');
+      let kids = listChildren(parentNode, showHidden);
+      if (cmd === 'cd') kids = kids.filter((k) => k.type === 'dir');
+
+      const lowerFrag = nameFrag.toLowerCase();
+      const matches = kids.filter((k) => k.name.toLowerCase().startsWith(lowerFrag));
+      if (!matches.length) return;
+
+      if (matches.length === 1) {
+        const m = matches[0];
+        const suffix = m.type === 'dir' ? '/' : ' ';
+        input.value = `${beforeArg}${dirText}${m.name}${suffix}`;
+      } else {
+        const names = matches.map((m) => m.name);
+        const cp = commonPrefix(names);
+        if (cp.length > nameFrag.length) {
+          input.value = `${beforeArg}${dirText}${cp}`;
+        } else {
+          appendOutput(
+            val,
+            `<div class="flex flex-wrap gap-x-4 gap-y-1">${matches
+              .map((m) => `<span class="${m.type === 'dir' ? 'text-[var(--term-dir)]' : 'text-[var(--term-text)]'}">${esc(m.name)}${m.type === 'dir' ? '/' : ''}</span>`)
+              .join('')}</div>`,
+          );
+        }
+      }
+    }
+
+    /* ==================== Open / Close Public API ==================== */
+
+    function openPalette(originPt) {
+      if (isOpen) return;
+      triggerOrigin = originPt || null;
+      syncCwdFromLocation(false);
       syncPrompt();
-      ensureWelcome();
-      mask.classList.remove('hidden');
-      activeIdx = 0;
-      input.value = '';
-      renderMatches('');
-      requestAnimationFrame(() => input.focus());
-      loadIndex().then(() => {
-        if (!mask.classList.contains('hidden')) renderMatches(input.value);
-      });
+      loadIndex();
+      runOpenFx();
     }
 
     function closePalette() {
-      const { mask } = getEls();
-      if (mask) mask.classList.add('hidden');
+      if (!isOpen && !isAnimating) return;
+      runCloseFx();
     }
+
+    window.openSenrizanCmdPalette = openPalette;
+    window.closeSenrizanCmdPalette = closePalette;
+    window.preloadSenrizanCmdIndex = loadIndex;
+
+    /* ==================== DOM Event Wiring ==================== */
 
     function isEditableTarget(el) {
-      if (!(el instanceof Element)) return false;
+      if (!el || !(el instanceof Element)) return false;
       const tag = el.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-      if (el.getAttribute('contenteditable') === 'true' || el.closest('[contenteditable="true"]')) return true;
-      return false;
-    }
-
-    function bindEvents() {
-      const { mask, input, closeBtn } = getEls();
-      if (!mask || !input || mask.dataset.bound === '1') return;
-      mask.dataset.bound = '1';
-
-      mask.addEventListener('click', (e) => {
-        if (e.target === mask) closePalette();
-      });
-      closeBtn?.addEventListener('click', closePalette);
-
-      mask.querySelectorAll('[data-term-chip]').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const cmd = chip.getAttribute('data-term-chip') || '';
-          input.value = '';
-          executeCommand(cmd);
-          renderMatches('');
-          input.focus();
-        });
-      });
-
-      input.addEventListener('input', () => {
-        activeIdx = 0;
-        renderMatches(input.value);
-      });
-
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          closePalette();
-        } else if (e.key === 'Tab') {
-          e.preventDefault();
-          const val = input.value;
-          const lower = val.toLowerCase();
-          if (!lower) return;
-          const hit = COMPLETIONS.find((c) => c.startsWith(lower) && c !== lower);
-          if (hit) {
-            input.value = hit;
-            renderMatches(hit);
-          }
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (flatItems.length) {
-            activeIdx = (activeIdx + 1) % flatItems.length;
-            renderMatches(input.value);
-          } else if (cmdHistory.length && histCursor > -1) {
-            histCursor = histCursor - 1;
-            input.value = histCursor === -1 ? '' : cmdHistory[cmdHistory.length - 1 - histCursor];
-            renderMatches(input.value);
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (flatItems.length) {
-            activeIdx = (activeIdx - 1 + flatItems.length) % flatItems.length;
-            renderMatches(input.value);
-          } else if (cmdHistory.length) {
-            histCursor = Math.min(cmdHistory.length - 1, histCursor + 1);
-            input.value = cmdHistory[cmdHistory.length - 1 - histCursor];
-            renderMatches(input.value);
-          }
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          const raw = input.value.trim();
-          if (!raw) {
-            if (flatItems[activeIdx]?.href) navigate(flatItems[activeIdx].href);
-            return;
-          }
-          const isExplicitCmd = /^(help|\?|ls|ll|cd|neofetch|whoami|cat|open|flag|theme|bgm|ren|ask|clear|cls|exit|quit|q|sudo|rm)(\s|$)/i.test(raw);
-          if (!isExplicitCmd && flatItems[activeIdx]?.href) {
-            navigate(flatItems[activeIdx].href);
-            return;
-          }
-          input.value = '';
-          executeCommand(raw);
-          renderMatches('');
-        }
-      });
+      if (el.isContentEditable) return true;
+      return Boolean(el.closest('[contenteditable="true"]'));
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.isComposing) return;
-      const { mask } = getEls();
-      const isOpen = Boolean(mask && !mask.classList.contains('hidden'));
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closePalette();
+        else openPalette();
+        return;
+      }
 
-      // `/` key opens terminal when not typing in an editable control
       if (
         e.key === '/' &&
-        !isOpen &&
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
+        !e.isComposing &&
+        !isOpen &&
         !isEditableTarget(document.activeElement)
       ) {
         e.preventDefault();
@@ -805,22 +2354,126 @@
         return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (!isOpen) return;
+
+      if (e.key === 'Escape') {
         e.preventDefault();
-        if (isOpen) closePalette();
-        else openPalette();
-      } else if (e.key === 'Escape' && isOpen) {
         closePalette();
       }
     });
 
-    window.openSenrizanCmdPalette = openPalette;
-    window.preloadSenrizanCmdIndex = loadIndex;
-    document.addEventListener('astro:before-swap', closePalette);
+    function bindElements() {
+      const { mask, win, input, screen, closeBtn, clearBtn, wideBtn } = getEls();
+      if (!mask || mask.dataset.bound === '1') return;
+      mask.dataset.bound = '1';
+
+      mask.addEventListener('click', (e) => {
+        if (e.target === mask) closePalette();
+      });
+
+      if (closeBtn) closeBtn.addEventListener('click', () => closePalette());
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          const { log } = getEls();
+          if (log) log.innerHTML = '';
+          input?.focus({ preventScroll: true });
+        });
+      }
+      if (wideBtn && win) {
+        wideBtn.addEventListener('click', () => {
+          win.classList.toggle('is-wide');
+          input?.focus({ preventScroll: true });
+        });
+      }
+
+      if (screen) {
+        screen.addEventListener('click', (e) => {
+          const btn = e.target instanceof Element ? e.target.closest('[data-vfs-action]') : null;
+          if (btn) {
+            const act = btn.getAttribute('data-vfs-action');
+            const p = btn.getAttribute('data-vfs-path');
+            if (act === 'cd' && p) {
+              void executeCommandLine(`cd "${p}" && ls`, true);
+            } else if (act === 'open' && p) {
+              void executeCommandLine(`open "${p}"`, true);
+            } else if (act === 'download' && p) {
+              void executeCommandLine(`download "${p}"`, true);
+            } else if (act === 'copy' && p) {
+              void executeCommandLine(`copy "${p}"`, true);
+            }
+            input?.focus({ preventScroll: true });
+            return;
+          }
+          // Clicking empty stdout focuses the prompt without ruining text selection
+          const sel = window.getSelection();
+          if (!sel || !sel.toString()) {
+            input?.focus({ preventScroll: true });
+          }
+        });
+      }
+
+      if (input) {
+        input.addEventListener('keydown', (e) => {
+          if (e.isComposing) return;
+
+          if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+            e.preventDefault();
+            const { log } = getEls();
+            if (log) log.innerHTML = '';
+            return;
+          }
+
+          if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+            e.preventDefault();
+            appendOutput(`${input.value}^C`, '');
+            input.value = '';
+            return;
+          }
+
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            handleTabComplete();
+            return;
+          }
+
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (cmdHistory.length) {
+              histCursor = Math.max(0, histCursor - 1);
+              input.value = cmdHistory[histCursor] || '';
+              requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+            }
+            return;
+          }
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (cmdHistory.length) {
+              histCursor = Math.min(cmdHistory.length, histCursor + 1);
+              input.value = cmdHistory[histCursor] || '';
+              requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+            }
+            return;
+          }
+
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const raw = input.value;
+            input.value = '';
+            if (!raw.trim()) {
+              appendOutput('', '');
+              return;
+            }
+            void executeCommandLine(raw, true);
+          }
+        });
+      }
+    }
+
+    bindElements();
     document.addEventListener('astro:page-load', () => {
-      bindEvents();
-      syncPrompt();
+      bindElements();
+      syncCwdFromLocation(false);
     });
-    bindEvents();
   })();
 </script>

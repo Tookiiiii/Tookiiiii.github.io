@@ -86,18 +86,19 @@ const isActive = (href: string) => {
         <span id="theme-toggle-label" class="hidden sm:inline">AUTO</span>
       </button>
 
-      <a
-        id="header-search-link"
-        href="/posts#search"
-        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-xs tracking-wide text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5"
-        title="唤起博客终端搜索 (按 / 键)"
+      <button
+        type="button"
+        id="header-terminal-btn"
+        aria-label="打开千里山中终端"
+        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-[var(--border-dim)] hover:border-[var(--border-mid)] bg-[var(--bg-subtle)] font-term text-xs tracking-wide text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors flex items-center gap-1.5 cursor-pointer"
+        title="唤起千里山中终端 (按 / 键)"
       >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
+        <svg class="w-3.5 h-3.5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 17 10 11 4 5" />
+          <line x1="12" y1="19" x2="20" y2="19" />
         </svg>
-        <span class="hidden sm:inline">SEARCH</span>
-      </a>
+        <span class="hidden sm:inline">TERMINAL</span>
+      </button>
 
       <button
         type="button"
@@ -236,25 +237,22 @@ const isActive = (href: string) => {
       });
     }
 
-    const searchLink = document.getElementById('header-search-link');
-    if (searchLink && !searchLink.dataset.bound) {
-      searchLink.dataset.bound = '1';
-      searchLink.addEventListener('pointerenter', () => {
+    const termBtn = document.getElementById('header-terminal-btn');
+    if (termBtn && !termBtn.dataset.bound) {
+      termBtn.dataset.bound = '1';
+      termBtn.addEventListener('pointerenter', () => {
         if (typeof window.preloadSenrizanCmdIndex === 'function') {
           window.preloadSenrizanCmdIndex();
         }
       }, { once: true });
-      searchLink.addEventListener('click', (e) => {
+      termBtn.addEventListener('click', (e) => {
         if (typeof window.openSenrizanCmdPalette === 'function') {
           e.preventDefault();
-          window.openSenrizanCmdPalette();
-          return;
-        }
-        const input = document.getElementById('post-search-input');
-        if (input) {
-          e.preventDefault();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setTimeout(() => input.focus({ preventScroll: true }), 120);
+          const r = termBtn.getBoundingClientRect();
+          window.openSenrizanCmdPalette({
+            x: r.left + r.width * 0.5,
+            y: r.top + r.height * 0.5,
+          });
         }
       });
     }

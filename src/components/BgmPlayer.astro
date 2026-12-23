@@ -1177,6 +1177,38 @@ const getAudioFormat = (src: string) => {
       } catch {}
     }
 
+    window.__SENRIZAN_BGM__ = {
+      list: () => tracks.map((t, i) => ({ index: i, title: t.title, artist: t.artist, src: t.src })),
+      current: () => ({ index: idx, playing: !audio.paused, track: tracks[idx] }),
+      playIndex: (i) => {
+        if (typeof i === 'number' && i >= 0 && i < tracks.length) {
+          void selectTrack(i, true);
+        }
+      },
+      play: () => {
+        if (!loadedSrc) {
+          void selectTrack(idx, true);
+          return;
+        }
+        ensureAudioVisualizer();
+        audio.play().catch(() => {});
+      },
+      pause: () => audio.pause(),
+      toggle: () => {
+        if (audio.paused) {
+          if (!loadedSrc) void selectTrack(idx, true);
+          else {
+            ensureAudioVisualizer();
+            audio.play().catch(() => {});
+          }
+        } else {
+          audio.pause();
+        }
+      },
+      next: () => void selectTrack(getNextTrackIndex(1), true),
+      prev: () => void selectTrack(getNextTrackIndex(-1), true),
+    };
+
     syncVolumeUI();
     syncModeUI();
     syncTransUI();

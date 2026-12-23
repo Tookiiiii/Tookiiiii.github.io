@@ -774,9 +774,27 @@ export default function RenAssistant() {
         setShowInput(true);
       }
     };
+    const onCelebrate = (e: Event) => {
+      const detail = (e as CustomEvent<{ reply?: string; mood?: RenMood }>).detail;
+      if (!detail) return;
+      markActivity();
+      setIsCollapsed(false);
+      try {
+        localStorage.setItem(STORAGE_COLLAPSED_KEY, "0");
+      } catch {
+        // ignore
+      }
+      setPurity((p) => Math.min(100, p + 12));
+      playOneShot("activate_cheer");
+      speak(detail.reply || "……哇！太厉害啦，请收下这朵四叶草……🍀✨");
+    };
     window.addEventListener("ren:ask", onAsk);
-    return () => window.removeEventListener("ren:ask", onAsk);
-  }, []);
+    window.addEventListener("ren:celebrate", onCelebrate);
+    return () => {
+      window.removeEventListener("ren:ask", onAsk);
+      window.removeEventListener("ren:celebrate", onCelebrate);
+    };
+  }, [markActivity, playOneShot, speak]);
 
   const handleCloverOrPurify = (e: React.MouseEvent) => {
     e.stopPropagation();
