@@ -22,7 +22,7 @@ draft: false
 | 格式 | 开头魔数（Hex） | 结尾标记 / 核心结构 | Misc 高频出题落点 |
 | --- | --- | --- | --- |
 | **JPEG** | `FF D8 FF`（SOI） | **`FF D9`（EOI）**；中间按 `FF xx + 2B长度` 切分各标记段 | `FF D9` 之后的文件尾附加文本/图片（图种）、EXIF 元数据 |
-| **PNG** | **`89 50 4E 47 0D 0A 1A 0A`** | 连续 **Chunk 块链**：`4B长度 + 4B类型 + 数据 + 4B CRC32`，必须以 `IHDR` 开篇、`IEND` (`AE 42 60 82`) 收尾 | 破坏前 8 字节文件头、篡改 `IHDR` 宽高导致 CRC32 校验失败、LSB / 暗部亮度藏字 |
+| **PNG** | **`89 50 4E 47 0D 0A 1A 0A`** | 连续 **Chunk 块链**：`4B长度 + 4B类型 + 数据 + 4B CRC32`，必须以 `IHDR` 开篇、`IEND`（完整 12 字节块 `00 00 00 00 49 45 4E 44 AE 42 60 82`，末尾 `AE 42 60 82` 是其 4B CRC32）收尾 | 破坏前 8 字节文件头、篡改 `IHDR` 宽高导致 CRC32 校验失败、LSB / 暗部亮度藏字 |
 | **ZIP** | `50 4B 03 04`（本地文件头） | 末尾有 **EOCD（`50 4B 05 06`）目录结束区**，其最后字段专门存放**压缩包注释（Comment）** | 伪加密、ZIP 注释藏谜题、传统 ZipCrypto 短密码爆破、已知明文攻击 |
 | **加密 `.docx`** | **`D0 CF 11 E0 A1 B1 1A E1`**（OLE2） | 未加密 `.docx` 本质是 ZIP (`50 4B`)，一旦设密码会被封装进微软 **OLE2 复合文档**，内含 `EncryptionInfo` 与 `EncryptedPackage` | 用 `office2john.py` 提 `$office$*...` 哈希后交 Hashcat GPU 掩码攻击 |
 | **PCAP / PCAPNG** | PCAP：`D4 C3 B2 A1`（小端）<br>PCAPNG：**`0A 0D 0D 0A`**（SHB） | PCAP：24B 全局头 + 每包 16B 包头；PCAPNG：按块存 SHB / IDB / EPB（`type=6`） | 别急着全局 `strings`！先用 `tshark` 协议分级（`io,phs`）+ 会话统计（`conv,tcp`），**TCP 必须按原始序列号重组字节流** |
@@ -96,7 +96,7 @@ ADCTF{Why_Y0u_D0_N0t_tru5t_m3555}
 
 | 隐写通道 | 精准过滤条件与真包指纹 | 密文与编号提取规则 | 解密密钥 `k` |
 | --- | --- | --- | --- |
-| **通道 0（ICMP）** | `ip.dst == 10.0.0.81`，Echo Request (`type=8`)，payload 前缀 `mirror-v2|`，且 **`icmp.id >> 8 == 0x39`** | `mirror-v2|` 后紧跟的 2 字节即为 `(idx, cipher)` | `(icmp.id >> 8) ^ idx` |
+| **通道 0（ICMP）** | `ip.dst == 10.0.0.81`，Echo Request (`type=8`)，payload 前缀 `mirror-v2\|`，且 **`icmp.id >> 8 == 0x39`** | `mirror-v2\|` 后紧跟的 2 字节即为 `(idx, cipher)` | `(icmp.id >> 8) ^ idx` |
 | **通道 1（DNS）** | `ip.dst == 8.8.8.8` UDP 53，域名形如 `<hex_idx>.<b32>.mirror.island`，且 **事务 ID `dns.id >> 8 == 0xC3`** | 第 1 段为 16 进制 `idx`，第 2 段补 `=` 做 Base32 解出 1 字节 `cipher` | `(dns.id >> 8) ^ idx` |
 | **通道 2（TCP SYN）** | `ip.dst == 10.0.0.81:31337`，纯 SYN (`flags == 0x02`)，**原始序列号高 16 位 `seq_raw >> 16 == 0xA11C`** 且 **`window >> 8 == 0x5A`** | `idx = window & 0xFF`，`cipher = (seq_raw >> 8) & 0xFF` | `(window >> 8) ^ idx` |
 
@@ -152,6 +152,7 @@ r = subprocess.run(
      "-T", "fields", "-e", "tcp.seq_raw", "-e", "tcp.payload"],
     capture_output=True, text=True, check=True,
 )
+# 题目为合成纯净流量，无 TCP 重传与分段重叠，可直接按 seq_raw 排序拼接
 segs = sorted(
     (int(a), bytes.fromhex(b))
     for ln in r.stdout.splitlines() if "\t" in ln
@@ -170,7 +171,7 @@ prefix = bytes(v for _, v in sorted(recs)).decode()
 print("prefix =", prefix)  # '9fe92-'
 ```
 
-拿到前缀 `9fe92-` 后，结合邮件提示“小写十六进制加短横线 `0123456789abcdef-`，总长不超过 12 位”，用自定义字符集 `-1 0123456789abcdef-` 跑掩码 `9fe92-?1?1?1?1?1?1` 即可爆出 v2 新密码 **`9fe92-88-2a4`** 解开文档！
+拿到前缀 `9fe92-` 后，结合邮件提示“小写十六进制加短横线 `0123456789abcdef-`，总长不超过 12 位”，用自定义字符集 `-1 0123456789abcdef-` 跑掩码 `9fe92-?1?1?1?1?1?1` 即可爆出 v2 新密码 **`9fe92-88-2a4`** 解开文档！（若需同时覆盖不足 12 位的候选口令，可补 `--increment --increment-min=6`）
 
 ---
 
@@ -194,14 +195,14 @@ print("prefix =", prefix)  # '9fe92-'
 
 1. **普通直混版（`create_morse_song.py` → `challenge.mp3`）**：
    - 把摩斯音频 `flag.mp3` 连续切成三段（每段约 6.47 秒），直接**左右同相**（`L = L0 + m, R = R0 + m`）混进三个纯音乐间奏 `0:00`、`2:19`、`3:56`，并顺手把原曲在这三个区间的音量压低到 `0.28`（Ducking）
-   - 实测它的 **Mid 中声道 `(L+R)/2`** 在 781 Hz 处的能量高达 `0.0633`，而 `Side (L-R)/2` 几乎归零（`0.001`）——直接听歌就能听见间奏里有滴答声，截三段拼起来即可解摩斯
+   - 实测它的 **Mid 中声道 `(L+R)/2`** 在 781 Hz 处的能量高达 `0.0633` RMS，而 `Side (L-R)/2` 几乎归零（`0.001` RMS）——直接听歌就能听见间奏里有滴答声，截三段拼起来即可解摩斯
 2. **立体声 Mid/Side 差分隐写版（`create_morse_side_song.py` → `morse_side_challenge.wav`）**：
    - 正常流行/摇滚歌曲里，主唱人声、底鼓、贝斯和大部分主奏乐器都是居中摆位（即左声道 ≈ 右声道，集中在 **Mid 中声道 $M = \frac{L + R}{2}$**）
    - 出题脚本**完全不压低原曲音量**，而是在 `0:03`、`2:20`、`3:57` 三个间奏窗口，把摩斯波形 $m(t)$ 以**左右反相**的形式偷偷加进立体声：
      $$L'(t) = L_0(t) + g \cdot m(t), \qquad R'(t) = R_0(t) - g \cdot m(t)$$
    - 这招太妙了！直接播放或在单声道外放设备把左右声道相加时，$(L' + R')/2 = (L_0 + R_0)/2$，**`+m` 和 `-m` 正负相消彻底归零**，正常听歌几乎毫无违和感；而一旦你把右声道反相再与左声道相加（即提取 **Side 侧声道**）：
      $$S(t) = \frac{L'(t) - R'(t)}{2} = \frac{L_0(t) - R_0(t)}{2} + g \cdot m(t)$$
-     中置的主唱与乐器瞬间大幅抵消，隐藏的摩斯信号反而成倍凸显出来！（实测 `morse_side_challenge.wav` 的 `Side` 在 781 Hz RMS 飙升到 **`0.0545`**，足足比 `Mid` 的 `0.006` 高出一个数量级！）
+     中置的主唱与乐器瞬间大幅抵消，隐藏的摩斯信号反而成倍凸显出来！（实测 `morse_side_challenge.wav` 的 `Side` 在 781 Hz RMS 飙升到 **`0.0545`**，接近 `Mid`（`0.006`）的一个数量级（约 9 倍）！）
 
 ### 4.2 实操提取与自动解码闭环
 

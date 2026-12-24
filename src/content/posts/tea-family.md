@@ -181,7 +181,7 @@ repeat rounds:
 | key | 128 bit | 128 bit |
 | key 下标 | 固定 | 随 `sum` 变化 |
 | 强特征 | `k0/k1/k2/k3` | `sum&3`、`sum>>11&3` |
-| 轮数口径 | 32 cycles | 常见 32 rounds |
+| 轮数口径 | 32 cycles（1 cycle = 2 Feistel rounds，即 64 个半轮） | 常见 32 rounds |
 
 如果只看到 `delta`、`<<4`、`>>5`，还不能直接判断 TEA，要继续看 key 下标
 
@@ -279,7 +279,7 @@ XXTEA 核心只处理 `uint32_t[]`，实际字节串封装常见两种：
 
 | 检查项 | 标准 | 常见魔改 |
 | --- | --- | --- |
-| delta | `0x9e3779b9` | `0x61c88647`、随机常量 |
+| delta | `0x9e3779b9`（编译器常等价写成减 `0x61c88647`） | 随机魔改常量 |
 | TEA/XTEA 轮数 | 32 | 16、64、自定义 |
 | sum 初值 | 0 | 非零固定值 |
 | 字节序 | 题目自定 | 大端/小端混用 |
@@ -300,6 +300,7 @@ XXTEA 核心只处理 `uint32_t[]`，实际字节串封装常见两种：
 #!/usr/bin/env python3
 import argparse
 import struct
+import sys
 
 MASK = 0xffffffff
 DELTA = 0x9e3779b9
@@ -311,6 +312,8 @@ def pad(data, bs):
 
 
 def unpad(data, bs):
+    if not data:
+        raise ValueError("empty data cannot be unpadded")
     n = data[-1]
     if n < 1 or n > bs or data[-n:] != bytes([n]) * n:
         raise ValueError("bad padding")
@@ -376,6 +379,8 @@ def xx_to_words(data, include_len):
 
 
 def xx_to_bytes(words, include_len):
+    if not words:
+        return b""
     if include_len:
         raw_len = words[-1]
         words = words[:-1]
@@ -425,7 +430,7 @@ def xx_decrypt_words(v, k):
     rounds = 6 + 52 // n
     s = (rounds * DELTA) & MASK
     y = v[0]
-    while s:
+    for _ in range(rounds):
         e = (s >> 2) & 3
         for p in range(n - 1, 0, -1):
             z = v[p - 1]
@@ -449,6 +454,7 @@ def xxtea(data, key, dec, use_len):
         return xx_to_bytes(xx_decrypt_words(xx_to_words(data, False), k), use_len)
     v = xx_to_words(data, use_len)
     if len(v) < 2:
+        # 注意：--xx-no-len 加密 1~4 字节时会补 0 到 8 字节，解密尾部会多出 \x00
         v.append(0)
     return xx_to_bytes(xx_encrypt_words(v, k), False)
 
@@ -469,8 +475,19 @@ def main():
     key = args.key.encode() if args.key_raw else bytes.fromhex(args.key)
     data = bytes.fromhex(args.data)
     if args.algo in ("tea", "xtea"):
+        if args.xx_no_len:
+            print("warning: --xx-no-len only applies to xxtea (ignored)", file=sys.stderr)
         out = ecb(data, key, args.algo, args.decrypt, ">" if args.big else "<", args.rounds, not args.no_pad)
     else:
+        ignored = []
+        if args.rounds != 32:
+            ignored.append("--rounds")
+        if args.big:
+            ignored.append("--big")
+        if args.no_pad:
+            ignored.append("--no-pad")
+        if ignored:
+            print(f"warning: {', '.join(ignored)} ignored for xxtea", file=sys.stderr)
         out = xxtea(data, key, args.decrypt, not args.xx_no_len)
     print(out.hex())
 
@@ -564,6 +581,26 @@ void xxtea_encrypt(uint32_t *v, int n, const uint32_t key[4]) {
         z = v[p];
     }
 }
+
+void xxtea_decrypt(uint32_t *v, int n, const uint32_t key[4]) {
+    if (n < 2) return;
+    uint32_t y = v[0], z, sum, e;
+    unsigned rounds = 6 + 52 / (unsigned)n;
+    sum = rounds * DELTA;
+    while (rounds--) {
+        e = (sum >> 2) & 3;
+        for (int p = n - 1; p > 0; p--) {
+            z = v[p - 1];
+            v[p] -= MX;
+            y = v[p];
+        }
+        int p = 0;
+        z = v[n - 1];
+        v[0] -= MX;
+        y = v[0];
+        sum -= DELTA;
+    }
+}
 ```
 
 ## 9. 魔改与做题套路
@@ -576,4 +613,4 @@ void xxtea_encrypt(uint32_t *v, int n, const uint32_t key[4]) {
 0x9e3779b9 + 6+52/n + MX/z/y/e/p   -> XXTEA
 ```
 
-真正卡人的通常不是公式本身，而是实现细节，Python 忘记 `& 0xffffffff`、大小端用错、把 hex 文本当 ASCII、TEA/XTEA 轮数口径没对上、XXTEA 忘记长度 word，这些都很常见，还有一个坑是把 XXTEA 当成 8 字节 ECB 去切，结果当然越解越怪，因为它本来处理的是整个 word 数组
+真正卡人的通常不是公式本身，而是实现细节，Python 忘记 `& 0xffffffff`、大小端用错、把 hex 文本当 ASCII、TEA/XTEA 轮数口径没对上（1 cycle = 2 Feistel rounds）、XXTEA 忘记长度 word，这些都很常见，还有一个坑是把 XXTEA 当成 8 字节 ECB 去切，结果当然越解越怪，因为它本来处理的是整个 word 数组

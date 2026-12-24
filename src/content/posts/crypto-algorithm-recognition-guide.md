@@ -22,8 +22,8 @@ draft: false
 千万别一上来就盯着第一行位运算往死里算，我一般按下面这个顺序从粗到细筛一遍：
 
 1. **先看输入输出的数据形态**
-   - 输出全是可见 ASCII、字符集很窄、末尾还挂着 `=` 或 `==` → 优先怀疑 **Base64 / Base32 / Base58** 一类编码
-   - 密文长度严格是 **8 字节倍数** → 重点看 **TEA / XTEA / DES**
+   - 输出全是可见 ASCII、字符集很窄、末尾常见 `=` 补齐 → 优先怀疑 **Base64 / Base32**；若字符集去掉 `0OIl` 且**绝无 `=` 填充**，多为 **Base58**
+   - 密文长度严格是 **8 字节倍数** → 重点看 **TEA / XTEA / DES**（注：XXTEA 处理的是整段 32-bit word 数组，密文长度为 **4 字节倍数**，不一定凑满 8 字节倍数）
    - 密文长度严格是 **16 字节倍数** → 重点看 **AES / SM4**（以及 PKCS#7 填充）
    - 输入输出**逐字节等长**（给 19 字节就吐 19 字节）→ 优先怀疑 **XOR / RC4 / ChaCha 等流密码** 或 **CTR/OFB/CFB 流式分组模式**
 2. **再扫 `.rdata` / `.data` 里有没有静态表**
@@ -67,6 +67,7 @@ import base64
 std = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 custom = "QWERTYUIOPASDFGHJKLZXCVBNMabcdefghijklmnopqrstuvwxyz0123456789+/"
 cipher = "待解码密文"
+# 若魔改了补齐符，先 .replace(custom_pad, "=") 再解码
 print(base64.b64decode(cipher.translate(str.maketrans(custom, std))))
 ```
 
@@ -100,7 +101,7 @@ for (n = 0; n < len; n++) {
 
 ### 2.3 TEA / XTEA / XXTEA 家族
 
-TEA 家族在逆向里有个门牌号级别的特征常数：**`0x9E3779B9`**（黄金分割衍生常数，有时编译器会把它优化成减它的补数 **`0x61C88647`**！）
+TEA 家族在逆向里有个门牌号级别的特征常数：**`0x9E3779B9`**（黄金分割衍生常数，有时编译器会把它优化成减它的 32 位补码相反数 `-delta mod 2^32 =` **`0x61C88647`**，注意不是按位取反 `~delta = 0x61C88646`！）
 
 标准 TEA 的一轮长这样：
 
@@ -126,10 +127,11 @@ v1 += ((v0 << 4) + k2) ^ (v0 + sum) ^ ((v0 >> 5) + k3);
 
 | 算法类别 | 常见算法 | 最显眼的特征常量 / 结构指纹 |
 | --- | --- | --- |
-| 编码 | Base64 / Base32 / Base58 | `>> 2`、`& 0x3F`、64/32/58 长度码表、末尾 `=` 补齐 |
+| 编码 | Base64 / Base32 | Base64：`>> 2`、`& 0x3F`、64 字符表、末尾 `=` 补齐；Base32：按 5-bit 切片（`& 0x1F`）、32 字符表、末尾 `=` 可达 1/3/4/6 个 |
+| 编码 | Base58 | 58 字符表（剔除 `0OIl`）、大数反复除 58 取余、**无 `=` 填充** |
 | 流密码 | RC4 | `S[256]` 填 `0..255`、KSA/PRGA 频繁 `swap`、`& 0xFF` |
-| 流密码 | ChaCha20 / Salsa20 | 魔数 `"expand 32-byte k"`、ARX（加/异或/循环移位 16,12,8,7） |
-| 轻分组 | TEA / XTEA / XXTEA | `0x9E3779B9`（或补数 `0x61C88647`）、`<< 4` 与 `>> 5` |
+| 流密码 | ChaCha20 / Salsa20 | 魔数 `"expand 32-byte k"`（128-bit 为 `16-byte`）；ChaCha20 循环左移 **16,12,8,7**，Salsa20 为 **7,9,13,18** |
+| 轻分组 | TEA / XTEA / XXTEA | `0x9E3779B9`（或 `-delta` `0x61C88647`）、`<< 4` 与 `>> 5` |
 | 分组密码 | AES | S-box 开头 `63 7C 77 7B`、逆 S-box `52 09 6A D5`、Rcon `01 02 04 08 10 20 40 80 1B 36` |
 | 分组密码 | DES | 固定置换表 IP / E / P / 8 个 S-box、64 位分组 16 轮 Feistel |
 | 国密分组 | SM4 | 系统参数 `FK = {A3B1BAC6, 56AA3350, 677D9197, B27022DC}`、S-box 开头 `D6 90 E9 FE`、32 轮 |

@@ -41,9 +41,9 @@ draft: false
 PyInstaller 打出来的 `.exe` 并不是纯 Python，它前半段其实是一个 **C 语言写的 `bootloader`（`run.exe`）**，整个启动链条像一条流水线：
 
 ```text
-1. C 写的 bootloader（run.exe）先跑起来，启动 pyiboot01_bootstrap.pyc
-2. bootstrap 加载对应的 python3x.dll，初始化 Python 解释器
-3. archive importer（pyimod02_importers.pyc）把 PYZ.pyz 当成 zip 挂进 sys.meta_path
+1. C 写的 bootloader（run.exe）先解压/定位依赖，加载 python3x.dll 并初始化 Python 解释器
+2. 加载 pyimod01_archive / pyimod02_importers 注册导入器，再执行 pyiboot01_bootstrap.pyc
+3. 导入器把自定义 PYZ\x00 归档（zlib 压缩 + marshal 代码对象，非 zip）通过 PyiFrozenImporter 挂进 sys.meta_path
 4. 解释器 import 你的主模块（同名 .pyc 或 main.pyc）──▶ 真正的代码开始执行
 ```
 
@@ -53,7 +53,7 @@ PyInstaller 打出来的 `.exe` 并不是纯 Python，它前半段其实是一�
 
 拿到这个目录之后，其实可以直接把它类比成平时在 IDA 左边看到的函数与依赖列表：
 - 外层这一堆零碎文件是驱动依赖、初始化模块等等（目前还不太需要深究）
-- `PYZ.pyz_extracted/` 文件夹里装的是程序引用的所有库源码（`.pyc` 字节码文件）
+- `PYZ.pyz_extracted/` 文件夹里装的是程序引用的所有库编译后的 `.pyc` 字节码文件
 - 我们真正要找的入口依旧是主程序——一般叫 `main.pyc`，或者直接和题目 `.exe` 同名，反编译出来之后再顺着调用去找同名库文件，后面就彻底回到熟悉的普通逆向分析流程了
 
 ### 2. 被反编译版本折磨整整两天的灵异事件
@@ -61,7 +61,7 @@ PyInstaller 打出来的 `.exe` 并不是纯 Python，它前半段其实是一�
 
 我在反编译 `.pyc` 的时候撞上了版本报错，沙雕 AI 也不跟我把话说透，我一直以为是我自己电脑上的 Python 版本装歪了，对着本地环境折腾了半天（羡慕能用 Gemini 的每一天😭😭😭）
 
-后来才弄明白：**不是我环境坏了，是题目本身用高版本 Python 打包的字节码和本地反编译工具不兼容！** 像 `uncompyle6`、`decompyle3` 这类老牌本地工具最多只支持到比较旧的版本（`< 3.10 / 3.11`），而且不同 Python 版本的 `.pyc` 文件头都有各自对应的 Magic Number，版本一高本地工具根本认不出来
+后来才弄明白：**不是我环境坏了，是题目本身用高版本 Python 打包的字节码和本地反编译工具不兼容！** 像 `uncompyle6`、`decompyle3` 这类老牌本地工具通常仅对 `≤ Python 3.8` 支持较稳（3.9 仅部分/实验性支持），而且不同 Python 版本的 `.pyc` 文件头都有各自对应的 Magic Number，版本一高本地工具根本认不出来
 
 那作为一名合格的脚本小子，我第一遍失败自然立刻去找在线反编译网站了——结果试了一圈没一个能用的，问 AI 还直接给我判了死刑：
 
@@ -83,7 +83,7 @@ Python 3.13 于 2024 年 10 月发布，反编译工具链滞后 3-6 个月是�
 
 | 步骤 | 工具 / 命令 | 关键产出 | 备注 |
 | :--- | :--- | :--- | :--- |
-| ① 识别壳 | `strings \| grep -i pyinstaller` | 看到 `pyi-windows-manifest` 字样 | 先确认是不是 PyInstaller 打包 |
+| ① 识别壳 | `strings \| grep -iE 'pyi-\|_MEIPASS'` | 看到 `pyi-windows-manifest` 字样 | 先确认是不是 PyInstaller 打包 |
 | ② 解包 | `python pyinstxtractor.py xxx.exe` | 得到 `xxx.exe_extracted/` 目录 | 支持 2.x – 3.13，一步到位 |
 | ③ 定位入口 | 找同名 `.pyc` 或 `main.pyc` | 主模块字节码 | 常见规律：exe 名字 == 主模块名 |
 | ④ 反编译 | 本地 `uncompyle6` / 在线 `pylingual.io` | `.py` 源码 | 3.12+ 字节码直接上在线工具最省心 |
@@ -91,7 +91,7 @@ Python 3.13 于 2024 年 10 月发布，反编译工具链滞后 3-6 个月是�
 
 再多记四条顺手搜出来的常见坑与小拓展：
 - **报 `Bad MAGIC`**：说明 Python 3.7+ `.pyc` 开头 16 字节头部（magic + bit field + 时间戳/哈希 + 源码大小）缺了，需要按同版本 `struct.pyc` 补回头部（不过直接扔 `pylingual.io` 人家很多时候自己就帮你处理了）
-- **遇到源码混淆**：PyInstaller 本身不混淆代码，但出题人常套一层 `PyArmor` 壳；先脱外层 PyInstaller，再看里面 `.so` / `.pyd` 有没有被加密
+- **遇到源码混淆**：PyInstaller 本身不混淆代码，但出题人常套一层 `PyArmor` 壳；先脱外层 PyInstaller，里面的 `.so` / `.pyd`（`pyarmor_runtime`）是运行时解密库，真正被加密的字节码藏在混淆后的 `.pyc` / `.py` 桩文件里
 - **别漏翻资源目录**：`xxx.exe_extracted/_internal/` 或附带配置/资源文件里经常藏着密钥或数据
 - **关于 `bootloader` 的一点安全联想**：既然最先跑的是 C 写的 `run.exe`，理论上攻击者甚至可以改完 `pyi_main.c` 重新编译自定义 `bootloader` 塞进打包流程，让受害者跑着“正常图标”的程序时最先执行 C 层的隐藏逻辑，Python 层毫无感知——这么一看，懂底层结构真的太重要了
 
@@ -118,7 +118,7 @@ ESP 定律利用的正是这个“壳代码必须恢复栈指针”的必然行�
 
 1. **第一步：下硬件断点**
    在 x32dbg / OllyDbg / IDA 里加载加壳程序，单步走过壳开头压栈（如 `PUSHAD`）后，在命令行对 **`ESP` 当前地址**下**硬件访问断点**（`hr esp`，注意 `POPAD` 是读取 `[ESP]` 恢复寄存器，通常不是写入断点，也别下 `hr esp-4`）
-   > **实测避坑**：当初下访问断点老掉进系统领空，其实是因为调试器设置里把“系统断点”开着没关（像我一样哈哈）；正确做法是先放过系统断点、在 `PUSHAD` 后对当前 `ESP` 下**硬件访问断点**再 `F9` 放跑，就能稳稳停在 `POPAD` 处
+   > **实测避坑**：当初下访问断点老掉进系统领空，其实是因为“系统断点”只是先停在 `ntdll` 领空，真正导致 `hr esp` 跑偏的是在还没走过系统断点、到达壳的 `PUSHAD` 之前就过早下了硬件断点；正确做法是先放过系统断点、在 `PUSHAD` 后对当前 `ESP` 下**硬件访问断点**再 `F9` 放跑，就能稳稳停在 `POPAD` 处
 2. **第二步：按 `F9` 全速运行**
    程序一路跑完壳的解压逻辑，直到操作堆栈准备恢复现场时自动断下
 3. **第三步：盯紧“出壳跳板”特征指令**

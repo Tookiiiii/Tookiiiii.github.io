@@ -115,7 +115,7 @@ draft: false
 - `Toast.makeText(this, "xxx", 0).show()` 用于在屏幕上弹出短暂提示，`this` 是当前界面上下文，`0` 代表短显示时长
 
 读清楚之后 flag 就是 `username + password` 拼起来的：
-1. **用户名**：对 `"zhishixuebao"` 做 MD5 摘要，再步长为 2 取所有偶数位字符，扔进解码工具就能直接拎出来
+1. **用户名**：对 `"zhishixuebao"` 做 MD5 摘要，再步长为 2 取所有偶数位字符，用 MD5 哈希计算工具算出摘要就能直接拎出来（MD5 是单向哈希而非可逆编码）
 2. **密码**：要求长度 15，每一位经过 `(((255 - i) + 2) - 98) - charArray[i]` 后结果等于 `'0'`，直接把式子反着打进 Python 跑一遍就出结果：
 
 ```python
@@ -204,7 +204,7 @@ NOPQRSTUVWXYZABCDEFGHIJKLMnopqrstuvwxyzabcdefghijklm0123456789+/
 
 拖进查壳工具一看，明晃晃写着 UPX，命令行 `upx -d` 脱完壳直接扔进 IDA Pro
 
-函数里最显眼的指令是 `qmemcpy`（其实就是 `memcpy`，一个复制数据的指令罢了），把一段密文拷进 `v6`，然后循环让 `v6` 每一位异或 `2` 去和 `v4` 对应位置比较，一样就对了：
+伪代码里最显眼的辅助函数是 `qmemcpy`（Hex-Rays 对 `memcpy` 内存拷贝的内置标记，并非独立 CPU 指令），把一段密文拷进 `v6`，然后循环让 `v6` 每一位异或 `2` 去和 `v4` 对应位置比较，一样就对了：
 
 ```python
 enc = "LQQAVDyWRZ]3q]zmpf]uc{]vm]glap{rv]dnce"
@@ -261,6 +261,7 @@ int main() {
 
     // 每次取 8 字节，拆成 2 个 32 位整数作为 v[0] 和 v[1]
     for (int i = 0; i < 32; i += 8) {
+        // 注：直接强转 uint32_t* 在标准 C 里有严格别名（strict aliasing）UB，严谨工程写法建议用 memcpy
         uint32_t v[2] = {*(uint32_t *)&input[i], *(uint32_t *)&input[i + 4]};
         decrypt(v, k);
 
@@ -382,7 +383,7 @@ void __cdecl rc4_init(unsigned __int8 *s, unsigned __int8 *key, unsigned int Len
 #include <string.h>
 
 void rc4_init(unsigned char *s, unsigned char *key, unsigned int Len_k) {
-    char k[256];
+    unsigned char k[256]; // 务必用 unsigned char，否则有符号 char 遇 >=0x80 字节会算出负下标 j 越界！
     unsigned char tmp = 0;
     int j = 0;
     memset(k, 0, sizeof(k));
@@ -465,7 +466,7 @@ int main() {
      ```
   3. 实在连 Python 都没有，在浏览器地址栏里直接敲 `data:text/plain;base64,aGFuYWZ1ZGE=` 照样能出！
 - **逆向怎么认**：直接搜字符串找 64 字符码表，顺藤摸瓜定位加密函数重命名成 `base64_encode`
-- **常见变体**：变表 Base64（比如前面 `base2` 那种）、其他 Base 家族（Base16 / Base32 / Base58 / Base85）、URL 安全 Base64（省掉 `=`，把 `+/` 换成 `-_`）
+- **常见变体**：变表 Base64（比如前面 `base2` 那种）、其他 Base 家族（Base16 / Base32 / Base58 / Base85）、URL 安全 Base64（把 `+/` 换成 `-_`，RFC 4648 §5 允许保留 `=`，但在 JWT 等场景常省略）
 
 ### Q3：RC4、TEA 在逆向里怎么一眼认出来？
 - **RC4**：盯紧三大要素——**`256`（`0x100`）字节 `S` 盒 + 两层结构（`init` 打乱套在 `crypt` 里）+ 末尾异或 `^=`**，要素齐全基本就是它没跑了

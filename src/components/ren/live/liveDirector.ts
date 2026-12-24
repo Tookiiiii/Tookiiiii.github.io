@@ -70,8 +70,8 @@ const PHYSICS_BLOCKED = new Set<RenAnimKey>([
   "attackv_full", "doppel_intro", "doppel_hover", "doppel_shock",
 ]);
 
-// Only stow her staff for the 4 verified empty-handed actions where empty hands truly elevate the pose!
-// wait / sleep_nap / music_vibe / twirl_happy / battle moves all keep her natural official staff grip.
+// Only stow her staff for the 5 verified empty-handed actions where empty hands truly elevate the pose!
+// wait / sleep_nap / music_vibe / battle moves all keep her natural official staff grip.
 const EMPTY_HAND_ANIMS = new Set<RenAnimKey>([
   "clover_blessing",
   "stretch_refresh",

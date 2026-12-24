@@ -192,32 +192,36 @@ int sm4_cbc_encrypt(const unsigned char *key, const unsigned char *iv,
                     const unsigned char *pt, int pt_len,
                     unsigned char *ct, int *ct_len) {
     EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
-    int len = 0, total = 0;
+    int len = 0, total = 0, ok = 0;
     if (!ctx) return 0;
-    if (EVP_EncryptInit_ex(ctx, EVP_sm4_cbc(), NULL, key, iv) != 1) return 0;
-    if (EVP_EncryptUpdate(ctx, ct, &len, pt, pt_len) != 1) return 0;
+    if (EVP_EncryptInit_ex(ctx, EVP_sm4_cbc(), NULL, key, iv) != 1) goto cleanup;
+    if (EVP_EncryptUpdate(ctx, ct, &len, pt, pt_len) != 1) goto cleanup;
     total += len;
-    if (EVP_EncryptFinal_ex(ctx, ct + total, &len) != 1) return 0;
+    if (EVP_EncryptFinal_ex(ctx, ct + total, &len) != 1) goto cleanup;
     total += len;
     *ct_len = total;
+    ok = 1;
+cleanup:
     EVP_CIPHER_CTX_free(ctx);
-    return 1;
+    return ok;
 }
 
 int sm4_cbc_decrypt(const unsigned char *key, const unsigned char *iv,
                     const unsigned char *ct, int ct_len,
                     unsigned char *pt, int *pt_len) {
     EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
-    int len = 0, total = 0;
+    int len = 0, total = 0, ok = 0;
     if (!ctx) return 0;
-    if (EVP_DecryptInit_ex(ctx, EVP_sm4_cbc(), NULL, key, iv) != 1) return 0;
-    if (EVP_DecryptUpdate(ctx, pt, &len, ct, ct_len) != 1) return 0;
+    if (EVP_DecryptInit_ex(ctx, EVP_sm4_cbc(), NULL, key, iv) != 1) goto cleanup;
+    if (EVP_DecryptUpdate(ctx, pt, &len, ct, ct_len) != 1) goto cleanup;
     total += len;
-    if (EVP_DecryptFinal_ex(ctx, pt + total, &len) != 1) return 0;
+    if (EVP_DecryptFinal_ex(ctx, pt + total, &len) != 1) goto cleanup;
     total += len;
     *pt_len = total;
+    ok = 1;
+cleanup:
     EVP_CIPHER_CTX_free(ctx);
-    return 1;
+    return ok;
 }
 
 int main(void) {
@@ -271,7 +275,7 @@ SM4-CBC 加密数据
 key/iv 的编码是 SM4 题里最容易翻车的地方，下面这两种写法看起来都像“313233”，实际完全不是一回事：
 
 ```python
-key = b"3132333435363738"          # 16 字节 ASCII 的一部分
+key = b"3132333435363738"          # 已经是完整的 16 字节 ASCII 密钥
 key = bytes.fromhex("31323334...") # hex 解码后才是真 key
 ```
 

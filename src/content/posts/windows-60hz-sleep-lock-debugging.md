@@ -98,7 +98,7 @@ Windows 原生 `EnumDisplaySettings` 返回的同样光秃秃只有一条 `2560x
 
 虽然前三个嫌疑人都洗清了，我也是非常不服输地撂下了狠话，但 7 月 18 日晚仍**锁死在坠入 60Hz 的无解残局**
 
-至此，当前论坛上常见的病结已经悉数用尽，情况，似乎陷入了僵局
+至此，当前论坛上常见的症结已经悉数用尽，情况，似乎陷入了僵局
 
 正当我一筹莫展之际……我忽然垂死病中惊坐起！！
 
@@ -171,7 +171,7 @@ Windows 原生 `EnumDisplaySettings` 返回的同样光秃秃只有一条 `2560x
 
 此时还有个经典验证分支摆在面前：把独显直连切成混合显卡模式（MS Hybrid），让 AMD 核显接管内屏做对照，我直接否决了把它当长期方案的可能——之前实测过，切混合模式玩《严阵以待》帧率直接从 `100 FPS` 腰斩掉到 `45 FPS`（性能白白损失一半多），本来配置就不算富裕，为了绕一个唤醒 Bug 砍掉一半帧率，绝对不能忍（简直像我向这个 bug 低头了一样……爱音生气.jpg）
 
-*(补充一个底层背景：`eDP 1.4 HBR3` 链路带宽 25.92 Gbps 要推满 `2560×1600@300Hz` 必须依赖 **DSC 显示流压缩**，而 DSC 模式协商正是 50 系显卡唤醒后高刷表蒸发的常见导火索)*
+*(补充一个底层背景：`eDP 1.4a/1.4b HBR3` 链路带宽 25.92 Gbps 要推满 `2560×1600@300Hz` 必须依赖 **DSC 显示流压缩**，而 DSC 模式协商正是 50 系显卡唤醒后高刷表蒸发的常见导火索)*
 
 ---
 
@@ -188,8 +188,11 @@ Windows 原生 `EnumDisplaySettings` 返回的同样光秃秃只有一条 `2560x
 ```powershell
 # 读取活动内屏注册表 EDID 并计算 SHA-256，校验坏态与正常态是否字节级一致
 $edidBytes = (Get-ItemProperty -Path $regPath -Name 'EDID' -ErrorAction SilentlyContinue).EDID
-$sha = [System.Security.Cryptography.SHA256]::Create()
-$edidHash = -join ($sha.ComputeHash($edidBytes) | ForEach-Object { $_.ToString('x2') })
+$edidHash = if ($edidBytes) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { -join ($sha.ComputeHash($edidBytes) | ForEach-Object { $_.ToString('x2') }) }
+  finally { $sha.Dispose() }
+} else { $null }
 
 # 同步采集 displayUtil 模式表、WMI 刷新率、nvidia-smi 与 Monitor WMI 能力
 $du = (& $DisplayUtil get --json 2>&1 | Out-String).Trim() | ConvertFrom-Json
@@ -209,8 +212,8 @@ $smi = (& $NvidiaSmi --query-gpu=name,driver_version,vbios_version,display_activ
 
 请停下来欣赏这组数据里的两个暴击：
 
-1. **EDID 哈希从头到尾一个 bit 都没变！** 无论是坏态还是 300Hz 正常态，注册表里 512 字节内屏 EDID 的 SHA-256 都是 `78652ea0951f73d61628fe844dfe61cec4071d39583584f15a9242b8f3db5622`，这就彻底排除了“唤醒后 EDID 数据读坏/被篡改”
-2. **两次坏态的对比，反倒把病灶精度提高了一个量级**， 早上 08:59 那次，坏态时连 `nvidia-smi` 都和驱动失联、Monitor WMI 罢工，像整个显示栈半挂了；可下午 16:20 连续抓取半分钟的样本证明，`nvidia-smi` 和 Monitor WMI 哪怕全部活着，驱动交给 Windows 的**内屏刷新率模式表照样退化成 60Hz-only**，而且系统事件里没有任何 `nvlddmkm` 崩溃或 WHEA 硬件报错——这是一场**极其隐蔽的静默模式枚举丢失**
+1. **EDID 哈希从头到尾一个 bit 都没变！** 无论是坏态还是 300Hz 正常态，注册表里缓存的 512 字节内屏 EDID 的 SHA-256 都是 `78652ea0951f73d61628fe844dfe61cec4071d39583584f15a9242b8f3db5622`，这就排除了“系统注册表里的 EDID 缓存数据被改写/损坏”（注：仍不能单凭此条排除唤醒瞬间物理 AUX/DDC 重读失败）
+2. **两次坏态的对比，反倒把病灶精度提高了一个量级**，早上 08:59 那次，坏态时连 `nvidia-smi` 都和驱动失联、Monitor WMI 罢工，像整个显示栈半挂了；可下午 16:20 连续抓取半分钟的样本证明，`nvidia-smi` 和 Monitor WMI 哪怕全部活着，驱动交给 Windows 的**内屏刷新率模式表照样退化成 60Hz-only**，而且系统事件里没有任何 `nvlddmkm` 崩溃或 WHEA 硬件报错——这是一场**极其隐蔽的静默模式枚举丢失**
 
 > **一个差点把我吓出心脏病的小插曲**：7 月 21 日上午我打了一把 CS2，画面突然变得一顿一顿的，心里瞬间咯噔一下：“坏了，不会是这几天反复重启显卡把硬件折腾出内伤了吧？！”
 > 赶紧让 Codex 查 09:35 前后的日志——显卡温度 61°C、零驱动崩溃、零恢复脚本触发，结果一扒机械革命控制中心日志，笑出声：09:37 它不知道哪根筋搭错了，连切了几次性能档，顺手调用 `SetGpuWhisperModeStatus true` 把 **NVIDIA Whisper Mode** 打开了，并疯狂写入 `WhisperModeMinFps_QUIETER: 30`……合着不是显卡伤了，是控制中心贴心地帮我给 CS2 锁了 30 帧静音省电，虚惊一场！
@@ -236,7 +239,7 @@ $smi = (& $NvidiaSmi --query-gpu=name,driver_version,vbios_version,display_activ
 按常规逻辑看，前面确实像一堵死墙：
 
 - NVIDIA 驱动是闭源内核模块，我改不了 `nvlddmkm` 的 resume 代码；
-- 切混合显卡掉 3 倍帧率，绝对不干；
+- 切混合显卡掉一半多帧率（100→45 FPS），绝对不干；
 - 自动重启显卡脚本虽然有效（此时已把延迟改成 `PT0S`、移除无效的 Monitor 重启、关掉大快照），但每次唤醒要黑屏闪两秒，万一挂着 GPU 程序还会被打断，总觉得差一口气
 
 我已经……没招了……
@@ -318,7 +321,9 @@ $smi = (& $NvidiaSmi --query-gpu=name,driver_version,vbios_version,display_activ
 
 不切混合模式（保住满血独显直连帧率）、不靠常驻脚本（零黑屏打断、零后台资源）、不盲目刷 BIOS 赌命，**仅仅牺牲肉眼完全无法感知的 1Hz，在应用层给内核驱动层的 Bug 打了一记教科书级别的绕过绝杀！**
 
-## 哈哈哈哈哈哈哈哈哈哈哈哈哈哈，这就是，一头真正的迪克！！的顶级博弈！！！！！！
+## 破局：应用层 1Hz 的顶级博弈
+
+**哈哈哈哈哈哈哈哈哈哈哈哈哈哈，这就是，一头真正的迪克！！的顶级博弈！！！！！！**
 
 ---
 
@@ -348,15 +353,28 @@ $smi = (& $NvidiaSmi --query-gpu=name,driver_version,vbios_version,display_activ
 # 1. 先查你的 NVIDIA 显示适配器实例 ID（在管理员 PowerShell 中运行一次记录下来）
 Get-PnpDevice -Class Display | Where-Object { $_.FriendlyName -match 'NVIDIA' } | Select-Object FriendlyName, InstanceId
 
-# 2. 唤醒触发脚本核心逻辑（仅在当前刷新率掉到 60Hz 时才动手，避免误伤正常状态）
-$video = Get-CimInstance Win32_VideoController |
-  Where-Object { $_.CurrentHorizontalResolution -eq 2560 -and $_.CurrentVerticalResolution -eq 1600 } |
-  Select-Object -First 1
+# 2. 唤醒触发脚本核心逻辑（仅在当前刷新率有效且低于 MinHz 时才动手，避免 $null 误判）
+param(
+  [int]$Width = 2560,
+  [int]$Height = 1600,
+  [int]$MinHz = 120,
+  [string]$InstanceId = "<替换为你的 NVIDIA Display InstanceId>"
+)
 
-if ($video -and [int]$video.CurrentRefreshRate -lt 120) {
-  pnputil /restart-device "<替换为你的 NVIDIA Display InstanceId>"
+$video = Get-CimInstance Win32_VideoController |
+  Where-Object {
+    $_.CurrentHorizontalResolution -eq $Width -and
+    $_.CurrentVerticalResolution -eq $Height -and
+    $null -ne $_.CurrentRefreshRate -and
+    [int]$_.CurrentRefreshRate -gt 0
+  } | Select-Object -First 1
+
+if ($video -and [int]$video.CurrentRefreshRate -lt $MinHz) {
+  pnputil /restart-device $InstanceId
 }
 ```
+
+*(注：`Win32_VideoController` 的刷新率读数偶尔会滞后，若追求最严谨的实时校验，建议改调 Win32 API `EnumDisplaySettings`)*
 
 这个方案不会损伤硬件，只是等效于在设备管理器里“禁用再启用显卡”，唯一代价是坏态触发时屏幕会黑闪两秒，适合作为自定义分辨率不可用时的自动止血带
 

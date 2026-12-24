@@ -369,16 +369,18 @@ int evp_crypt(const EVP_CIPHER *cipher, int enc,
               const unsigned char *in, int in_len,
               unsigned char *out, int *out_len) {
     EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
-    int len = 0, total = 0;
+    int len = 0, total = 0, ok = 0;
     if (!ctx) return 0;
-    if (EVP_CipherInit_ex(ctx, cipher, NULL, key, iv, enc) != 1) return 0;
-    if (EVP_CipherUpdate(ctx, out, &len, in, in_len) != 1) return 0;
+    if (EVP_CipherInit_ex(ctx, cipher, NULL, key, iv, enc) != 1) goto cleanup;
+    if (EVP_CipherUpdate(ctx, out, &len, in, in_len) != 1) goto cleanup;
     total += len;
-    if (EVP_CipherFinal_ex(ctx, out + total, &len) != 1) return 0;
+    if (EVP_CipherFinal_ex(ctx, out + total, &len) != 1) goto cleanup;
     total += len;
     *out_len = total;
+    ok = 1;
+cleanup:
     EVP_CIPHER_CTX_free(ctx);
-    return 1;
+    return ok;
 }
 
 int main(void) {
@@ -440,7 +442,9 @@ def make_cipher(algo, mode, key, iv, nonce):
         return mod.new(key, mod.MODE_CBC, iv)
     if mode == "ctr":
         if nonce is None:
-            raise ValueError("CTR needs --nonce")
+            raise ValueError("CTR needs --nonce (must be shorter than block size, e.g. 8~12B for AES)")
+        if len(nonce) >= mod.block_size:
+            raise ValueError(f"CTR nonce length must be < {mod.block_size} bytes (got {len(nonce)})")
         return mod.new(key, mod.MODE_CTR, nonce=nonce)
     if mode == "gcm":
         if algo != "aes":
