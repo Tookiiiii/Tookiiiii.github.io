@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>T00k1 // 千里山中 本地博客控制台</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="/__studio/katex/katex.min.css" />
   <style>
     :root {
       --bg: #f4fbf7;
@@ -256,6 +257,40 @@
     .md-preview table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
     .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; }
     .md-preview th { background: var(--panel2); color: var(--accent-hi); font-weight: 600; }
+    .md-preview blockquote.term-callout {
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      border-left: 3px solid var(--accent);
+      background: rgba(5, 150, 105, 0.08);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 14px;
+      color: var(--text);
+    }
+    .md-preview .term-callout-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-hi);
+    }
+    .md-preview .term-callout-badge {
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(5, 150, 105, 0.16);
+      font-size: 10px;
+    }
+    .md-preview blockquote.term-callout-tip { border-color: rgba(16, 185, 129, 0.38); border-left-color: #10b981; background: rgba(16, 185, 129, 0.09); }
+    .md-preview blockquote.term-callout-tip .term-callout-title { color: #10b981; }
+    .md-preview blockquote.term-callout-important { border-color: rgba(139, 92, 246, 0.4); border-left-color: #8b5cf6; background: rgba(139, 92, 246, 0.09); }
+    .md-preview blockquote.term-callout-important .term-callout-title { color: #a78bfa; }
+    .md-preview blockquote.term-callout-warning { border-color: rgba(245, 158, 11, 0.42); border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+    .md-preview blockquote.term-callout-warning .term-callout-title { color: #f59e0b; }
+    .md-preview blockquote.term-callout-caution { border-color: rgba(239, 68, 68, 0.42); border-left-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+    .md-preview blockquote.term-callout-caution .term-callout-title { color: #ef4444; }
+    .md-preview .katex-display { overflow-x: auto; padding: 4px 0; }
+    .md-preview pre.pv-pre-raw { position: relative; }
     /* Interactive Visual Block Editor */
     .visual-sticky-bar {
       position: sticky;
@@ -617,13 +652,106 @@
       return '';
     }
 
+    function tokenizeInlineLineClient(line) {
+      const s = String(line ?? '');
+      const tokens = [];
+      let buf = '';
+      let i = 0;
+      const flush = () => { if (buf) { tokens.push({ type: 'prose', raw: buf }); buf = ''; } };
+      while (i < s.length) {
+        const ch = s[i];
+        if (ch === '`') {
+          let k = 0;
+          while (i + k < s.length && s[i + k] === '`') k++;
+          let j = i + k, closeIdx = -1;
+          while (j < s.length) {
+            if (s[j] === '`') {
+              let m = 0;
+              while (j + m < s.length && s[j + m] === '`') m++;
+              if (m === k) { closeIdx = j; break; }
+              j += m;
+            } else j++;
+          }
+          if (closeIdx !== -1) {
+            flush();
+            tokens.push({ type: 'code', raw: s.slice(i, closeIdx + k), inner: s.slice(i + k, closeIdx) });
+            i = closeIdx + k;
+            continue;
+          }
+          buf += s.slice(i, i + k);
+          i += k;
+          continue;
+        }
+        if (ch === '\\' && i + 1 < s.length) { buf += s.slice(i, i + 2); i += 2; continue; }
+        if (ch === '$') {
+          if (s[i + 1] === '$') {
+            const close = s.indexOf('$$', i + 2);
+            if (close !== -1) { flush(); tokens.push({ type: 'math', raw: s.slice(i, close + 2) }); i = close + 2; continue; }
+          } else if (i + 1 < s.length && !/\s/.test(s[i + 1])) {
+            let j = i + 1, found = -1;
+            while (j < s.length) {
+              if (s[j] === '\\' && j + 1 < s.length) { j += 2; continue; }
+              if (s[j] === '$') { if (!/\s/.test(s[j - 1])) found = j; break; }
+              j++;
+            }
+            if (found !== -1) { flush(); tokens.push({ type: 'math', raw: s.slice(i, found + 1) }); i = found + 1; continue; }
+          }
+        }
+        if (ch === ']' && s[i + 1] === '(') {
+          let j = i + 2, depth = 1;
+          while (j < s.length && depth > 0) {
+            if (s[j] === '\\' && j + 1 < s.length) { j += 2; continue; }
+            if (s[j] === '(') depth++;
+            else if (s[j] === ')') depth--;
+            j++;
+          }
+          if (depth === 0) {
+            buf += ']';
+            flush();
+            tokens.push({ type: 'url', raw: s.slice(i + 1, j) });
+            i = j;
+            continue;
+          }
+        }
+        buf += ch;
+        i++;
+      }
+      flush();
+      return tokens;
+    }
+
+    function splitTableRowSafe(row) {
+      const s = String(row || '').trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+      const cells = [];
+      let cur = '';
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === '\\' && i + 1 < s.length && s[i + 1] === '|') {
+          cur += '|';
+          i++;
+          continue;
+        }
+        if (s[i] === '|') {
+          cells.push(cur.trim());
+          cur = '';
+          continue;
+        }
+        cur += s[i];
+      }
+      cells.push(cur.trim());
+      return cells;
+    }
+
     function renderInlineMd(text) {
-      let s = esc(text || '');
+      const tokens = tokenizeInlineLineClient(text || '');
       const codes = [];
-      s = s.replace(/`([^`]+)`/g, (_, c) => {
-        codes.push(`<code>${c}</code>`);
-        return `@@IC_${codes.length - 1}@@`;
-      });
+      let s = tokens.map((tok) => {
+        if (tok.type === 'code') {
+          const inner = tok.inner.replace(/^ (.+) $/, '$1');
+          codes.push(`<code>${esc(inner)}</code>`);
+          return `@@IC_${codes.length - 1}@@`;
+        }
+        return esc(tok.raw);
+      }).join('');
       s = s
         .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
           const safe = safeMdUrl(url);
@@ -656,13 +784,13 @@
         if (!lines[i].trim()) { i++; continue; }
         const start = i;
 
-        // 1. Fenced code block
-        const fenceM = lines[i].match(/^(`{3,}|~{3,})(.*)$/);
-        if (fenceM) {
+        // 1. Fenced code block (supports optional leading indentation)
+        const fenceM = lines[i].match(/^\s*(`{3,}|~{3,})(.*)$/);
+        if (fenceM && !(fenceM[1][0] === '`' && (fenceM[2] || '').includes('`'))) {
           const ch = fenceM[1][0];
           const len = fenceM[1].length;
           const lang = fenceM[2].trim();
-          const closeRe = new RegExp(`^${ch}{${len},}\\s*$`);
+          const closeRe = new RegExp(`^\\s*${ch}{${len},}\\s*$`);
           i++;
           let closed = false;
           while (i < lines.length) {
@@ -724,12 +852,31 @@
           continue;
         }
 
-        // 6. List
+        // 6. List (preserves indented code fences inside list items)
         if (isListLine(lines[i])) {
           i++;
+          let inListFence = false;
+          let lfChar = '';
+          let lfLen = 0;
           while (i < lines.length) {
-            if (!lines[i].trim()) break;
-            if (/^(?:#{1,6}\s|```|~~~)/.test(lines[i]) || isHrLine(lines[i]) || isTableStart(i)) break;
+            const cur = lines[i];
+            if (inListFence) {
+              if (new RegExp(`^\\s*${lfChar}{${lfLen},}\\s*$`).test(cur)) {
+                inListFence = false;
+              }
+              i++;
+              continue;
+            }
+            const lfm = cur.match(/^\s+(`{3,}|~{3,})(.*)$/);
+            if (lfm && !(lfm[1][0] === '`' && (lfm[2] || '').includes('`'))) {
+              inListFence = true;
+              lfChar = lfm[1][0];
+              lfLen = lfm[1].length;
+              i++;
+              continue;
+            }
+            if (!cur.trim()) break;
+            if (/^(?:#{1,6}\s|```|~~~)/.test(cur) || isHrLine(cur) || isTableStart(i)) break;
             i++;
           }
           const end = i - 1;
@@ -741,7 +888,7 @@
         i++;
         while (i < lines.length) {
           if (!lines[i].trim()) break;
-          if (/^(?:#{1,6}\s|```|~~~|\s*>)/.test(lines[i]) || isHrLine(lines[i]) || isListLine(lines[i]) || isTableStart(i)) break;
+          if (/^(?:#{1,6}\s|\s*```|\s*~~~|\s*>)/.test(lines[i]) || isHrLine(lines[i]) || isListLine(lines[i]) || isTableStart(i)) break;
           i++;
         }
         const end = i - 1;
@@ -761,10 +908,16 @@
       }
       if (b.type === 'quote') {
         const inner = b.raw.split('\n').map((l) => l.replace(/^\s*>\s?/, '')).join('\n');
+        const cm = inner.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+([^\n]*))?(?:\n|$)/i);
+        if (cm) {
+          const kind = cm[1].toLowerCase();
+          const rest = inner.slice(cm[0].length);
+          return `<blockquote class="term-callout term-callout-${kind}"><div class="term-callout-title"><span class="term-callout-badge">${kind.toUpperCase()}</span>${cm[2] ? `<span>${esc(cm[2].trim())}</span>` : ''}</div>${renderInlineMd(rest).replace(/\n/g, '<br/>')}</blockquote>`;
+        }
         return `<blockquote>${renderInlineMd(inner).replace(/\n/g, '<br/>')}</blockquote>`;
       }
       if (b.type === 'table') {
-        const rows = b.raw.split('\n').map((r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()));
+        const rows = b.raw.split('\n').map((r) => splitTableRowSafe(r));
         if (rows.length < 2) return `<p>${renderInlineMd(b.raw)}</p>`;
         const thead = `<thead><tr>${rows[0].map((c) => `<th>${renderInlineMd(c)}</th>`).join('')}</tr></thead>`;
         const tbody = `<tbody>${rows.slice(2).map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
@@ -785,14 +938,47 @@
       return `<p style="margin:4px 0">${renderInlineMd(b.raw).replace(/\n/g, '<br/>')}</p>`;
     }
 
-    function countProsePeriods(md) {
-      const blocks = parseMarkdownBlocks(md);
-      let count = 0;
-      for (const b of blocks) {
-        if (b.type === 'code') continue;
-        const m = b.raw.match(/。/g);
-        if (m) count += m.length;
+    function walkProseLinesClient(md, onLine) {
+      const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+      let inFence = false, fCh = '', fLen = 0, inMath = false;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (inFence) {
+          onLine(line, i, 'fence');
+          if (new RegExp(`^\\s*${fCh}{${fLen},}\\s*$`).test(line)) inFence = false;
+          continue;
+        }
+        if (inMath) {
+          onLine(line, i, 'math');
+          if (/^\s*\$\$\s*$/.test(line)) inMath = false;
+          continue;
+        }
+        const fm = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+        if (fm && !(fm[1][0] === '`' && (fm[2] || '').includes('`'))) {
+          inFence = true; fCh = fm[1][0]; fLen = fm[1].length;
+          onLine(line, i, 'fence');
+          continue;
+        }
+        if (/^\s*\$\$\s*$/.test(line)) {
+          inMath = true;
+          onLine(line, i, 'math');
+          continue;
+        }
+        onLine(line, i, 'prose');
       }
+    }
+
+    function countProsePeriods(md) {
+      let count = 0;
+      walkProseLinesClient(md, (line, _i, kind) => {
+        if (kind !== 'prose' || !line.includes('。')) return;
+        for (const tok of tokenizeInlineLineClient(line)) {
+          if (tok.type === 'prose') {
+            const m = tok.raw.match(/。/g);
+            if (m) count += m.length;
+          }
+        }
+      });
       return count;
     }
 
@@ -800,24 +986,28 @@
       commitInlineBlock(false);
       const ta = document.getElementById('p-body');
       if (!ta) return;
-      const blocks = parseMarkdownBlocks(ta.value);
-      const lines = ta.value.replace(/\r\n/g, '\n').split('\n');
       let removed = 0;
-      for (const b of blocks) {
-        if (b.type === 'code') continue;
-        for (let ln = b.start; ln <= b.end; ln++) {
-          const hit = (lines[ln].match(/。/g) || []).length;
-          if (hit) {
-            removed += hit;
-            lines[ln] = lines[ln].replace(/。(?=\s*$)/g, '').replace(/。/g, '，');
-          }
-        }
-      }
+      const outLines = [];
+      walkProseLinesClient(ta.value, (line, _i, kind) => {
+        if (kind !== 'prose' || !line.includes('。')) { outLines.push(line); return; }
+        const toks = tokenizeInlineLineClient(line);
+        let lastIdx = -1;
+        for (let t = toks.length - 1; t >= 0; t--) { if (toks[t].raw.trim()) { lastIdx = t; break; } }
+        outLines.push(toks.map((tok, ti) => {
+          if (tok.type !== 'prose' || !tok.raw.includes('。')) return tok.raw;
+          const m = tok.raw.match(/。/g);
+          if (m) removed += m.length;
+          let val = tok.raw;
+          if (ti === lastIdx) val = val.replace(/。(?=(?:\*{1,2})?\s*$)/g, '');
+          val = val.replace(/。/g, '，').replace(/\*\*，[ \t]+/g, '**，');
+          return val;
+        }).join(''));
+      });
       if (!removed) return toast('✓ 正文已经是 0 句号啦');
-      ta.value = lines.join('\n');
+      ta.value = outLines.join('\n');
       setDirty(true);
       syncPostLivePreview();
-      toast(`🧹 已自动清理正文中的 ${removed} 个中文句号（已保护代码块）`);
+      toast(`🧹 已安全清理正文中的 ${removed} 个中文句号（已保护缩进代码块、行内代码、公式与链接）`);
     }
 
     function getPostBodyValue() {
@@ -1017,7 +1207,7 @@
             return `
             <div class="pv-block ${hit}" data-block-idx="${idx}" onclick="handlePreviewBlockClick(${idx},${b.start},${b.end})" ondblclick="openInlineBlock(${idx})">
               <span class="pv-block-tag">${hint}</span>
-              ${renderBlockHtml(b)}
+              <div class="pv-block-body" data-pv-bi="${idx}">${renderBlockHtml(b)}</div>
             </div>`;
           })
           .join('') +
@@ -1079,6 +1269,34 @@
       } catch (e) { toast(e.message, true); }
     }
 
+    let previewRemarkReqId = 0;
+    let previewRemarkTimer = 0;
+    function scheduleRemarkPreviewUpgrade(md) {
+      clearTimeout(previewRemarkTimer);
+      previewRemarkTimer = setTimeout(async () => {
+        const pv = document.getElementById('p-md-preview');
+        if (!pv || (postEditorMode !== 'visual' && postEditorMode !== 'split')) return;
+        const blocks = parseMarkdownBlocks(md);
+        if (!blocks.length) return;
+        const reqId = ++previewRemarkReqId;
+        try {
+          const res = await fetch('/api/render-blocks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ blocks: blocks.map((b) => b.raw) }),
+          });
+          if (!res.ok || reqId !== previewRemarkReqId) return;
+          const data = await res.json();
+          if (!data?.ok || !Array.isArray(data.html) || reqId !== previewRemarkReqId) return;
+          data.html.forEach((html, idx) => {
+            if (activeEditBlockIdx === idx) return;
+            const slot = pv.querySelector(`[data-pv-bi="${idx}"]`);
+            if (slot) slot.innerHTML = html;
+          });
+        } catch {}
+      }, 140);
+    }
+
     function syncPostLivePreview() {
       const ta = document.getElementById('p-body');
       const wc = document.getElementById('p-wordcount');
@@ -1094,13 +1312,20 @@
       if (ta && toc) toc.innerHTML = renderTocStripHtml(ta.value);
       if (ta && pv && (postEditorMode === 'visual' || postEditorMode === 'split')) {
         pv.innerHTML = renderInteractivePreviewHtml(ta.value);
+        scheduleRemarkPreviewUpgrade(ta.value);
       }
     }
 
     function render() {
       const root = document.getElementById('workspace');
       if (!STATE) return;
-      if (TAB === 'posts') renderPosts(root);
+      if (TAB === 'posts') {
+        renderPosts(root);
+        const ta = document.getElementById('p-body');
+        if (ta && (postEditorMode === 'visual' || postEditorMode === 'split')) {
+          scheduleRemarkPreviewUpgrade(ta.value);
+        }
+      }
       else if (TAB === 'logs') renderLogs(root);
       else if (TAB === 'media') renderMedia(root);
       else if (TAB === 'site') renderSite(root);
@@ -2091,7 +2316,8 @@
           </div>
 
           <div class="row" style="margin-bottom:14px">
-            <button type="button" id="btn-build-check" onclick="runBuildCheck()">🔍 本地预检 (astro check + build 并自动清理临时目录)</button>
+            <button type="button" id="btn-lint-content" onclick="runContentLint()">⚡ 快速格式体检 (lint:content)</button>
+            <button type="button" id="btn-build-check" onclick="runBuildCheck()">🔍 本地预检 (内容格式门禁 + astro check + build)</button>
             <button type="button" id="btn-git-push" class="primary" onclick="runGitPush()">🚀 一键推送到 GitHub (同步 tookiii.me)</button>
           </div>
 
@@ -2100,6 +2326,23 @@
             <pre id="git-output" class="console">就绪：点击上方按钮即可预检并直接推送至 GitHub，无需多余中间层。</pre>
           </div>
         </div>`;
+    }
+
+    async function runContentLint() {
+      const out = document.getElementById('git-output');
+      const btn = document.getElementById('btn-lint-content');
+      btn.disabled = true;
+      out.textContent = '⏳ 正在运行全站 Markdown 格式门禁 (lint:content)...';
+      try {
+        const res = await api('/api/lint', { method: 'POST' });
+        out.textContent = res.output;
+        toast('✅ 全站 0 格式问题，可以放心发布！');
+      } catch (e) {
+        out.textContent = e.message;
+        toast('⚠️ 发现掉格式或排版隐患，请查看日志', true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function runBuildCheck() {

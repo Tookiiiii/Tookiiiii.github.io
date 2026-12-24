@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, execSync } from 'node:child_process';
 import sharp from 'sharp';
+import { countProsePeriodsSafe, stripProsePeriodsSafe } from './markdown-safety.mjs';
 
 const ROOT = process.cwd();
 const COLLECTIONS = {
@@ -245,55 +246,11 @@ function getGitInfo() {
 }
 
 function countProsePeriods(body) {
-  const lines = String(body || '').replace(/\r\n/g, '\n').split('\n');
-  let inFence = false;
-  let fenceChar = '';
-  let fenceLen = 0;
-  let count = 0;
-  for (const line of lines) {
-    const m = line.match(/^(`{3,}|~{3,})/);
-    if (!inFence && m) {
-      inFence = true;
-      fenceChar = m[1][0];
-      fenceLen = m[1].length;
-      continue;
-    }
-    if (inFence) {
-      if (new RegExp(`^${fenceChar}{${fenceLen},}\\s*$`).test(line)) inFence = false;
-      continue;
-    }
-    const hits = line.match(/。/g);
-    if (hits) count += hits.length;
-  }
-  return count;
+  return countProsePeriodsSafe(body);
 }
 
 function stripProsePeriods(body) {
-  const lines = String(body || '').replace(/\r\n/g, '\n').split('\n');
-  let inFence = false;
-  let fenceChar = '';
-  let fenceLen = 0;
-  let removed = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const m = line.match(/^(`{3,}|~{3,})/);
-    if (!inFence && m) {
-      inFence = true;
-      fenceChar = m[1][0];
-      fenceLen = m[1].length;
-      continue;
-    }
-    if (inFence) {
-      if (new RegExp(`^${fenceChar}{${fenceLen},}\\s*$`).test(line)) inFence = false;
-      continue;
-    }
-    const hits = line.match(/。/g);
-    if (hits) {
-      removed += hits.length;
-      lines[i] = line.replace(/。(?=\s*$)/g, '').replace(/。/g, '，');
-    }
-  }
-  return { nextBody: lines.join('\n'), removed };
+  return stripProsePeriodsSafe(body);
 }
 
 /**
@@ -454,9 +411,11 @@ export function localLiveEditVitePlugin() {
           if (req.method === 'POST' && pathname === '/__local_edit/git/check') {
             const logs = [];
             try {
-              logs.push('$ npx astro check');
+              logs.push('$ node scripts/lint-content.mjs');
+              logs.push(execFileSync(process.execPath, ['scripts/lint-content.mjs'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim());
+              logs.push('\n$ npx astro check');
               logs.push(runCmd('npx astro check'));
-              logs.push('\n✓ 类型与内容校验通过！');
+              logs.push('\n✓ 内容格式与类型校验通过！');
               return sendJson(res, { ok: true, output: logs.join('\n') });
             } catch (e) {
               logs.push(`\n❌ 预检失败:\n${e.stdout || ''}\n${e.stderr || e.message}`);
@@ -477,6 +436,13 @@ export function localLiveEditVitePlugin() {
               String(message || '').trim() || `update: ${localStamp}`;
             const logs = [];
             try {
+              try {
+                const lintOut = execFileSync(process.execPath, ['scripts/lint-content.mjs'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+                logs.push(`$ node scripts/lint-content.mjs\n${lintOut}`);
+              } catch (le) {
+                logs.push(`$ node scripts/lint-content.mjs\n${le.stdout || ''}\n${le.stderr || le.message}`);
+                return sendJson(res, { ok: false, output: logs.join('\n') }, 400);
+              }
               execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
               logs.push('$ git add -A  ✓');
               const st = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

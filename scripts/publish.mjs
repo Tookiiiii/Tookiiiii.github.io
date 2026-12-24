@@ -21,6 +21,8 @@ const runGit = (args) => {
 };
 
 try {
+  console.log('> node scripts/lint-content.mjs');
+  execFileSync(process.execPath, ['scripts/lint-content.mjs'], { stdio: 'inherit' });
   const status = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
   if (!status) {
     console.log('✓ 工作区没有新改动，无需推送。');

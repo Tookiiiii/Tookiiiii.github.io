@@ -13,6 +13,7 @@ import path from 'node:path';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { renderSafeMarkdownBlocks } from '../scripts/markdown-safety.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -30,6 +31,7 @@ const PATHS = {
   img: path.join(ROOT, 'public/img'),
   renLive: path.join(ROOT, 'public/ren-live'),
   publicDir: path.join(ROOT, 'public'),
+  katexDist: path.join(ROOT, 'node_modules/katex/dist'),
   ui: path.join(__dirname, 'index.html'),
 };
 
@@ -307,6 +309,10 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
   '.lrc': 'text/plain; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
 };
 
 function isAllowedStudioOrigin(req) {
@@ -346,7 +352,30 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 2. Serve local public/* previews inside Studio
+    // 2. Serve local KaTeX dist assets for Studio preview (strictly sandboxed)
+    if (req.method === 'GET' && pathname.startsWith('/__studio/katex/')) {
+      const relKatex = pathname.slice('/__studio/katex/'.length);
+      if (relKatex.includes('..') || relKatex.includes('\\')) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      const candidate = path.resolve(PATHS.katexDist, relKatex);
+      if (candidate.startsWith(PATHS.katexDist + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const ext = path.extname(candidate).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': MIME[ext] || 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        fs.createReadStream(candidate).pipe(res);
+        return;
+      }
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+
+    // 2b. Serve local public/* previews inside Studio
     if (req.method === 'GET' && !pathname.startsWith('/api/')) {
       const candidate = path.resolve(PATHS.publicDir, pathname.replace(/^\/+/, ''));
       if (candidate.startsWith(PATHS.publicDir + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
@@ -475,6 +504,31 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true, url: `/media/${outName}`, sizeKb: kb });
     }
 
+    // 6b. Astro-identical XSS-safe Markdown block preview rendering
+    if (req.method === 'POST' && pathname === '/api/render-blocks') {
+      const { blocks } = await readJsonBody(req, 5 * 1024 * 1024);
+      if (!Array.isArray(blocks) || blocks.length > 500) {
+        return sendJson(res, { error: 'Invalid blocks payload (max 500)' }, 400);
+      }
+      const html = await renderSafeMarkdownBlocks(blocks);
+      return sendJson(res, { ok: true, html });
+    }
+
+    // 6c. Fast automated Markdown formatting lint (lint-content.mjs)
+    if (req.method === 'POST' && pathname === '/api/lint') {
+      try {
+        const out = execFileSync(process.execPath, ['scripts/lint-content.mjs'], {
+          cwd: ROOT,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim();
+        return sendJson(res, { ok: true, output: out });
+      } catch (e) {
+        const out = `${e.stdout || ''}\n${e.stderr || e.message}`.trim();
+        return sendJson(res, { ok: false, output: out }, 400);
+      }
+    }
+
     // 7. Git Status, Local Build Check & Direct One-Click Push to GitHub
     if (req.method === 'GET' && pathname === '/api/git/status') {
       return sendJson(res, getGitInfo());
@@ -483,7 +537,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/git/build-check') {
       const logs = [];
       try {
-        logs.push('$ npx astro check');
+        logs.push('$ node scripts/lint-content.mjs');
+        logs.push(execFileSync(process.execPath, ['scripts/lint-content.mjs'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim());
+        logs.push('\n$ npx astro check');
         logs.push(runCmd('npx astro check'));
         logs.push('\n$ npm run build');
         logs.push(runCmd('npm run build'));
@@ -517,6 +573,17 @@ const server = http.createServer(async (req, res) => {
         String(message || '').trim() || `update: ${localStamp}`;
       const logs = [];
       try {
+        try {
+          const lintOut = execFileSync(process.execPath, ['scripts/lint-content.mjs'], {
+            cwd: ROOT,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+          }).trim();
+          logs.push(`$ node scripts/lint-content.mjs\n${lintOut}`);
+        } catch (le) {
+          logs.push(`$ node scripts/lint-content.mjs\n${le.stdout || ''}\n${le.stderr || le.message}`);
+          return sendJson(res, { ok: false, output: logs.join('\n'), git: getGitInfo() }, 400);
+        }
         execFileSync('git', ['add', '-A'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
         logs.push('$ git add -A  ✓');
         const st = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
