@@ -213,11 +213,16 @@
 
     const ensureEngine = () => {
       if (!enginePromise) {
-        enginePromise = import('@/scripts/terminal-engine.js').then((m) => {
-          m.initTerminalEngine();
-          engineMod = m;
-          return m;
-        });
+        enginePromise = import('@/scripts/terminal-engine.js')
+          .then((m) => {
+            m.initTerminalEngine();
+            engineMod = m;
+            return m;
+          })
+          .catch((err) => {
+            enginePromise = null;
+            throw err;
+          });
       }
       return enginePromise;
     };
@@ -231,16 +236,22 @@
     };
 
     window.preloadSenrizanCmdIndex = () => {
-      void ensureEngine().then((m) => m.preloadIndex());
+      void ensureEngine()
+        .then((m) => m.preloadIndex())
+        .catch(() => {});
     };
     window.openSenrizanCmdPalette = (originPt?: { x: number; y: number }) => {
-      void ensureEngine().then((m) => m.openPalette(originPt));
+      void ensureEngine()
+        .then((m) => m.openPalette(originPt))
+        .catch(() => {});
     };
     window.closeSenrizanCmdPalette = () => {
       engineMod?.closePalette();
     };
     window.openSenrizanRenInTerm = (opts) => {
-      void ensureEngine().then((m) => m.openRenInTerm(opts));
+      void ensureEngine()
+        .then((m) => m.openRenInTerm(opts))
+        .catch(() => {});
     };
 
     document.addEventListener('keydown', (e) => {
@@ -251,7 +262,10 @@
         if (isLightboxOpen) return;
         e.preventDefault();
         if (engineMod?.isTerminalOpen()) engineMod.closePalette();
-        else void ensureEngine().then((m) => m.openPalette());
+        else
+          void ensureEngine()
+            .then((m) => m.openPalette())
+            .catch(() => {});
         return;
       }
 
@@ -266,7 +280,9 @@
         !isEditableTarget(document.activeElement)
       ) {
         e.preventDefault();
-        void ensureEngine().then((m) => m.openPalette());
+        void ensureEngine()
+          .then((m) => m.openPalette())
+          .catch(() => {});
         return;
       }
 

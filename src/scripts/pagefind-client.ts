@@ -71,8 +71,10 @@ async function getPagefind(): Promise<PagefindApi | null> {
           }
           return mod;
         }
+        pfPromise = null;
         return null;
       } catch {
+        pfPromise = null;
         return null;
       }
     })();

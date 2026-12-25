@@ -537,6 +537,17 @@
       if (el) el.classList.toggle('show', isDirty);
     }
 
+    function confirmDiscardDirty() {
+      if (!isDirty) return true;
+      return confirm('当前有未保存的改动，切换会丢失这些修改，确定继续吗？');
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
+
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
@@ -607,6 +618,9 @@
     }
 
     function switchTab(next) {
+      if (next === TAB) return;
+      if (!confirmDiscardDirty()) return;
+      setDirty(false);
       TAB = next;
       document.querySelectorAll('.nav-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.tab === TAB);
@@ -1623,6 +1637,9 @@
       render();
     }
     function selectPost(slug) {
+      if (slug === selectedPostSlug) return;
+      if (!confirmDiscardDirty()) return;
+      setDirty(false);
       activeEditBlockIdx = null;
       previewFindQuery = '';
       previewFindCursor = -1;
@@ -1632,6 +1649,8 @@
       render();
     }
     function newPost() {
+      if (!confirmDiscardDirty()) return;
+      setDirty(false);
       activeEditBlockIdx = null;
       postMetaCollapsed = false;
       lastQuickPushLog = '';
@@ -1970,8 +1989,19 @@
       toast(`🧹 已清理 ${unused.length} 张冗余图片`);
       await loadState();
     }
-    function selectLog(slug) { selectedLogSlug = slug; render(); }
-    function newLog() { selectedLogSlug = '__NEW__'; render(); }
+    function selectLog(slug) {
+      if (slug === selectedLogSlug) return;
+      if (!confirmDiscardDirty()) return;
+      setDirty(false);
+      selectedLogSlug = slug;
+      render();
+    }
+    function newLog() {
+      if (!confirmDiscardDirty()) return;
+      setDirty(false);
+      selectedLogSlug = '__NEW__';
+      render();
+    }
     async function uploadLogPhotos(input) {
       for (const file of Array.from(input.files || [])) {
         try {
@@ -1999,7 +2029,13 @@
         const slug = slugInput || `${data.date.slice(0, 10)}-${data.title}`;
         const body = document.getElementById('l-body').value;
         const res = await api('/api/logs', { method: 'POST', body: JSON.stringify({ slug, originalSlug, data, body }) });
+        const savedEntry = { slug: res.slug, data, body };
+        const matchSlug = originalSlug || res.slug;
+        const existIdx = STATE.logs.findIndex((l) => l.slug === matchSlug);
+        if (existIdx >= 0) STATE.logs[existIdx] = savedEntry;
+        else STATE.logs.unshift(savedEntry);
         selectedLogSlug = res.slug;
+        setDirty(false);
         toast(`✅ 已保存 src/content/logs/${res.slug}.md`);
         if (reload) await loadState();
         return { ok: true, slug: res.slug, title: data.title };

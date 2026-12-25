@@ -96,13 +96,17 @@ const isAllowedOrigin = (request: Request): boolean => {
   const isHttps = sourceUrl.protocol === 'https:';
   const isHttp = sourceUrl.protocol === 'http:';
 
-  const currentVercelHost = readEnv('VERCEL_URL')
-    .replace(/^https?:\/\//i, '')
-    .split('/')[0]
-    .split(':')[0]
-    .trim()
-    .toLowerCase();
-  if (isHttps && (ALLOWED_PROD_HOSTS.has(host) || (currentVercelHost && host === currentVercelHost))) {
+  const normalizeHost = (raw: string) =>
+    raw
+      .replace(/^https?:\/\//i, '')
+      .split('/')[0]
+      .split(':')[0]
+      .trim()
+      .toLowerCase();
+  const currentVercelHosts = new Set(
+    [readEnv('VERCEL_URL'), readEnv('VERCEL_BRANCH_URL')].map(normalizeHost).filter(Boolean),
+  );
+  if (isHttps && (ALLOWED_PROD_HOSTS.has(host) || currentVercelHosts.has(host))) {
     return true;
   }
 

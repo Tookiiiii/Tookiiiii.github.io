@@ -2410,6 +2410,7 @@ async function askRenInTerminal({ prompt, selection, pageTitle, cmdLabel, prompt
 
   let reply = '……那个、信号好像微微抖了一下，稍后再试一次好不好？🍀';
   let mood = 'normal';
+  let ok = false;
 
   try {
     const res = await fetch('/api/chat', {
@@ -2434,6 +2435,7 @@ async function askRenInTerminal({ prompt, selection, pageTitle, cmdLabel, prompt
       const data = await res.json();
       reply = data?.reply || '……嗯，我有在认真听哦。';
       mood = data?.mood || 'normal';
+      ok = true;
     }
   } catch {
     mood = 'normal';
@@ -2468,12 +2470,12 @@ async function askRenInTerminal({ prompt, selection, pageTitle, cmdLabel, prompt
     }
   }
 
-  return { silent: true, text: reply };
+  return { ok, silent: true, text: reply };
 }
 
 function openRenInTerm(opts) {
   const detail = opts || {};
-  const sel = String(detail.selection || '').trim().slice(0, 380);
+  const sel = String(detail.selection || '').trim().slice(0, 1450);
   const title = String(detail.pageTitle || document.title || '').trim().slice(0, 120);
   const prompt = String(detail.prompt || '').trim();
   openPalette();

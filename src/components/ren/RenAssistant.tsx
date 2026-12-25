@@ -522,7 +522,8 @@ export default function RenAssistant() {
 
     if (pokeTimesRef.current.length >= 4) {
       pokeTimesRef.current = [];
-      const nextPurity = Math.max(0, purity - 20);
+      const nextPurity = Math.max(0, purityRef.current - 20);
+      purityRef.current = nextPurity;
       setPurity(nextPurity);
       if (nextPurity <= 0) {
         triggerDoppelSequence(
@@ -535,20 +536,26 @@ export default function RenAssistant() {
     }
 
     if (anim === "shadow_wait") {
-      setPurity((p) => Math.min(100, Math.max(35, p + 35)));
+      const nextP = Math.min(100, Math.max(35, purityRef.current + 35));
+      purityRef.current = nextP;
+      setPurity(nextP);
       playOneShot("pet_blush");
       speak("呼……被你轻轻摸了一下，阴影好像散开了一点 🍀", 4000);
       return;
     }
 
     if (anim === "sleep_nap") {
-      setPurity((p) => Math.min(100, p + 10));
+      const nextP = Math.min(100, purityRef.current + 10);
+      purityRef.current = nextP;
+      setPurity(nextP);
       playOneShot("stretch_refresh", isBgmPlayingRef.current ? "music_vibe" : "wait");
       speak(pickRandom(STRETCH_REFRESH_LINES), 4000);
       return;
     }
 
-    setPurity((p) => Math.min(100, p + 10));
+    const nextPetP = Math.min(100, purityRef.current + 10);
+    purityRef.current = nextPetP;
+    setPurity(nextPetP);
     const petRotation: { anim: RenAnimKey; lines: string[] }[] = [
       { anim: "pet_blush", lines: PET_BLUSH_LINES },
       { anim: "reaction", lines: PET_HOP_LINES },
@@ -631,11 +638,12 @@ export default function RenAssistant() {
       if (mood === "shock") {
         if (isDoppelRef.current) {
           purifyFromDoppel();
+          setTimeout(() => {
+            if (isMountedRef.current) speak(replyText);
+          }, 1150);
         } else {
           triggerDizzySequence(replyText);
-          return;
         }
-        speak(replyText);
         return;
       }
 
@@ -827,7 +835,13 @@ export default function RenAssistant() {
       } catch {
         // ignore
       }
-      setPurity((p) => Math.min(100, p + 12));
+      if (isDoppelRef.current) {
+        speak(detail.reply || "……哇！太厉害啦，等净化完一定给你四叶草……🍀✨");
+        return;
+      }
+      const nextP = Math.min(100, purityRef.current + 12);
+      purityRef.current = nextP;
+      setPurity(nextP);
       playOneShot("activate_cheer");
       speak(detail.reply || "……哇！太厉害啦，请收下这朵四叶草……🍀✨");
     };
@@ -870,6 +884,18 @@ export default function RenAssistant() {
     setShowInput(false);
     clearTimer(overloadTimerRef);
 
+    if (anim === "doppel_intro" || anim === "doppel_shock") return;
+    if (isDoppelRef.current) {
+      if (item.anim === "doppel_intro" || item.anim === "doppel_hover") {
+        setAnim("doppel_hover");
+        setAnimNonce((n) => n + 1);
+        speak(pickRandom(DOPPEL_LINES), 6500);
+        return;
+      }
+      speak("……灵魂宝石现在还黑漆漆的呢，先点右边 ✨ 净化我，再切换其他动作好不好？", 4200);
+      return;
+    }
+
     if (item.anim === "doppel_intro" || item.anim === "doppel_hover") {
       triggerDoppelSequence(undefined, false);
       return;
@@ -877,6 +903,7 @@ export default function RenAssistant() {
     if (item.anim === "shadow_wait") {
       clearTimer(animTimerRef);
       clearTimer(shadowChainRef);
+      purityRef.current = 20;
       setPurity(20);
       setAnim("shadow_wait");
       setAnimNonce((n) => n + 1);
@@ -898,7 +925,9 @@ export default function RenAssistant() {
     };
 
     if (item.anim === "twirl_happy" || item.anim === "star_wish" || item.anim === "tea_sip") {
-      setPurity((p) => Math.min(100, p + 10));
+      const nextP = Math.min(100, purityRef.current + 10);
+      purityRef.current = nextP;
+      setPurity(nextP);
     }
     if (item.anim === "activate_cheer") {
       playOneShot("activate_cheer");

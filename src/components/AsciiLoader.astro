@@ -20,7 +20,15 @@
     const STORAGE_KEY = 'senrizan_t00k1_boot_v5';
     type LoaderMod = typeof import('@/scripts/ascii-loader-engine.js');
     let modPromise: Promise<LoaderMod> | null = null;
-    const loadEngine = () => (modPromise ??= import('@/scripts/ascii-loader-engine.js'));
+    const loadEngine = () => {
+      if (!modPromise) {
+        modPromise = import('@/scripts/ascii-loader-engine.js').catch((err) => {
+          modPromise = null;
+          throw err;
+        });
+      }
+      return modPromise;
+    };
 
     const releaseVeilFailSafe = () => {
       if (window.__SENRIZAN_VEIL_TIMER__) {
