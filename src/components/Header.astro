@@ -142,33 +142,33 @@ const isActive = (href: string) => {
   </nav>
 </header>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_HEADER_BOOTED__) return;
     window.__SENRIZAN_HEADER_BOOTED__ = true;
 
-    function getThemePref() {
+    const getThemePref = () => {
       try {
         const s = localStorage.getItem('senrizan_theme');
         if (s === 'light' || s === 'dark') return s;
       } catch {}
       return 'auto';
-    }
-    function resolveSystemTheme() {
+    };
+    const resolveSystemTheme = () => {
       const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
       return mq && mq.matches ? 'dark' : 'light';
-    }
-    function syncThemeBtn() {
+    };
+    const syncThemeBtn = () => {
       const pref = getThemePref();
       const themeIcon = document.getElementById('theme-toggle-icon');
       const themeLabel = document.getElementById('theme-toggle-label');
       if (themeIcon) themeIcon.textContent = pref === 'auto' ? '🖥️' : pref === 'dark' ? '🌙' : '☀️';
       if (themeLabel) themeLabel.textContent = pref === 'auto' ? 'AUTO' : pref === 'dark' ? 'DARK' : 'LIGHT';
-    }
+    };
 
     // Compact sticky header on scroll (shared single state across ClientRouter swaps)
-    let lastHeaderScrolled = null;
-    function syncHeaderScroll() {
+    let lastHeaderScrolled: boolean | null = null;
+    const syncHeaderScroll = () => {
       const scrolled = window.scrollY > 36;
       if (scrolled === lastHeaderScrolled) return;
       lastHeaderScrolled = scrolled;
@@ -185,7 +185,7 @@ const isActive = (href: string) => {
         header.classList.toggle('border-[var(--border-mid)]', scrolled);
         header.classList.toggle('shadow-[0_4px_20px_rgba(var(--accent-rgb),0.08)]', scrolled);
       }
-    }
+    };
 
     window.__SENRIZAN_RESET_HEADER_LOCK__ = () => {
       lastHeaderScrolled = null;
@@ -194,7 +194,7 @@ const isActive = (href: string) => {
     window.addEventListener('senrizan:theme', syncThemeBtn);
     window.addEventListener('scroll', syncHeaderScroll, { passive: true });
 
-    function bindHeader() {
+    const bindHeader = () => {
       const bootBtn = document.getElementById('replay-boot-btn');
       if (bootBtn && !bootBtn.dataset.bound) {
         bootBtn.dataset.bound = '1';
@@ -232,7 +232,7 @@ const isActive = (href: string) => {
         });
       }
 
-      window.__SENRIZAN_RESET_HEADER_LOCK__();
+      window.__SENRIZAN_RESET_HEADER_LOCK__?.();
 
       const toggle = document.getElementById('mobile-nav-toggle');
       const drawer = document.getElementById('mobile-nav-drawer');
@@ -263,7 +263,7 @@ const isActive = (href: string) => {
           }
         });
       }
-    }
+    };
 
     document.addEventListener('astro:page-load', bindHeader);
     bindHeader();

@@ -1,5 +1,6 @@
 ---
 import type { TreeNode } from '@/data/taxonomy';
+import KnowledgeTreeNode from '@/components/KnowledgeTreeNode.astro';
 
 interface Props {
   tree: TreeNode[];
@@ -10,12 +11,6 @@ interface Props {
 }
 
 const { tree, totalCount, mode, currentSlug = '', instanceId = 'kt-main' } = Astro.props;
-
-function hasActiveSlug(node: TreeNode, slug: string): boolean {
-  if (!slug) return false;
-  if (node.posts.some((p) => p.id === slug)) return true;
-  return node.children.some((c) => hasActiveSlug(c, slug));
-}
 ---
 
 <div
@@ -83,277 +78,36 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
       </a>
     )}
 
-    {/* Level 1 Folders */}
-    {tree.map((root) => {
-      const rootActive = hasActiveSlug(root, currentSlug);
-      const rootOpen = root.defaultOpen || rootActive || mode === 'filter';
-      return (
-        <div class="kt-group pt-1" data-kt-node={root.key} data-kt-open={rootOpen ? 'true' : 'false'}>
-          <div class="flex items-center gap-1 rounded-md group">
-            <button
-              type="button"
-              data-kt-branch={root.key}
-              aria-expanded={rootOpen ? 'true' : 'false'}
-              class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
-              title={`折叠/展开 ${root.label}`}
-            >
-              <svg
-                class:list={['kt-chevron w-4 h-4 transition-transform duration-150', rootOpen && 'rotate-90']}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-
-            {mode === 'filter' ? (
-              <button
-                type="button"
-                data-kt-cat={root.key}
-                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[14px] font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
-              >
-                <span class="flex items-center gap-2 truncate">
-                  <span class="text-base leading-none">{root.icon}</span>
-                  <span class="truncate">{root.label}</span>
-                </span>
-                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-kt-branch={root.key}
-                class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[14px] font-bold text-[var(--text-heading)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left"
-              >
-                <span class="flex items-center gap-2 truncate">
-                  <span class="text-base leading-none">{root.icon}</span>
-                  <span class="truncate">{root.label}</span>
-                </span>
-                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{root.totalCount}</span>
-              </button>
-            )}
-          </div>
-
-          {/* Level 1 Children container */}
-          <div
-            data-kt-children={root.key}
-            class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !rootOpen && 'hidden']}
-          >
-            {/* Direct posts on Level 1 if any */}
-            {root.posts.map((leaf) => {
-              const isCurrent = leaf.id === currentSlug;
-              return (
-                <a
-                  href={`/posts/${leaf.id}`}
-                  title={leaf.title}
-                  data-kt-leaf={leaf.id}
-                  class:list={[
-                    'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
-                    isCurrent
-                      ? 'bg-[rgba(var(--accent-rgb),0.15)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
-                      : 'text-[var(--text-body)] hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
-                  ]}
-                >
-                  {leaf.shortTitle}
-                </a>
-              );
-            })}
-
-            {/* Level 2 Subfolders */}
-            {root.children.map((sub) => {
-              const subActive = hasActiveSlug(sub, currentSlug);
-              const subOpen = sub.defaultOpen || subActive;
-              return (
-                <div class="kt-subgroup" data-kt-node={sub.key} data-kt-open={subOpen ? 'true' : 'false'}>
-                  <div class="flex items-center gap-0.5 rounded-md">
-                    <button
-                      type="button"
-                      data-kt-branch={sub.key}
-                      aria-expanded={subOpen ? 'true' : 'false'}
-                      class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
-                      title={`折叠/展开 ${sub.label}`}
-                    >
-                      <svg
-                        class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', subOpen && 'rotate-90']}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </button>
-
-                    {mode === 'filter' ? (
-                      <button
-                        type="button"
-                        data-kt-cat={sub.key}
-                        class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[13.5px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
-                      >
-                        <span class="flex items-center gap-2 truncate">
-                          <span class="text-sm leading-none">{sub.icon}</span>
-                          <span class="truncate">{sub.label}</span>
-                        </span>
-                        <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        data-kt-branch={sub.key}
-                        class:list={[
-                          'flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[13.5px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
-                          subActive ? 'text-[var(--accent-bright)]' : 'text-[var(--text-main)]',
-                        ]}
-                      >
-                        <span class="flex items-center gap-2 truncate">
-                          <span class="text-sm leading-none">{sub.icon}</span>
-                          <span class="truncate">{sub.label}</span>
-                        </span>
-                        <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub.totalCount}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Level 2 Leaf Articles & Level 3 Subfolders */}
-                  <div
-                    data-kt-children={sub.key}
-                    class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !subOpen && 'hidden']}
-                  >
-                    {sub.posts.map((leaf) => {
-                      const isCurrent = leaf.id === currentSlug;
-                      return (
-                        <a
-                          href={`/posts/${leaf.id}`}
-                          title={leaf.title}
-                          data-kt-leaf={leaf.id}
-                          class:list={[
-                            'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
-                            isCurrent
-                              ? 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
-                              : 'text-[var(--text-body)] opacity-85 hover:opacity-100 hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
-                          ]}
-                        >
-                          {leaf.shortTitle}
-                        </a>
-                      );
-                    })}
-
-                    {/* Level 3 Subfolders (e.g. 逆向体系 -> 逆向实践) */}
-                    {sub.children.map((sub3) => {
-                      const sub3Active = hasActiveSlug(sub3, currentSlug);
-                      const sub3Open = sub3.defaultOpen || sub3Active;
-                      return (
-                        <div class="kt-subgroup pt-1" data-kt-node={sub3.key} data-kt-open={sub3Open ? 'true' : 'false'}>
-                          <div class="flex items-center gap-0.5 rounded-md">
-                            <button
-                              type="button"
-                              data-kt-branch={sub3.key}
-                              aria-expanded={sub3Open ? 'true' : 'false'}
-                              class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors shrink-0"
-                              title={`折叠/展开 ${sub3.label}`}
-                            >
-                              <svg
-                                class:list={['kt-chevron w-3.5 h-3.5 transition-transform duration-150', sub3Open && 'rotate-90']}
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2.2"
-                              >
-                                <path d="m9 18 6-6-6-6" />
-                              </svg>
-                            </button>
-
-                            {mode === 'filter' ? (
-                              <button
-                                type="button"
-                                data-kt-cat={sub3.key}
-                                class="kt-cat-trigger flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1 rounded text-[13px] font-semibold text-[var(--text-main)] hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors border border-transparent text-left"
-                              >
-                                <span class="flex items-center gap-1.5 truncate">
-                                  <span class="text-[13px] leading-none">{sub3.icon}</span>
-                                  <span class="truncate">{sub3.label}</span>
-                                </span>
-                                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                data-kt-branch={sub3.key}
-                                class:list={[
-                                  'flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1 rounded text-[13px] font-semibold hover:bg-[rgba(var(--accent-rgb),0.08)] hover:text-[var(--accent-bright)] cursor-pointer transition-colors text-left',
-                                  sub3Active ? 'text-[var(--accent-bright)]' : 'text-[var(--text-main)]',
-                                ]}
-                              >
-                                <span class="flex items-center gap-1.5 truncate">
-                                  <span class="text-[13px] leading-none">{sub3.icon}</span>
-                                  <span class="truncate">{sub3.label}</span>
-                                </span>
-                                <span class="font-term text-[11px] text-[var(--text-muted)] shrink-0">{sub3.totalCount}</span>
-                              </button>
-                            )}
-                          </div>
-
-                          <div
-                            data-kt-children={sub3.key}
-                            class:list={['kt-guide ml-3 pl-2.5 mt-1 space-y-1', !sub3Open && 'hidden']}
-                          >
-                            {sub3.posts.map((leaf) => {
-                              const isCurrent = leaf.id === currentSlug;
-                              return (
-                                <a
-                                  href={`/posts/${leaf.id}`}
-                                  title={leaf.title}
-                                  data-kt-leaf={leaf.id}
-                                  class:list={[
-                                    'block px-2.5 py-1.5 rounded text-[13px] leading-snug transition-colors truncate',
-                                    isCurrent
-                                      ? 'bg-[rgba(var(--accent-rgb),0.16)] text-[var(--accent-bright)] font-semibold border-l-2 border-[var(--accent)] -ml-[2px]'
-                                      : 'text-[var(--text-body)] opacity-85 hover:opacity-100 hover:text-[var(--accent-bright)] hover:bg-[rgba(var(--accent-rgb),0.06)]',
-                                  ]}
-                                >
-                                  {leaf.shortTitle}
-                                </a>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      );
-    })}
+    {/* Recursive Knowledge Folders (supports arbitrary nesting depth) */}
+    {tree.map((root) => (
+      <KnowledgeTreeNode node={root} depth={1} mode={mode} currentSlug={currentSlug} />
+    ))}
   </nav>
 </div>
 
-<script is:inline>
+<script>
   if (!window.__SENRIZAN_KT_BOUND__) {
     window.__SENRIZAN_KT_BOUND__ = true;
 
-    function initKnowledgeTrees() {
-      const trees = document.querySelectorAll('[data-kt-root]');
+    const initKnowledgeTrees = () => {
+      const trees = document.querySelectorAll<HTMLElement>('[data-kt-root]');
       trees.forEach((tree) => {
         if (tree.dataset.ktInit === '1') return;
         tree.dataset.ktInit = '1';
 
-        function setNodeOpen(key, open) {
-          const node = tree.querySelector(`[data-kt-node="${CSS.escape(key)}"]`);
-          const box = tree.querySelector(`[data-kt-children="${CSS.escape(key)}"]`);
+        const setNodeOpen = (key: string, open: boolean) => {
+          const node = tree.querySelector<HTMLElement>(`[data-kt-node="${CSS.escape(key)}"]`);
+          const box = tree.querySelector<HTMLElement>(`[data-kt-children="${CSS.escape(key)}"]`);
           if (!node || !box) return;
           node.dataset.ktOpen = open ? 'true' : 'false';
           box.classList.toggle('hidden', !open);
-          const btns = node.querySelectorAll(`:scope > div > [data-kt-branch="${CSS.escape(key)}"]`);
+          const btns = node.querySelectorAll<HTMLElement>(`:scope > div > [data-kt-branch="${CSS.escape(key)}"]`);
           btns.forEach((b) => {
             b.setAttribute('aria-expanded', open ? 'true' : 'false');
             const svg = b.querySelector('.kt-chevron');
             if (svg) svg.classList.toggle('rotate-90', open);
           });
-        }
+        };
 
         tree.addEventListener('click', (e) => {
           const target = e.target;
@@ -361,7 +115,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
 
           const toggleAll = target.closest('[data-kt-toggle-all]');
           if (toggleAll) {
-            const nodes = Array.from(tree.querySelectorAll('[data-kt-node]'));
+            const nodes = Array.from(tree.querySelectorAll<HTMLElement>('[data-kt-node]'));
             const anyClosed = nodes.some((n) => n.dataset.ktOpen !== 'true');
             nodes.forEach((n) => {
               const key = n.dataset.ktNode;
@@ -374,7 +128,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
           if (branchBtn) {
             const key = branchBtn.getAttribute('data-kt-branch');
             if (!key) return;
-            const node = tree.querySelector(`[data-kt-node="${CSS.escape(key)}"]`);
+            const node = tree.querySelector<HTMLElement>(`[data-kt-node="${CSS.escape(key)}"]`);
             const isOpen = node?.dataset.ktOpen === 'true';
             setNodeOpen(key, !isOpen);
             return;
@@ -391,11 +145,11 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
         });
 
         // Quick directory search filter inside Knowledge Tree
-        const filterInput = tree.querySelector('[data-kt-filter-input]');
+        const filterInput = tree.querySelector<HTMLInputElement>('[data-kt-filter-input]');
         if (filterInput) {
-          const allNodes = Array.from(tree.querySelectorAll('[data-kt-node]'));
-          const allLeaves = Array.from(tree.querySelectorAll('[data-kt-leaf]'));
-          let savedOpenState = null;
+          const allNodes = Array.from(tree.querySelectorAll<HTMLElement>('[data-kt-node]'));
+          const allLeaves = Array.from(tree.querySelectorAll<HTMLElement>('[data-kt-leaf]'));
+          let savedOpenState: Map<string, boolean> | null = null;
 
           filterInput.addEventListener('input', () => {
             const q = (filterInput.value || '').trim().toLowerCase();
@@ -411,7 +165,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
             if (!savedOpenState) {
               savedOpenState = new Map();
               allNodes.forEach((n) => {
-                if (n.dataset.ktNode) savedOpenState.set(n.dataset.ktNode, n.dataset.ktOpen === 'true');
+                if (n.dataset.ktNode) savedOpenState!.set(n.dataset.ktNode, n.dataset.ktOpen === 'true');
               });
             }
             allLeaves.forEach((a) => {
@@ -432,8 +186,8 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
         }
 
         // Auto-center active article leaf inside the tree scroll box (never scrolls window!)
-        const scrollNav = tree.querySelector('.kt-scroll');
-        const activeLeaf = tree.querySelector('[data-kt-leaf].font-semibold');
+        const scrollNav = tree.querySelector<HTMLElement>('.kt-scroll');
+        const activeLeaf = tree.querySelector<HTMLElement>('[data-kt-leaf].font-semibold');
         if (scrollNav && activeLeaf) {
           requestAnimationFrame(() => {
             const navRect = scrollNav.getBoundingClientRect();
@@ -445,7 +199,7 @@ function hasActiveSlug(node: TreeNode, slug: string): boolean {
           });
         }
       });
-    }
+    };
 
     document.addEventListener('astro:page-load', initKnowledgeTrees);
     initKnowledgeTrees();

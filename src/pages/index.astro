@@ -25,9 +25,29 @@ const kindLabels: Record<string, string> = {
   diary: '日记',
   album: '相册',
 };
+
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteConfig.title,
+    url: siteConfig.siteUrl,
+    description: siteConfig.bio,
+    inLanguage: 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: siteConfig.author,
+    alternateName: siteConfig.handle,
+    url: siteConfig.siteUrl,
+    image: new URL(siteConfig.avatar, siteConfig.siteUrl).href,
+    sameAs: [siteConfig.social.github].filter(Boolean),
+  },
+];
 ---
 
-<BaseLayout>
+<BaseLayout jsonLd={homeJsonLd}>
   <!-- HERO: Clean Identity + Minimalist Interactive Vector Art Stage -->
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-12">
     <!-- Left Identity Card -->
@@ -345,12 +365,12 @@ const kindLabels: Record<string, string> = {
   </section>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_HOME_BOOTED__) return;
     window.__SENRIZAN_HOME_BOOTED__ = true;
 
-    function bindHomeMorph() {
+    const bindHomeMorph = () => {
       const trigger = () => {
         if (typeof window.triggerSenrizanMorph === 'function') {
           window.triggerSenrizanMorph();
@@ -367,7 +387,7 @@ const kindLabels: Record<string, string> = {
           }
         });
       }
-    }
+    };
 
     document.addEventListener('astro:page-load', bindHomeMorph);
     bindHomeMorph();

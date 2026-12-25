@@ -285,12 +285,10 @@ export function flattenKnowledgeTree(nodes: TreeNode[]): TreeLeaf[] {
   return out;
 }
 
-export function getTreeNeighbors(
-  posts: PostEntry[],
+export function getTreeNeighborsFromFlat(
+  flat: TreeLeaf[],
   currentId: string,
 ): { prev: TreeLeaf | null; next: TreeLeaf | null; sameSectionPrev: boolean; sameSectionNext: boolean } {
-  const tree = buildKnowledgeTree(posts);
-  const flat = flattenKnowledgeTree(tree);
   const idx = flat.findIndex((p) => p.id === currentId);
   if (idx === -1) {
     return { prev: null, next: null, sameSectionPrev: false, sameSectionNext: false };
@@ -304,4 +302,13 @@ export function getTreeNeighbors(
     sameSectionPrev: Boolean(prev && prev.categoryKey === cur.categoryKey),
     sameSectionNext: Boolean(next && next.categoryKey === cur.categoryKey),
   };
+}
+
+export function getTreeNeighbors(
+  posts: PostEntry[],
+  currentId: string,
+): { prev: TreeLeaf | null; next: TreeLeaf | null; sameSectionPrev: boolean; sameSectionNext: boolean } {
+  const tree = buildKnowledgeTree(posts);
+  const flat = flattenKnowledgeTree(tree);
+  return getTreeNeighborsFromFlat(flat, currentId);
 }

@@ -67,7 +67,14 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
       </a>
     </div>
 
-    <article class="term-panel-accent rounded-lg p-6 sm:p-8 space-y-6">
+    <article class="term-panel-accent rounded-lg p-6 sm:p-8 space-y-6" data-pagefind-body>
+      <div class="hidden" aria-hidden="true">
+        <span data-pagefind-filter="type[data-v]" data-v="log"></span>
+        <span data-pagefind-meta="type[data-v]" data-v="log"></span>
+        <span data-pagefind-meta="slug[data-v]" data-v={entry.id}></span>
+        <span data-pagefind-meta="title[data-v]" data-v={entry.data.title}></span>
+        <span data-pagefind-meta="date[data-v]" data-v={fmtDateTime(entry.data.date).slice(0, 10)}></span>
+      </div>
       <header class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-dim)]">
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -153,6 +160,7 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
       {(prev || next) && (
         <nav
           aria-label="上下条纪录"
+          data-pagefind-ignore
           class="pt-6 border-t border-[var(--border-dim)] grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
           {prev ? (
@@ -182,145 +190,25 @@ const meta = kindMeta[entry.data.kind] ?? { label: entry.data.kind, code: 'LOG' 
         </nav>
       )}
 
-      <GiscusComments />
+      <div data-pagefind-ignore>
+        <GiscusComments />
+      </div>
     </article>
   </section>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  import { enhanceProseContainer } from '@/scripts/prose-enhance';
+
+  (() => {
     if (window.__SENRIZAN_LOG_DETAIL_BOOTED__) return;
     window.__SENRIZAN_LOG_DETAIL_BOOTED__ = true;
 
-    function initLogDetail() {
-      // Terminal header bar + pinned COPY button on code blocks
-      document.querySelectorAll('#log-prose pre').forEach((pre) => {
-        if (pre.dataset.copyBound === '1') return;
-        pre.dataset.copyBound = '1';
-        if (pre.parentElement?.classList.contains('code-term-frame')) return;
-
-        const frame = document.createElement('div');
-        frame.className = 'code-term-frame';
-        Array.from(pre.attributes).forEach((attr) => {
-          if (
-            attr.name.startsWith('data-md-') ||
-            attr.name.startsWith('data-lle') ||
-            attr.name.startsWith('data-src')
-          ) {
-            frame.setAttribute(attr.name, attr.value);
-          }
-        });
-
-        const bar = document.createElement('div');
-        bar.className = 'code-term-bar';
-
-        const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 min-w-0';
-        const dots = document.createElement('span');
-        dots.className = 'code-term-dots';
-        dots.innerHTML =
-          '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
-        const langEl = document.createElement('span');
-        const rawLang =
-          pre.getAttribute('data-language') ||
-          (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
-        langEl.textContent = (rawLang || 'text').toUpperCase();
-        langEl.className = 'truncate opacity-85 tracking-wider';
-        left.appendChild(dots);
-        left.appendChild(langEl);
-
-        const lineEls = pre.querySelectorAll('.line');
-        const lineCount =
-          lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
-        const isLong = lineCount > 30;
-
-        const actions = document.createElement('div');
-        actions.className = 'flex items-center gap-1.5 shrink-0';
-
-        let toggleBtn = null;
-        let footBtn = null;
-        const syncCollapse = () => {
-          const collapsed = frame.classList.contains('is-collapsed');
-          if (toggleBtn) {
-            toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
-            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          }
-          if (footBtn) {
-            footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
-            footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          }
-        };
-
-        if (isLong) {
-          frame.classList.add('is-collapsed');
-          toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button';
-          toggleBtn.className = 'code-term-toggle shrink-0';
-          toggleBtn.addEventListener('click', () => {
-            frame.classList.toggle('is-collapsed');
-            syncCollapse();
-          });
-          actions.appendChild(toggleBtn);
-        }
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'COPY';
-        btn.className = 'code-term-copy shrink-0';
-        let copyTimer = 0;
-        btn.addEventListener('click', async () => {
-          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
-          try {
-            await navigator.clipboard.writeText(code);
-            clearTimeout(copyTimer);
-            btn.textContent = 'COPIED ✓';
-            copyTimer = setTimeout(() => {
-              btn.textContent = 'COPY';
-            }, 1500);
-          } catch {
-            btn.textContent = 'ERR';
-          }
-        });
-
-        actions.appendChild(btn);
-        bar.appendChild(left);
-        bar.appendChild(actions);
-
-        pre.parentNode?.insertBefore(frame, pre);
-        frame.appendChild(bar);
-        frame.appendChild(pre);
-
-        if (isLong) {
-          footBtn = document.createElement('button');
-          footBtn.type = 'button';
-          footBtn.className = 'code-term-expand-foot';
-          footBtn.addEventListener('click', () => {
-            frame.classList.toggle('is-collapsed');
-            syncCollapse();
-          });
-          frame.appendChild(footBtn);
-          syncCollapse();
-        }
-      });
-
-      // Responsive table wrapper
-      document.querySelectorAll('#log-prose > table').forEach((tbl) => {
-        if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'prose-table-wrap';
-        Array.from(tbl.attributes).forEach((attr) => {
-          if (
-            attr.name.startsWith('data-md-') ||
-            attr.name.startsWith('data-lle') ||
-            attr.name.startsWith('data-src')
-          ) {
-            wrap.setAttribute(attr.name, attr.value);
-          }
-        });
-        tbl.parentNode?.insertBefore(wrap, tbl);
-        wrap.appendChild(tbl);
-      });
-    }
+    const initLogDetail = () => {
+      const prose = document.getElementById('log-prose');
+      if (!prose) return;
+      enhanceProseContainer(prose);
+    };
 
     document.addEventListener('astro:page-load', initLogDetail);
     initLogDetail();

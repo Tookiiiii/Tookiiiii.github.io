@@ -76,13 +76,13 @@ desc: "${siteConfig.bio}"`}</pre>
   </section>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_FRIENDS_BOOTED__) return;
     window.__SENRIZAN_FRIENDS_BOOTED__ = true;
 
-    function bindFriendAvatars() {
-      document.querySelectorAll('.friend-avatar').forEach((img) => {
+    const bindFriendAvatars = () => {
+      document.querySelectorAll<HTMLImageElement>('.friend-avatar').forEach((img) => {
         if (img.dataset.bound) return;
         img.dataset.bound = '1';
         const applyFallback = () => {
@@ -97,7 +97,7 @@ desc: "${siteConfig.bio}"`}</pre>
         }
         img.addEventListener('error', applyFallback, { once: true });
       });
-    }
+    };
 
     document.addEventListener('astro:page-load', bindFriendAvatars);
     bindFriendAvatars();

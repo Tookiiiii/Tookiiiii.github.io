@@ -146,13 +146,13 @@ import { projectsData } from '@/data/projects';
   </section>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_ABOUT_BOOTED__) return;
     window.__SENRIZAN_ABOUT_BOOTED__ = true;
 
-    function bindCopyButtons() {
-      document.querySelectorAll('.copy-btn').forEach((btn) => {
+    const bindCopyButtons = () => {
+      document.querySelectorAll<HTMLElement>('.copy-btn').forEach((btn) => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
         const val = btn.dataset.copy || '';
@@ -162,15 +162,15 @@ import { projectsData } from '@/data/projects';
         btn.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(val);
-            clearTimeout(resetTimer);
+            window.clearTimeout(resetTimer);
             btn.textContent = `${val} [COPIED ✓]`;
-            resetTimer = setTimeout(() => {
+            resetTimer = window.setTimeout(() => {
               btn.textContent = orig;
             }, 1500);
           } catch {}
         });
       });
-    }
+    };
 
     document.addEventListener('astro:page-load', bindCopyButtons);
     bindCopyButtons();

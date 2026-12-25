@@ -132,6 +132,10 @@ html[data-theme="dark"][data-ren-doppel="true"] {
   --bg-header: rgba(8, 5, 14, 0.95);
   --bg-ticker: rgba(10, 6, 18, 0.96);
   --bg-footer: rgba(7, 5, 12, 0.95);
+  --bg-panel: rgba(14, 9, 22, 0.91);
+  --bg-panel-accent: rgba(14, 9, 22, 0.95);
+  --bg-panel-solid: #100a1a;
+  --cover-fade: #0c0714;
   --bg-viewport: radial-gradient(circle at 50% 50%, rgba(8, 5, 14, 0.06) 0%, rgba(8, 5, 14, 0.30) 100%);
   --bg-code: #0b0714;
   --border-dim: rgba(192, 132, 252, 0.22);
@@ -141,6 +145,7 @@ html[data-theme="dark"][data-ren-doppel="true"] {
   --accent-bright: #d8b4fe;
   --accent-soft: #f3e8ff;
   --accent-rgb: 192, 132, 252;
+  --text-muted: #a695c4;
   --grid-line: rgba(192, 132, 252, 0.05);
 }
 
@@ -301,6 +306,14 @@ html[data-theme-vt="1"]::view-transition-new(root) {
 }
 
 /* 无封面文章统一蓝图底纹头 */
+.pf-match-mark {
+  background: rgba(var(--accent-rgb), 0.22);
+  color: var(--accent-bright);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 600;
+}
+
 .post-blueprint-cover {
   background-color: var(--bg-subtle);
   background-image:

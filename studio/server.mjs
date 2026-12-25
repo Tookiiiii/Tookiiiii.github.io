@@ -449,12 +449,19 @@ const server = http.createServer(async (req, res) => {
       const nextSlug = safeSlug(slug || data?.title);
       const oldFile = originalSlug ? resolveExistingEntryPath(dir, originalSlug) : null;
       const existingNext = resolveExistingEntryPath(dir, nextSlug);
-      const ext = oldFile ? path.extname(oldFile) : existingNext ? path.extname(existingNext) : '.md';
+      if (existingNext && (!oldFile || path.resolve(existingNext) !== path.resolve(oldFile))) {
+        return sendJson(
+          res,
+          { error: `Slug "${nextSlug}" 已存在，请更换 Slug 后再保存，避免覆盖现有内容` },
+          409,
+        );
+      }
+      const ext = oldFile ? path.extname(oldFile) : '.md';
       const target = path.join(dir, `${nextSlug}${ext}`);
+      fs.writeFileSync(target, serializeFrontmatter(data || {}, body || ''), 'utf8');
       if (oldFile && path.resolve(oldFile) !== path.resolve(target) && fs.existsSync(oldFile)) {
         fs.unlinkSync(oldFile);
       }
-      fs.writeFileSync(target, serializeFrontmatter(data || {}, body || ''), 'utf8');
       return sendJson(res, { ok: true, slug: nextSlug });
     }
 

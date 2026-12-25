@@ -34,31 +34,30 @@ const configured = Boolean(repoId && categoryId);
     <div class="term-panel rounded-md p-5 space-y-2.5 text-xs text-[var(--text-body)]">
       <div class="font-term text-[var(--accent)]">STATUS://GISCUS_AWAITING_IDS</div>
       <p class="leading-relaxed">
-        Giscus 评论组件已接入！只需在本地控制台「⚙️ 站点与小注释」填入 <code class="font-term text-[var(--accent-soft)]">data-repo-id</code> 与 <code class="font-term text-[var(--accent-soft)]">data-category-id</code> 即可开启。
+        Giscus 评论组件已接入！只需在本地控制台「⚙️ 站点与小人 AI」填入 <code class="font-term text-[var(--accent-soft)]">data-repo-id</code> 与 <code class="font-term text-[var(--accent-soft)]">data-category-id</code> 即可开启。
       </p>
     </div>
   )}
 </section>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_GISCUS_BOOTED__) return;
     window.__SENRIZAN_GISCUS_BOOTED__ = true;
 
-    function getGiscusTheme() {
-      return document.documentElement.dataset.theme === 'dark' ? 'transparent_dark' : 'light';
-    }
+    const getGiscusTheme = () =>
+      document.documentElement.dataset.theme === 'dark' ? 'transparent_dark' : 'light';
 
-    function syncGiscusTheme() {
-      const iframe = document.querySelector('iframe.giscus-frame');
+    const syncGiscusTheme = () => {
+      const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
       if (!iframe || !iframe.contentWindow) return;
       iframe.contentWindow.postMessage(
         { giscus: { setConfig: { theme: getGiscusTheme() } } },
         'https://giscus.app',
       );
-    }
+    };
 
-    function mountGiscus() {
+    const mountGiscus = () => {
       const mount = document.getElementById('giscus-mount');
       if (!mount || mount.dataset.loaded === '1') return;
       mount.dataset.loaded = '1';
@@ -81,7 +80,7 @@ const configured = Boolean(repoId && categoryId);
       s.setAttribute('data-lang', mount.dataset.lang || 'zh-CN');
       s.setAttribute('data-loading', 'lazy');
       mount.appendChild(s);
-    }
+    };
 
     window.addEventListener('senrizan:theme', syncGiscusTheme);
     document.addEventListener('astro:page-load', mountGiscus);

@@ -178,14 +178,14 @@ const getExcerpt = (summary: string, body?: string) => {
   </section>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_LOGS_LIST_BOOTED__) return;
     window.__SENRIZAN_LOGS_LIST_BOOTED__ = true;
 
-    function initLogsFilter() {
-      const btns = Array.from(document.querySelectorAll('.log-kind-btn'));
-      const entries = Array.from(document.querySelectorAll('.log-entry'));
+    const initLogsFilter = () => {
+      const btns = Array.from(document.querySelectorAll<HTMLElement>('.log-kind-btn'));
+      const entries = Array.from(document.querySelectorAll<HTMLElement>('.log-entry'));
       const countEl = document.getElementById('logs-count');
 
       btns.forEach((btn) => {
@@ -208,7 +208,7 @@ const getExcerpt = (summary: string, body?: string) => {
           if (countEl) countEl.textContent = String(visible);
         });
       });
-    }
+    };
 
     document.addEventListener('astro:page-load', initLogsFilter);
     initLogsFilter();

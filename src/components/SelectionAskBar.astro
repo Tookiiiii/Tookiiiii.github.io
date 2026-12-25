@@ -37,8 +37,8 @@
   </button>
 </div>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_SEL_ASK_BOOTED__) return;
     window.__SENRIZAN_SEL_ASK_BOOTED__ = true;
 
@@ -47,22 +47,20 @@
     let hideTimer = 0;
     let shownScrollY = 0;
 
-    function getBar() {
-      return document.getElementById('selection-ask-bar');
-    }
+    const getBar = () => document.getElementById('selection-ask-bar');
 
-    function hideBar() {
+    const hideBar = () => {
       const bar = getBar();
       if (bar) bar.classList.add('hidden');
       selectedText = '';
-    }
+    };
 
-    function getPageTitle() {
+    const getPageTitle = () => {
       const h1 = document.querySelector('main h1');
       return (h1?.textContent || document.title || '').trim();
-    }
+    };
 
-    function positionAndShow(range) {
+    const positionAndShow = (range: Range) => {
       const bar = getBar();
       if (!bar) return;
       const rect = range.getBoundingClientRect();
@@ -78,9 +76,9 @@
       bar.style.left = `${Math.round(left)}px`;
       bar.style.top = `${Math.round(top)}px`;
       shownScrollY = window.scrollY;
-    }
+    };
 
-    function checkSelection() {
+    const checkSelection = () => {
       if (
         document.body.classList.contains('lle-editing') ||
         document.querySelector('#lle-toggle-edit.active')
@@ -101,7 +99,7 @@
       const range = sel.getRangeAt(0);
       const ancestor =
         range.commonAncestorContainer.nodeType === 1
-          ? range.commonAncestorContainer
+          ? (range.commonAncestorContainer as Element)
           : range.commonAncestorContainer.parentElement;
       if (!ancestor || !ancestor.closest('#article-prose, #log-prose')) {
         hideBar();
@@ -113,9 +111,9 @@
       }
       selectedText = text;
       positionAndShow(range);
-    }
+    };
 
-    function bindButtons() {
+    const bindButtons = () => {
       const bar = getBar();
       if (!bar || bar.dataset.bound === '1') return;
       bar.dataset.bound = '1';
@@ -185,30 +183,30 @@
         if (!selectedText) return;
         try {
           await navigator.clipboard.writeText(selectedText);
-          clearTimeout(copyResetTimer);
+          window.clearTimeout(copyResetTimer);
           copyBtn.textContent = '已复制 ✓';
-          copyResetTimer = setTimeout(() => {
+          copyResetTimer = window.setTimeout(() => {
             copyBtn.textContent = '复制';
             hideBar();
           }, 700);
         } catch {}
       });
-    }
+    };
 
     document.addEventListener('selectionchange', () => {
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => {
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => {
         const sel = window.getSelection();
         if (!sel || sel.isCollapsed) hideBar();
       }, 120);
     });
     document.addEventListener('mouseup', () => {
-      clearTimeout(checkTimer);
-      checkTimer = setTimeout(checkSelection, 30);
+      window.clearTimeout(checkTimer);
+      checkTimer = window.setTimeout(checkSelection, 30);
     });
     document.addEventListener('touchend', () => {
-      clearTimeout(checkTimer);
-      checkTimer = setTimeout(checkSelection, 160);
+      window.clearTimeout(checkTimer);
+      checkTimer = window.setTimeout(checkSelection, 160);
     });
     document.addEventListener(
       'scroll',

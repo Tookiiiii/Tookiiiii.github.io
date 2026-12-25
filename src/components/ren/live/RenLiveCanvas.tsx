@@ -44,6 +44,47 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
     }
 
     const headCenterRef = useRef<{ x: number; y: number } | null>(null);
+    const [reducedMotion, setReducedMotion] = useState(false);
+
+    useEffect(() => {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const sync = () => setReducedMotion(mq.matches);
+      sync();
+      if (typeof mq.addEventListener === "function") {
+        mq.addEventListener("change", sync);
+        return () => mq.removeEventListener("change", sync);
+      }
+      return undefined;
+    }, []);
+
+    const drawStaticFrame = React.useCallback(() => {
+      const canvas = canvasRef.current;
+      const rRig = rigsRef.current.r;
+      const dir = directorRef.current;
+      if (!canvas || !rRig || !dir) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
+      const targetW = Math.round(LIVE_CANVAS_W * dpr);
+      const targetH = Math.round(LIVE_CANVAS_H * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      dir.stepAndRender(
+        ctx,
+        {
+          r: rRig,
+          s: rigsRef.current.s,
+          m: rigsRef.current.m,
+          d: rigsRef.current.d,
+        },
+        0.016
+      );
+    }, []);
 
     const refreshHeadCenter = React.useCallback(() => {
       const el = containerRef.current;
@@ -73,15 +114,27 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
     // Sync animation transitions into the real-time director (with 185ms skeletal crossfade)
     useEffect(() => {
       directorRef.current?.setAnimation(anim, true);
+      if (reducedMotion) {
+        drawStaticFrame();
+      }
       // Prioritize on-demand loading if user triggers special form before idle preload completes
       if (anim === "shadow_wait" && !rigsRef.current.s) {
-        loadRig("s").then((rig) => { rigsRef.current.s = rig; }).catch(() => {});
+        loadRig("s").then((rig) => {
+          rigsRef.current.s = rig;
+          if (reducedMotion) drawStaticFrame();
+        }).catch(() => {});
       } else if ((anim === "clover_blessing" || anim === "stretch_refresh" || anim === "star_wish") && !rigsRef.current.m) {
-        loadRig("m").then((rig) => { rigsRef.current.m = rig; }).catch(() => {});
+        loadRig("m").then((rig) => {
+          rigsRef.current.m = rig;
+          if (reducedMotion) drawStaticFrame();
+        }).catch(() => {});
       } else if (anim.startsWith("doppel_") && !rigsRef.current.d) {
-        loadRig("d").then((rig) => { rigsRef.current.d = rig; }).catch(() => {});
+        loadRig("d").then((rig) => {
+          rigsRef.current.d = rig;
+          if (reducedMotion) drawStaticFrame();
+        }).catch(() => {});
       }
-    }, [anim, animNonce]);
+    }, [anim, animNonce, reducedMotion, drawStaticFrame]);
 
     // Load core r rig immediately, then serially warm up m -> s -> d during browser idle time
     useEffect(() => {
@@ -108,7 +161,10 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           if (!rigsRef.current[id]) {
             try {
               const rig = await loadRig(id);
-              if (alive) rigsRef.current[id] = rig;
+              if (alive) {
+                rigsRef.current[id] = rig;
+                if (reducedMotion) drawStaticFrame();
+              }
             } catch {
               // ignore optional rig warmup failure
             }
@@ -124,6 +180,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           rigsRef.current.r = rRig;
           setReady(true);
           refreshHeadCenter();
+          if (reducedMotion) drawStaticFrame();
           bgTimer = setTimeout(() => {
             if (!alive) return;
             scheduleIdle(() => {
@@ -140,10 +197,14 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           win.cancelIdleCallback(idleId);
         }
       };
-    }, [refreshHeadCenter]);
+    }, [refreshHeadCenter, reducedMotion, drawStaticFrame]);
 
     // Global gentle cursor Look-At tracking (zero layout reads during pointermove!)
     useEffect(() => {
+      if (reducedMotion) {
+        directorRef.current?.lifelike.setTargetLook(0, 0);
+        return undefined;
+      }
       refreshHeadCenter();
       const onMove = (e: PointerEvent) => {
         const dir = directorRef.current;
@@ -169,9 +230,9 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
         window.removeEventListener("resize", refreshHeadCenter);
         document.removeEventListener("mouseleave", onLeave);
       };
-    }, [refreshHeadCenter]);
+    }, [refreshHeadCenter, reducedMotion]);
 
-    // Native 60/120fps HiDPI render loop
+    // Native 60/120fps HiDPI render loop (paused to single static frame under prefers-reduced-motion)
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -182,6 +243,11 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
       canvas.width = Math.round(LIVE_CANVAS_W * dpr);
       canvas.height = Math.round(LIVE_CANVAS_H * dpr);
+
+      if (reducedMotion) {
+        drawStaticFrame();
+        return undefined;
+      }
 
       let rafId = 0;
       let lastTs = performance.now();
@@ -216,7 +282,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
 
       rafId = window.requestAnimationFrame(frame);
       return () => window.cancelAnimationFrame(rafId);
-    }, []);
+    }, [reducedMotion, drawStaticFrame]);
 
     return (
       <canvas

@@ -51,27 +51,30 @@
   </div>
 </div>
 
-<script is:inline>
-  (function () {
+<script>
+  (() => {
     if (window.__SENRIZAN_LB_BOOTED__) return;
     window.__SENRIZAN_LB_BOOTED__ = true;
 
-    let items = [];
-    let currentIdx = 0;
-
-    function getEls() {
-      return {
-        root: document.getElementById('senrizan-lightbox'),
-        img: document.getElementById('lb-img'),
-        cap: document.getElementById('lb-caption'),
-        counter: document.getElementById('lb-counter'),
-        prev: document.getElementById('lb-prev-btn'),
-        next: document.getElementById('lb-next-btn'),
-        close: document.getElementById('lb-close-btn'),
-      };
+    interface LightboxItem {
+      src: string;
+      caption: string;
     }
 
-    function renderCurrent() {
+    let items: LightboxItem[] = [];
+    let currentIdx = 0;
+
+    const getEls = () => ({
+      root: document.getElementById('senrizan-lightbox'),
+      img: document.getElementById('lb-img'),
+      cap: document.getElementById('lb-caption'),
+      counter: document.getElementById('lb-counter'),
+      prev: document.getElementById('lb-prev-btn'),
+      next: document.getElementById('lb-next-btn'),
+      close: document.getElementById('lb-close-btn'),
+    });
+
+    const renderCurrent = () => {
       const { img, cap, counter, prev, next } = getEls();
       const item = items[currentIdx];
       if (!img || !item) return;
@@ -82,30 +85,30 @@
       if (counter) counter.textContent = hasMany ? `${currentIdx + 1} / ${items.length}` : '';
       if (prev) prev.classList.toggle('hidden', !hasMany);
       if (next) next.classList.toggle('hidden', !hasMany);
-    }
+    };
 
-    function openAt(list, idx) {
+    const openAt = (list: LightboxItem[], idx: number) => {
       const { root } = getEls();
       if (!root || !list.length) return;
       items = list;
       currentIdx = Math.max(0, Math.min(list.length - 1, idx));
       renderCurrent();
       root.classList.remove('hidden');
-    }
+    };
 
-    function closeLb() {
+    const closeLb = () => {
       const { root, img } = getEls();
       if (root) root.classList.add('hidden');
       if (img) img.removeAttribute('src');
-    }
+    };
 
-    function step(delta) {
+    const step = (delta: number) => {
       if (items.length <= 1) return;
       currentIdx = (currentIdx + delta + items.length) % items.length;
       renderCurrent();
-    }
+    };
 
-    function bindShell() {
+    const bindShell = () => {
       const { root, prev, next, close } = getEls();
       if (!root || root.dataset.bound === '1') return;
       root.dataset.bound = '1';
@@ -121,27 +124,33 @@
         e.stopPropagation();
         step(1);
       });
-    }
+    };
 
-    function bindPageImages() {
+    const bindPageImages = () => {
       bindShell();
-      const galleryList = [];
-      const triggers = Array.from(document.querySelectorAll('.lightbox-trigger'));
-      triggers.forEach((btn) => {
-        const src = btn.getAttribute('data-lightbox-src');
-        if (!src) return;
-        galleryList.push({
-          src,
-          caption: btn.getAttribute('data-lightbox-caption') || '',
-        });
-      });
-      triggers.forEach((btn, idx) => {
-        if (btn.dataset.lbBound === '1') return;
-        btn.dataset.lbBound = '1';
-        btn.addEventListener('click', () => openAt(galleryList, idx));
+      const triggers = Array.from(document.querySelectorAll<HTMLElement>('.lightbox-trigger'));
+      const galleryEntries = triggers
+        .map((btn) => {
+          const src = btn.getAttribute('data-lightbox-src');
+          if (!src) return null;
+          return {
+            el: btn,
+            src,
+            caption: btn.getAttribute('data-lightbox-caption') || '',
+          };
+        })
+        .filter((it): it is { el: HTMLElement; src: string; caption: string } => Boolean(it));
+      const galleryList: LightboxItem[] = galleryEntries.map(({ src, caption }) => ({
+        src,
+        caption,
+      }));
+      galleryEntries.forEach((entry, idx) => {
+        if (entry.el.dataset.lbBound === '1') return;
+        entry.el.dataset.lbBound = '1';
+        entry.el.addEventListener('click', () => openAt(galleryList, idx));
       });
 
-      const proseImgs = Array.from(document.querySelectorAll('#article-prose img, #log-prose img'));
+      const proseImgs = Array.from(document.querySelectorAll<HTMLImageElement>('#article-prose img, #log-prose img'));
       const proseList = proseImgs
         .map((img) => ({
           el: img,
@@ -161,7 +170,7 @@
           );
         });
       });
-    }
+    };
 
     document.addEventListener('keydown', (e) => {
       const { root } = getEls();

@@ -12,11 +12,13 @@ export async function GET(context: APIContext) {
     title: siteConfig.title,
     description: siteConfig.bio,
     site: context.site ?? siteConfig.siteUrl,
+    trailingSlash: false,
     items: posts.map((post) => ({
       title: post.data.title,
       pubDate: post.data.date,
       description: post.data.description,
-      link: `/posts/${post.id}/`,
+      categories: [post.data.category, ...post.data.tags].filter(Boolean),
+      link: `/posts/${post.id}`,
     })),
   });
 }

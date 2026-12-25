@@ -4,11 +4,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import GiscusComments from '@/components/GiscusComments.astro';
 import KnowledgeTree from '@/components/KnowledgeTree.astro';
 import KatexStyles from '@/components/KatexStyles.astro';
+import { siteConfig } from '@/config/site';
 import {
   buildKnowledgeTree,
+  flattenKnowledgeTree,
   getCategoryBreadcrumb,
   getCategoryKey,
-  getTreeNeighbors,
+  getTreeNeighborsFromFlat,
 } from '@/data/taxonomy';
 
 export async function getStaticPaths() {
@@ -16,8 +18,9 @@ export async function getStaticPaths() {
     (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
   );
   const tree = buildKnowledgeTree(posts);
+  const flat = flattenKnowledgeTree(tree);
   return posts.map((post) => {
-    const neighbors = getTreeNeighbors(posts, post.id);
+    const neighbors = getTreeNeighborsFromFlat(flat, post.id);
     const excludeIds = new Set([post.id, neighbors.prev?.id, neighbors.next?.id].filter(Boolean));
     const postTags = new Set(post.data.tags.map((t) => t.toLowerCase()));
     const postCatKey = getCategoryKey(post.data.category);
@@ -77,6 +80,36 @@ const hasMath = /\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s|\\)\$|\\\[|\\\(|
 
 const fmtDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const siteOrigin = Astro.site ?? new URL(siteConfig.siteUrl);
+const canonicalUrl = new URL(`/posts/${post.id}`, siteOrigin).href;
+const categoryLabelPath = breadcrumbs.map((c) => c.label).join(' / ');
+const articleJsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  ...(post.data.updated ? { dateModified: post.data.updated.toISOString() } : {}),
+  author: {
+    '@type': 'Person',
+    name: siteConfig.author,
+    url: siteConfig.siteUrl,
+  },
+  publisher: {
+    '@type': 'Person',
+    name: siteConfig.title,
+    url: siteConfig.siteUrl,
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonicalUrl,
+  },
+  articleSection: categoryLabelPath,
+  ...(post.data.tags.length > 0 ? { keywords: post.data.tags.join(', ') } : {}),
+  ...(post.data.cover ? { image: new URL(post.data.cover, siteOrigin).href } : {}),
+  inLanguage: 'zh-CN',
+};
 ---
 
 <BaseLayout
@@ -85,6 +118,8 @@ const fmtDate = (d: Date) =>
   image={post.data.cover}
   type="article"
   publishedTime={post.data.date}
+  updatedTime={post.data.updated}
+  jsonLd={articleJsonLd}
   wide
 >
   {hasMath && <KatexStyles />}
@@ -190,15 +225,29 @@ const fmtDate = (d: Date) =>
             </div>
           )}
 
-          <div class="p-6 sm:p-9">
+          <div class="p-6 sm:p-9" data-pagefind-body>
+            <div class="hidden" aria-hidden="true">
+              <span data-pagefind-filter="type[data-v]" data-v="post"></span>
+              <span data-pagefind-meta="type[data-v]" data-v="post"></span>
+              <span data-pagefind-meta="slug[data-v]" data-v={post.id}></span>
+              <span data-pagefind-meta="title[data-v]" data-v={post.data.title}></span>
+              <span data-pagefind-meta="category[data-v]" data-v={categoryLabelPath}></span>
+              <span data-pagefind-meta="date[data-v]" data-v={fmtDate(post.data.date)}></span>
+            </div>
             <!-- Meta Header -->
             <header class="pb-6 mb-7 border-b border-[var(--border-dim)] space-y-3">
               <div class="flex flex-wrap items-center gap-2.5 text-xs text-[var(--text-muted)]">
                 <span class="text-[var(--accent)] font-medium">
-                  {breadcrumbs.map((c) => c.label).join(' / ')}
+                  {categoryLabelPath}
                 </span>
                 <span>·</span>
                 <span class="font-term tabular-nums">{fmtDate(post.data.date)}</span>
+                {post.data.updated && (
+                  <>
+                    <span>·</span>
+                    <span class="font-term tabular-nums">更新于 {fmtDate(post.data.updated)}</span>
+                  </>
+                )}
                 <span>·</span>
                 <span>约 {readMins} 分钟阅读</span>
               </div>
@@ -219,9 +268,12 @@ const fmtDate = (d: Date) =>
               {post.data.tags.length > 0 && (
                 <div class="flex flex-wrap gap-1.5 pt-1">
                   {post.data.tags.map((tag) => (
-                    <span class="font-term text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] bg-[rgba(var(--accent-rgb),0.08)] text-[var(--accent-soft)]">
+                    <a
+                      href={`/posts?tag=${encodeURIComponent(tag)}`}
+                      class="font-term text-[11px] px-2 py-0.5 rounded border border-[var(--border-dim)] bg-[rgba(var(--accent-rgb),0.08)] text-[var(--accent-soft)] hover:border-[var(--border-mid)] hover:text-[var(--accent-bright)] transition-colors"
+                    >
                       #{tag}
-                    </span>
+                    </a>
                   ))}
                 </div>
               )}
@@ -241,6 +293,7 @@ const fmtDate = (d: Date) =>
             {(prev || next) && (
               <nav
                 aria-label="上下篇文章"
+                data-pagefind-ignore
                 class="mt-12 pt-6 border-t border-[var(--border-dim)] grid grid-cols-1 sm:grid-cols-2 gap-3"
               >
                 {prev ? (
@@ -276,7 +329,7 @@ const fmtDate = (d: Date) =>
 
             {/* Pure-Static Related Notes (0 JS, tag & category matched) */}
             {relatedPosts.length > 0 && (
-              <section aria-label="相关文章推荐" class="mt-8 pt-6 border-t border-[var(--border-dim)]/70">
+              <section aria-label="相关文章推荐" data-pagefind-ignore class="mt-8 pt-6 border-t border-[var(--border-dim)]/70">
                 <h2 class="font-term text-xs font-bold tracking-wider text-[var(--text-heading)] mb-3 flex items-center gap-1.5">
                   <span class="text-[var(--accent)]">&gt;_</span>
                   <span>RELATED NOTES</span>
@@ -310,7 +363,9 @@ const fmtDate = (d: Date) =>
               </section>
             )}
 
-            <GiscusComments />
+            <div data-pagefind-ignore>
+              <GiscusComments />
+            </div>
           </div>
         </div>
       </article>
@@ -349,12 +404,14 @@ const fmtDate = (d: Date) =>
   </div>
 </BaseLayout>
 
-<script is:inline>
-  (function () {
+<script>
+  import { enhanceProseContainer } from '@/scripts/prose-enhance';
+
+  (() => {
     if (window.__SENRIZAN_POST_DETAIL_BOOTED__) return;
     window.__SENRIZAN_POST_DETAIL_BOOTED__ = true;
 
-    function initPostDetail() {
+    const initPostDetail = () => {
       if (window.__SENRIZAN_TOC_SCROLL__) {
         window.removeEventListener('scroll', window.__SENRIZAN_TOC_SCROLL__);
         window.__SENRIZAN_TOC_SCROLL__ = null;
@@ -367,138 +424,13 @@ const fmtDate = (d: Date) =>
       const prose = document.getElementById('article-prose');
       if (!prose) return;
 
-      let remeasureScrollLayout = () => {};
+      let remeasureScrollLayout: () => void = () => {};
 
-      // 1. Terminal header bar + pinned COPY button on code blocks (preserves dev data-md/data-lle/data-src attrs)
-      prose.querySelectorAll('pre').forEach((pre) => {
-        if (pre.dataset.copyBound === '1') return;
-        pre.dataset.copyBound = '1';
-        if (pre.parentElement?.classList.contains('code-term-frame')) return;
-
-        const frame = document.createElement('div');
-        frame.className = 'code-term-frame';
-        Array.from(pre.attributes).forEach((attr) => {
-          if (
-            attr.name.startsWith('data-md-') ||
-            attr.name.startsWith('data-lle') ||
-            attr.name.startsWith('data-src')
-          ) {
-            frame.setAttribute(attr.name, attr.value);
-          }
-        });
-
-        const bar = document.createElement('div');
-        bar.className = 'code-term-bar';
-
-        const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 min-w-0';
-        const dots = document.createElement('span');
-        dots.className = 'code-term-dots';
-        dots.innerHTML =
-          '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
-        const langEl = document.createElement('span');
-        const rawLang =
-          pre.getAttribute('data-language') ||
-          (pre.querySelector('code')?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? '');
-        langEl.textContent = (rawLang || 'text').toUpperCase();
-        langEl.className = 'truncate opacity-85 tracking-wider';
-        left.appendChild(dots);
-        left.appendChild(langEl);
-
-        const lineEls = pre.querySelectorAll('.line');
-        const lineCount =
-          lineEls.length || (pre.textContent || '').replace(/\n$/, '').split('\n').length;
-        const isLong = lineCount > 30;
-
-        const actions = document.createElement('div');
-        actions.className = 'flex items-center gap-1.5 shrink-0';
-
-        let toggleBtn = null;
-        let footBtn = null;
-        const syncCollapse = () => {
-          const collapsed = frame.classList.contains('is-collapsed');
-          if (toggleBtn) {
-            toggleBtn.textContent = collapsed ? `展开 (${lineCount} 行)` : '收起';
-            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          }
-          if (footBtn) {
-            footBtn.textContent = `▾ 展开完整代码 (${lineCount} 行)`;
-            footBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          }
-        };
-
-        const toggleLongCode = () => {
-          frame.classList.toggle('is-collapsed');
-          syncCollapse();
-          requestAnimationFrame(() => remeasureScrollLayout());
-        };
-
-        if (isLong) {
-          frame.classList.add('is-collapsed');
-          toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button';
-          toggleBtn.className = 'code-term-toggle shrink-0';
-          toggleBtn.addEventListener('click', toggleLongCode);
-          actions.appendChild(toggleBtn);
-        }
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'COPY';
-        btn.className = 'code-term-copy shrink-0';
-        let copyTimer = 0;
-        btn.addEventListener('click', async () => {
-          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
-          try {
-            await navigator.clipboard.writeText(code);
-            clearTimeout(copyTimer);
-            btn.textContent = 'COPIED ✓';
-            copyTimer = setTimeout(() => {
-              btn.textContent = 'COPY';
-            }, 1500);
-          } catch {
-            btn.textContent = 'ERR';
-          }
-        });
-
-        actions.appendChild(btn);
-        bar.appendChild(left);
-        bar.appendChild(actions);
-
-        pre.parentNode?.insertBefore(frame, pre);
-        frame.appendChild(bar);
-        frame.appendChild(pre);
-
-        if (isLong) {
-          footBtn = document.createElement('button');
-          footBtn.type = 'button';
-          footBtn.className = 'code-term-expand-foot';
-          footBtn.addEventListener('click', toggleLongCode);
-          frame.appendChild(footBtn);
-          syncCollapse();
-        }
-      });
-
-      // 2. Wrap prose tables for full-width desktop layout + clean mobile horizontal scroll
-      prose.querySelectorAll(':scope > table').forEach((tbl) => {
-        if (tbl.parentElement?.classList.contains('prose-table-wrap')) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'prose-table-wrap';
-        Array.from(tbl.attributes).forEach((attr) => {
-          if (
-            attr.name.startsWith('data-md-') ||
-            attr.name.startsWith('data-lle') ||
-            attr.name.startsWith('data-src')
-          ) {
-            wrap.setAttribute(attr.name, attr.value);
-          }
-        });
-        tbl.parentNode?.insertBefore(wrap, tbl);
-        wrap.appendChild(tbl);
-      });
+      // 1 & 2. Shared terminal code frame + ALL responsive table wrappers (incl. nested tables)
+      enhanceProseContainer(prose, () => remeasureScrollLayout());
 
       // 3. Heading # anchor quick-copy links
-      prose.querySelectorAll('h2[id], h3[id]').forEach((h) => {
+      prose.querySelectorAll<HTMLElement>('h2[id], h3[id]').forEach((h) => {
         if (h.querySelector('.heading-anchor')) return;
         const a = document.createElement('a');
         a.href = `#${h.id}`;
@@ -513,9 +445,9 @@ const fmtDate = (d: Date) =>
           history.replaceState(null, '', `#${h.id}`);
           try {
             await navigator.clipboard.writeText(url);
-            clearTimeout(anchorTimer);
+            window.clearTimeout(anchorTimer);
             a.textContent = '✓';
-            anchorTimer = setTimeout(() => {
+            anchorTimer = window.setTimeout(() => {
               a.textContent = '#';
             }, 1200);
           } catch {}
@@ -526,27 +458,27 @@ const fmtDate = (d: Date) =>
       // 4. Reading progress bar + Zero-reflow cached TOC ScrollSpy
       const progressEl = document.getElementById('article-read-progress');
       const tocScrollBox = document.getElementById('article-toc-scroll');
-      const tocLinks = Array.from(document.querySelectorAll('#article-toc-list .toc-link'));
+      const tocLinks = Array.from(document.querySelectorAll<HTMLElement>('#article-toc-list .toc-link'));
       const headings = tocLinks
         .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
-        .filter(Boolean);
+        .filter((h): h is HTMLElement => Boolean(h));
 
       let proseTop = 0;
       let proseHeight = 1;
-      let headingTops = [];
+      let headingTops: number[] = [];
       let lastActiveSlug = '';
       const linkBySlug = new Map(tocLinks.map((a) => [a.getAttribute('data-toc-slug') || '', a]));
 
-      function measureLayout() {
+      const measureLayout = () => {
         const sy = window.scrollY;
         const r = prose.getBoundingClientRect();
         proseTop = r.top + sy;
         proseHeight = Math.max(1, r.height - window.innerHeight * 0.65);
         headingTops = headings.map((h) => h.getBoundingClientRect().top + sy);
-      }
+      };
 
       let rafPending = false;
-      function updateScrollUI() {
+      const updateScrollUI = () => {
         rafPending = false;
         const sy = window.scrollY;
         if (progressEl) {
@@ -586,18 +518,18 @@ const fmtDate = (d: Date) =>
             lastActiveSlug = activeId;
           }
         }
-      }
+      };
 
-      function onScroll() {
+      const onScroll = () => {
         if (rafPending) return;
         rafPending = true;
         requestAnimationFrame(updateScrollUI);
-      }
+      };
 
-      function onResizeOrImg() {
+      const onResizeOrImg = () => {
         measureLayout();
         updateScrollUI();
-      }
+      };
       remeasureScrollLayout = onResizeOrImg;
 
       window.__SENRIZAN_TOC_SCROLL__ = onScroll;
@@ -610,7 +542,7 @@ const fmtDate = (d: Date) =>
 
       measureLayout();
       updateScrollUI();
-    }
+    };
 
     document.addEventListener('astro:page-load', initPostDetail);
     initPostDetail();

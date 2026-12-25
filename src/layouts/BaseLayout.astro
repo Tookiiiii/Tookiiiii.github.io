@@ -19,10 +19,21 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  updatedTime?: Date;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   wide?: boolean;
 }
 
-const { title, description = siteConfig.bio, image, type = 'website', publishedTime, wide = false } = Astro.props;
+const {
+  title,
+  description = siteConfig.bio,
+  image,
+  type = 'website',
+  publishedTime,
+  updatedTime,
+  jsonLd,
+  wide = false,
+} = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const currentPath = Astro.url.pathname;
 const site = Astro.site ?? new URL(siteConfig.siteUrl);
@@ -47,6 +58,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <meta property="og:image" content={ogImage} />
     <meta property="og:locale" content="zh_CN" />
     {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
+    {updatedTime && <meta property="article:modified_time" content={updatedTime.toISOString()} />}
     <meta name="twitter:card" content={twitterCard} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
@@ -55,8 +67,9 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <link rel="icon" type="image/png" href={siteConfig.favicon} />
     <link rel="shortcut icon" href={siteConfig.favicon} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
-    <link rel="preload" href="/ren-live/r.rig.json" as="fetch" crossorigin="anonymous" media="(min-width: 768px)" />
-    <link rel="preload" href="/ren-live/r.atlas.webp" as="image" type="image/webp" media="(min-width: 768px)" />
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
+    )}
     <!-- 首帧零依赖防闪现遮罩：外链 CSS 与 JS 尚未就绪前即以同色纯底隐匿主体（保留真实布局供开屏量测） -->
     <style is:inline>
       html[data-boot-veil="1"] {
@@ -239,8 +252,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
     <!-- 置于静态节点之后：HTML + CSS 就绪即同步起播开屏，无需苦等大体积 module JS 阻塞 DOMContentLoaded -->
     <AsciiLoader />
 
-    <script is:inline>
-      (function () {
+    <script>
+      (() => {
         if (window.__SENRIZAN_ROUTER_HUD__) return;
         window.__SENRIZAN_ROUTER_HUD__ = true;
 
@@ -252,56 +265,57 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           {
             id: 'scan',
             cls: 'run-scan',
-            prep: (p) => `>_ cd ${p}  [SCANNING...]`,
-            done: (p) => `>_ cd ${p}  [SCAN · 200 OK]`,
+            prep: (p: string) => `>_ cd ${p}  [SCANNING...]`,
+            done: (p: string) => `>_ cd ${p}  [SCAN · 200 OK]`,
           },
           {
             id: 'shutter',
             cls: 'run-shutter',
-            prep: (p) => `>_ mount ${p} --rw  [LOCK]`,
-            done: (p) => `>_ mount ${p}  [GATE OPEN]`,
+            prep: (p: string) => `>_ mount ${p} --rw  [LOCK]`,
+            done: (p: string) => `>_ mount ${p}  [GATE OPEN]`,
           },
           {
             id: 'radar',
             cls: 'run-radar',
-            prep: (p) => `>_ ssh tookiii.me${p}  [SYNC]`,
-            done: (p) => `>_ ssh tookiii.me${p}  [LINKED]`,
+            prep: (p: string) => `>_ ssh tookiii.me${p}  [SYNC]`,
+            done: (p: string) => `>_ ssh tookiii.me${p}  [LINKED]`,
           },
           {
             id: 'iris',
             cls: 'run-iris',
-            prep: (p) => `>_ exec ./view ${p}  [INIT]`,
-            done: (p) => `>_ exec ./view ${p}  [READY]`,
+            prep: (p: string) => `>_ exec ./view ${p}  [INIT]`,
+            done: (p: string) => `>_ exec ./view ${p}  [READY]`,
           },
         ];
 
         let fxCursor = 0;
         let currentFx = FX_MODES[0];
         let hideBarTimer = 0;
+        let resetBarTimer = 0;
         let hideCmdTimer = 0;
         let pendingPath = '/';
         let isClientNav = false;
         let vtSlug = '';
 
-        function clearVtNames(rootDoc = document) {
-          rootDoc.querySelectorAll('[style*="view-transition-name"]').forEach((el) => {
+        function clearVtNames(rootDoc: Document = document) {
+          rootDoc.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((el) => {
             el.style.viewTransitionName = '';
           });
         }
 
-        function assignCardVt(card) {
+        function assignCardVt(card: Element | null) {
           if (!card) return;
-          const cov = card.querySelector('[data-vt-cover]');
-          const ttl = card.querySelector('[data-vt-title]');
+          const cov = card.querySelector<HTMLElement>('[data-vt-cover]');
+          const ttl = card.querySelector<HTMLElement>('[data-vt-title]');
           if (cov) cov.style.viewTransitionName = 'active-post-cover';
           if (ttl) ttl.style.viewTransitionName = 'active-post-title';
         }
 
-        function assignArticleVt(rootDoc, slug) {
+        function assignArticleVt(rootDoc: Document, slug: string) {
           if (!slug) return;
           const esc = CSS.escape(slug);
-          const cov = rootDoc.querySelector(`[data-article-cover="${esc}"]`);
-          const ttl = rootDoc.querySelector(`[data-article-title="${esc}"]`);
+          const cov = rootDoc.querySelector<HTMLElement>(`[data-article-cover="${esc}"]`);
+          const ttl = rootDoc.querySelector<HTMLElement>(`[data-article-title="${esc}"]`);
           if (cov) cov.style.viewTransitionName = 'active-post-cover';
           if (ttl) ttl.style.viewTransitionName = 'active-post-title';
         }
@@ -319,14 +333,15 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           true,
         );
 
-        function scrambleText(el, durationMs = 220) {
+        function scrambleText(el: HTMLElement | null, durationMs = 220) {
           if (!el || reducedMotion) return;
           const orig = el.dataset.decodeOrig || el.textContent || '';
           if (!orig.trim() || orig.length > 64) return;
           el.dataset.decodeOrig = orig;
 
           const start = performance.now();
-          function step(now) {
+          function step(now: number) {
+            if (!el) return;
             const p = Math.min(1, (now - start) / durationMs);
             const settled = Math.floor(p * orig.length);
             let out = '';
@@ -351,7 +366,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           document.documentElement.dataset.transitionFx = currentFx.id;
 
           try {
-            pendingPath = ev?.to?.pathname || '/';
+            pendingPath = (ev as Event & { to?: URL }).to?.pathname || '/';
           } catch {
             pendingPath = '/';
           }
@@ -368,7 +383,8 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
           const bar = document.getElementById('route-progress-bar');
           if (bar) {
-            clearTimeout(hideBarTimer);
+            window.clearTimeout(hideBarTimer);
+            window.clearTimeout(resetBarTimer);
             bar.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.1s ease';
             bar.style.opacity = '1';
             bar.style.transform = 'scaleX(0.66)';
@@ -376,25 +392,26 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
           const cmd = document.getElementById('cyber-route-cmd');
           if (cmd && !reducedMotion) {
-            clearTimeout(hideCmdTimer);
+            window.clearTimeout(hideCmdTimer);
             cmd.textContent = currentFx.prep(pendingPath);
             cmd.classList.add('active');
           }
         });
 
         document.addEventListener('astro:before-swap', (ev) => {
-          const nextRoot = ev?.newDocument?.documentElement;
+          const swapEv = ev as Event & { newDocument?: Document };
+          const nextRoot = swapEv.newDocument?.documentElement;
           if (!nextRoot) return;
           nextRoot.dataset.transitionFx = currentFx.id;
           nextRoot.dataset.theme = document.documentElement.dataset.theme || 'light';
           if (document.documentElement.dataset.renDoppel === 'true') {
             nextRoot.dataset.renDoppel = 'true';
           }
-          if (!reducedMotion && vtSlug && ev?.newDocument) {
+          if (!reducedMotion && vtSlug && swapEv.newDocument) {
             const esc = CSS.escape(vtSlug);
-            const toCard = ev.newDocument.querySelector(`a[data-vt-card="${esc}"]`);
+            const toCard = swapEv.newDocument.querySelector(`a[data-vt-card="${esc}"]`);
             if (toCard) assignCardVt(toCard);
-            else assignArticleVt(ev.newDocument, vtSlug);
+            else assignArticleVt(swapEv.newDocument, vtSlug);
           }
         });
 
@@ -407,10 +424,12 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
           const bar = document.getElementById('route-progress-bar');
           if (bar) {
+            window.clearTimeout(hideBarTimer);
+            window.clearTimeout(resetBarTimer);
             bar.style.transform = 'scaleX(1)';
-            hideBarTimer = setTimeout(() => {
+            hideBarTimer = window.setTimeout(() => {
               bar.style.opacity = '0';
-              setTimeout(() => {
+              resetBarTimer = window.setTimeout(() => {
                 bar.style.transition = 'none';
                 bar.style.transform = 'scaleX(0)';
               }, 210);
@@ -427,10 +446,10 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
 
             const cmd = document.getElementById('cyber-route-cmd');
             if (cmd) {
-              clearTimeout(hideCmdTimer);
+              window.clearTimeout(hideCmdTimer);
               cmd.textContent = currentFx.done(location.pathname);
               cmd.classList.add('active');
-              hideCmdTimer = setTimeout(() => {
+              hideCmdTimer = window.setTimeout(() => {
                 cmd.classList.remove('active');
               }, 540);
             }
@@ -442,7 +461,7 @@ const twitterCard = image ? 'summary_large_image' : 'summary';
           vtSlug = '';
           requestAnimationFrame(() => clearVtNames(document));
           if (!isClientNav || reducedMotion) return;
-          const candidates = document.querySelectorAll(
+          const candidates = document.querySelectorAll<HTMLElement>(
             'main .term-panel-accent .font-term, main .term-panel-accent .font-term > span',
           );
           for (const el of candidates) {

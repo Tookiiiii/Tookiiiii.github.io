@@ -176,6 +176,8 @@ export default function RenAssistant() {
 
   const isDoppel =
     anim === "doppel_intro" || anim === "doppel_hover" || anim === "doppel_shock";
+  const isDoppelRef = useRef(false);
+  isDoppelRef.current = isDoppel;
   const isDarkAura = isDoppel || anim === "shadow_wait";
   const showControls = isContainerHovered || showInput || showTheater || isDoppel;
 
@@ -354,6 +356,7 @@ export default function RenAssistant() {
       dizzyLockedUntilRef.current = 0;
       dizzyExtraClicksRef.current = 0;
       pokeTimesRef.current = [];
+      purityRef.current = 0;
       setPurity(0);
 
       if (immediate) {
@@ -406,6 +409,7 @@ export default function RenAssistant() {
     speak(pickRandom(SHOCK_PURIFY_LINES), 4200);
     animTimerRef.current = setTimeout(() => {
       if (!isMountedRef.current) return;
+      purityRef.current = 100;
       setPurity(100);
       playOneShot("reaction");
     }, 1050);
@@ -610,24 +614,22 @@ export default function RenAssistant() {
     const applyMoodResult = (replyText: string, mood: RenMood) => {
       clearTimer(overloadTimerRef);
       if (action === "clover") {
-        if (isDoppel) {
+        if (isDoppelRef.current) {
           purifyFromDoppel();
           setTimeout(() => {
             if (isMountedRef.current) speak(replyText);
           }, 1150);
           return;
         }
-        setPurity((p) => Math.min(100, p + 30));
+        const nextP = Math.min(100, purityRef.current + 30);
+        purityRef.current = nextP;
+        setPurity(nextP);
         speak(replyText);
         return;
       }
 
-      if (mood === "doppel" || hardPrompt) {
-        triggerDoppelSequence(replyText);
-        return;
-      }
       if (mood === "shock") {
-        if (isDoppel) {
+        if (isDoppelRef.current) {
           purifyFromDoppel();
         } else {
           triggerDizzySequence(replyText);
@@ -636,8 +638,21 @@ export default function RenAssistant() {
         speak(replyText);
         return;
       }
+
+      if (isDoppelRef.current) {
+        // Already in Doppel: never replay doppel_intro and never bypass shock/clover purification
+        speak(replyText);
+        return;
+      }
+
+      if (mood === "doppel" || hardPrompt) {
+        triggerDoppelSequence(replyText);
+        return;
+      }
       if (mood === "battle" || isBattlePrompt(userMessage)) {
-        setPurity((p) => Math.max(20, p - 4));
+        const nextP = Math.max(20, purityRef.current - 4);
+        purityRef.current = nextP;
+        setPurity(nextP);
         const battlePool: RenAnimKey[] = ["attackv_full", "staff_spin"];
         const chosen = battlePool[battleIdxRef.current % battlePool.length];
         battleIdxRef.current += 1;
@@ -646,7 +661,9 @@ export default function RenAssistant() {
         return;
       }
       if (isMusicPrompt(userMessage)) {
-        setPurity((p) => Math.min(100, p + 8));
+        const nextP = Math.min(100, purityRef.current + 8);
+        purityRef.current = nextP;
+        setPurity(nextP);
         clearTimer(animTimerRef);
         setAnim("music_vibe");
         setAnimNonce((n) => n + 1);
@@ -661,7 +678,9 @@ export default function RenAssistant() {
         return;
       }
       if (mood === "happy") {
-        setPurity((p) => Math.min(100, p + 10));
+        const nextP = Math.min(100, purityRef.current + 10);
+        purityRef.current = nextP;
+        setPurity(nextP);
         const happyPool: RenAnimKey[] = [
           "twirl_happy",
           "star_wish",
@@ -675,7 +694,9 @@ export default function RenAssistant() {
         return;
       }
       if (mood === "shy") {
-        setPurity((p) => Math.min(100, p + 8));
+        const nextP = Math.min(100, purityRef.current + 8);
+        purityRef.current = nextP;
+        setPurity(nextP);
         const shyPool: RenAnimKey[] = ["shy_peek", "tea_sip", "pet_blush"];
         const chosen = shyPool[shyIdxRef.current % shyPool.length];
         shyIdxRef.current += 1;
@@ -897,8 +918,16 @@ export default function RenAssistant() {
     }
     if (!next) {
       markActivity();
-      playOneShot("app");
-      speak("……我回来啦，有什么需要随时叫我 🍀", 3600);
+      if (isDoppelRef.current || purityRef.current <= 0) {
+        clearTimer(animTimerRef);
+        clearTimer(shadowChainRef);
+        setAnim("doppel_hover");
+        setAnimNonce((n) => n + 1);
+        speak("……还在魔女化状态哦，点右边 ✨ 就能净化我……", 4500);
+      } else {
+        playOneShot("app");
+        speak("……我回来啦，有什么需要随时叫我 🍀", 3600);
+      }
       requestAnimationFrame(() => liveCanvasRef.current?.invalidateBounds());
     }
   };
@@ -1118,7 +1147,7 @@ export default function RenAssistant() {
             <div
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="ren-pop-in hidden sm:flex flex-col items-end gap-1.5 absolute right-full mr-2.5 bottom-0.5 w-[272px] z-30"
+              className="ren-pop-in flex flex-col items-end gap-1.5 absolute right-full mr-2.5 bottom-0.5 w-[272px] z-30"
             >
               {quoteContext && (
                 <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-[var(--border-mid)] bg-[var(--bg-panel-solid)] text-[11px] text-[var(--accent-soft)] shadow-sm">
@@ -1267,60 +1296,6 @@ export default function RenAssistant() {
           )}
         </div>
       </div>
-
-      {/* Mobile-only Chat Input Bar + Optional Quote Context Chip */}
-      {showInput && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          className="ren-pop-in sm:hidden mt-1.5 flex flex-col items-end gap-1.5 w-[min(264px,calc(100vw-1.5rem))] z-30"
-        >
-          {quoteContext && (
-            <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-[var(--border-mid)] bg-[var(--bg-panel-solid)] text-[11px] text-[var(--accent-soft)] shadow-sm">
-              <span className="truncate">
-                📑 引用：「{quoteContext.selection.slice(0, 26)}
-                {quoteContext.selection.length > 26 ? "…" : ""}」
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuoteContext(null)}
-                aria-label="清除引用"
-                className="shrink-0 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer leading-none"
-              >
-                ×
-              </button>
-            </div>
-          )}
-          <form
-            onSubmit={handleChatSubmit}
-            className="p-1.5 rounded-full shadow-[var(--panel-accent-shadow)] flex items-center border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] w-full"
-          >
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setShowInput(false);
-              }}
-              placeholder={quoteContext ? "想问怜关于这段的什么…" : "和怜说点什么…"}
-              className="bg-transparent border-none outline-none text-xs px-3 py-1 w-full text-[var(--text-main)] placeholder-[var(--text-muted)]"
-              disabled={isThinking}
-            />
-            <button
-              type="submit"
-              disabled={isThinking || !inputValue.trim()}
-              aria-label="发送消息"
-              className={`rounded-full px-2.5 py-1 ml-1 text-xs shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
-                isThinking || !inputValue.trim()
-                  ? "bg-[var(--bg-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
-                  : "bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-btn-text)] font-semibold"
-              }`}
-            >
-              发送
-            </button>
-          </form>
-        </div>
-      )}
     </div>
   );
 }

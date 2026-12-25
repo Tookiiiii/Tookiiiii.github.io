@@ -15,6 +15,7 @@ import {
 } from './scripts/local-live-edit-plugin.mjs';
 import { senrizanShikiTransformer } from './scripts/shiki-senrizan-transformer.mjs';
 import { rehypeTerminalCallouts } from './scripts/rehype-terminal-callouts.mjs';
+import { pagefindDevVitePlugin } from './scripts/vite-pagefind-dev.mjs';
 
 const isAstroDev = process.argv.includes('dev');
 
@@ -53,6 +54,8 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: isAstroDev ? [tailwindcss(), localLiveEditVitePlugin()] : [tailwindcss()],
+    plugins: isAstroDev
+      ? [tailwindcss(), localLiveEditVitePlugin(), pagefindDevVitePlugin()]
+      : [tailwindcss()],
   },
 });

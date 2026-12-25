@@ -36,264 +36,42 @@ export type RenAnimKey =
 
 export interface RenSpriteMeta {
   key: RenAnimKey;
-  src: string;
-  width: number;
-  height: number;
-  offsetX: number;
-  offsetY: number;
   durationMs: number;
   loop: boolean;
 }
-
-/** Display scale for regular/shadow/slash animations relative to 496x454 HD WebP (~2.0x Retina density) */
-export const STAND_DISPLAY_SCALE = 250 / 496;
-
-/** Enlarged HD zero-clip standing box (496x454 native -> 250x229 CSS, ~19% larger & crisp) */
-export const STAGE_WIDTH = Math.round(496 * STAND_DISPLAY_SCALE); // 250px
-export const STAGE_HEIGHT = Math.round(454 * STAND_DISPLAY_SCALE); // 229px
 
 /** Tight visual layout box around Ren's actual visible body (x=[64..157], y=[51..202] inside 250x229)
  *  so left speech bubble & right action dock sit snugly beside her while overflow-visible keeps 0-clip VFX! */
 export const STAGE_LAYOUT_WIDTH = 120;
 export const STAGE_LAYOUT_HEIGHT = 172;
-export const STAGE_CROP_X = -52;
-export const STAGE_CROP_Y = -42;
-
-const STAND_SIZE = {
-  width: STAGE_WIDTH,
-  height: STAGE_HEIGHT,
-  offsetX: 0,
-  offsetY: 0,
-};
-
-/** attackv_full (717x789 native, anchorOffsetPx=[-178.18, -129.8]) -> 0.0px boot alignment */
-const SLASH_SIZE = {
-  width: Math.round(717 * STAND_DISPLAY_SCALE), // 361px
-  height: Math.round(789 * STAND_DISPLAY_SCALE), // 398px
-  offsetX: Math.round(-178.18 * STAND_DISPLAY_SCALE), // -90px
-  offsetY: Math.round(-129.8 * STAND_DISPLAY_SCALE), // -65px
-};
-
-/** Uniform Doppel display scale: doppel_intro (601x692) embeds doppel_hover (363x605) at (140, 9) for 0.0px handoff */
-const DOPPEL_DISPLAY_SCALE = 0.52;
-const DOPPEL_HOVER_W = Math.round(363 * DOPPEL_DISPLAY_SCALE); // 189px
-const DOPPEL_HOVER_H = Math.round(605 * DOPPEL_DISPLAY_SCALE); // 315px
-const DOPPEL_HOVER_OX = Math.round(112 - DOPPEL_HOVER_W / 2); // 18px (centered on Ren's true body center x=112)
-const DOPPEL_HOVER_OY = STAGE_HEIGHT - DOPPEL_HOVER_H; // -86px
 
 export const REN_SPRITES: Record<RenAnimKey, RenSpriteMeta> = {
-  wait: {
-    key: "wait",
-    src: "/ren/wait.webp",
-    ...STAND_SIZE,
-    durationMs: 1700,
-    loop: true,
-  },
-  app: {
-    key: "app",
-    src: "/ren/app.webp",
-    ...STAND_SIZE,
-    durationMs: 2100,
-    loop: false,
-  },
-  stance: {
-    key: "stance",
-    src: "/ren/stance.webp",
-    ...STAND_SIZE,
-    durationMs: 1700,
-    loop: true,
-  },
-  stance_con: {
-    key: "stance_con",
-    src: "/ren/stance_con.webp",
-    ...STAND_SIZE,
-    durationMs: 1700,
-    loop: true,
-  },
-  reaction: {
-    key: "reaction",
-    src: "/ren/reaction.webp",
-    ...STAND_SIZE,
-    durationMs: 2000,
-    loop: false,
-  },
-  pet_blush: {
-    key: "pet_blush",
-    src: "/ren/pet_blush.webp",
-    ...STAND_SIZE,
-    durationMs: 2200,
-    loop: false,
-  },
-  clover_blessing: {
-    key: "clover_blessing",
-    src: "/ren/clover_blessing.webp",
-    ...STAND_SIZE,
-    durationMs: 3000,
-    loop: false,
-  },
-  activate_cheer: {
-    key: "activate_cheer",
-    src: "/ren/activate_cheer.webp",
-    ...STAND_SIZE,
-    durationMs: 2400,
-    loop: false,
-  },
-  idle_look: {
-    key: "idle_look",
-    src: "/ren/idle_look.webp",
-    ...STAND_SIZE,
-    durationMs: 2200,
-    loop: false,
-  },
-  music_vibe: {
-    key: "music_vibe",
-    src: "/ren/music_vibe.webp",
-    ...STAND_SIZE,
-    durationMs: 2400,
-    loop: true,
-  },
-  shy_peek: {
-    key: "shy_peek",
-    src: "/ren/shy_peek.webp",
-    ...STAND_SIZE,
-    durationMs: 2700,
-    loop: false,
-  },
-  twirl_happy: {
-    key: "twirl_happy",
-    src: "/ren/twirl_happy.webp",
-    ...STAND_SIZE,
-    durationMs: 3400,
-    loop: false,
-  },
-  sleepy_yawn: {
-    key: "sleepy_yawn",
-    src: "/ren/sleepy_yawn.webp",
-    ...STAND_SIZE,
-    durationMs: 3300,
-    loop: false,
-  },
-  sleep_nap: {
-    key: "sleep_nap",
-    src: "/ren/sleep_nap.webp",
-    ...STAND_SIZE,
-    durationMs: 3600,
-    loop: true,
-  },
-  staff_spin: {
-    key: "staff_spin",
-    src: "/ren/staff_spin.webp",
-    ...STAND_SIZE,
-    durationMs: 2700,
-    loop: false,
-  },
-  tea_sip: {
-    key: "tea_sip",
-    src: "/ren/tea_sip.webp",
-    ...STAND_SIZE,
-    durationMs: 2900,
-    loop: false,
-  },
-  stretch_refresh: {
-    key: "stretch_refresh",
-    src: "/ren/stretch_refresh.webp",
-    ...STAND_SIZE,
-    durationMs: 2800,
-    loop: false,
-  },
-  read_notes: {
-    key: "read_notes",
-    src: "/ren/read_notes.webp",
-    ...STAND_SIZE,
-    durationMs: 3000,
-    loop: false,
-  },
-  star_wish: {
-    key: "star_wish",
-    src: "/ren/star_wish.webp",
-    ...STAND_SIZE,
-    durationMs: 2900,
-    loop: false,
-  },
-  dizzy: {
-    key: "dizzy",
-    src: "/ren/dizzy.webp",
-    ...STAND_SIZE,
-    durationMs: 3300,
-    loop: false,
-  },
-  shadow_wait: {
-    key: "shadow_wait",
-    src: "/ren/shadow_wait.webp",
-    ...STAND_SIZE,
-    durationMs: 1700,
-    loop: true,
-  },
-  attackv_full: {
-    key: "attackv_full",
-    src: "/ren/attackv_full.webp",
-    ...SLASH_SIZE,
-    durationMs: 4066,
-    loop: false,
-  },
-  doppel_intro: {
-    key: "doppel_intro",
-    src: "/ren/doppel_intro.webp",
-    width: Math.round(601 * DOPPEL_DISPLAY_SCALE), // 313px
-    height: Math.round(692 * DOPPEL_DISPLAY_SCALE), // 360px
-    offsetX: DOPPEL_HOVER_OX - Math.round(140 * DOPPEL_DISPLAY_SCALE), // -42px
-    offsetY: DOPPEL_HOVER_OY - Math.round(9 * DOPPEL_DISPLAY_SCALE), // -91px
-    durationMs: 2880,
-    loop: false,
-  },
-  doppel_hover: {
-    key: "doppel_hover",
-    src: "/ren/doppel_hover.webp",
-    width: DOPPEL_HOVER_W,
-    height: DOPPEL_HOVER_H,
-    offsetX: DOPPEL_HOVER_OX,
-    offsetY: DOPPEL_HOVER_OY,
-    durationMs: 2880,
-    loop: true,
-  },
-  doppel_shock: {
-    key: "doppel_shock",
-    src: "/ren/doppel_shock.webp",
-    width: 174,
-    height: 350,
-    offsetX: Math.round(112 - 174 / 2),
-    offsetY: STAGE_HEIGHT - 350 + 10,
-    durationMs: 1540,
-    loop: false,
-  },
+  wait: { key: "wait", durationMs: 1700, loop: true },
+  app: { key: "app", durationMs: 2100, loop: false },
+  stance: { key: "stance", durationMs: 1700, loop: true },
+  stance_con: { key: "stance_con", durationMs: 1700, loop: true },
+  reaction: { key: "reaction", durationMs: 2000, loop: false },
+  pet_blush: { key: "pet_blush", durationMs: 2200, loop: false },
+  clover_blessing: { key: "clover_blessing", durationMs: 3000, loop: false },
+  activate_cheer: { key: "activate_cheer", durationMs: 2400, loop: false },
+  idle_look: { key: "idle_look", durationMs: 2200, loop: false },
+  music_vibe: { key: "music_vibe", durationMs: 2400, loop: true },
+  shy_peek: { key: "shy_peek", durationMs: 2700, loop: false },
+  twirl_happy: { key: "twirl_happy", durationMs: 3400, loop: false },
+  sleepy_yawn: { key: "sleepy_yawn", durationMs: 3300, loop: false },
+  sleep_nap: { key: "sleep_nap", durationMs: 3600, loop: true },
+  staff_spin: { key: "staff_spin", durationMs: 2700, loop: false },
+  tea_sip: { key: "tea_sip", durationMs: 2900, loop: false },
+  stretch_refresh: { key: "stretch_refresh", durationMs: 2800, loop: false },
+  read_notes: { key: "read_notes", durationMs: 3000, loop: false },
+  star_wish: { key: "star_wish", durationMs: 2900, loop: false },
+  dizzy: { key: "dizzy", durationMs: 3300, loop: false },
+  shadow_wait: { key: "shadow_wait", durationMs: 1700, loop: true },
+  attackv_full: { key: "attackv_full", durationMs: 4066, loop: false },
+  doppel_intro: { key: "doppel_intro", durationMs: 2880, loop: false },
+  doppel_hover: { key: "doppel_hover", durationMs: 2880, loop: true },
+  doppel_shock: { key: "doppel_shock", durationMs: 1540, loop: false },
 };
-
-export const SECONDARY_PRELOAD_KEYS: RenAnimKey[] = [
-  "stance",
-  "sleep_nap",
-  "music_vibe",
-  "pet_blush",
-  "reaction",
-  "stretch_refresh",
-  "clover_blessing",
-  "staff_spin",
-  "tea_sip",
-  "read_notes",
-  "star_wish",
-  "activate_cheer",
-  "idle_look",
-  "shy_peek",
-  "twirl_happy",
-  "sleepy_yawn",
-  "stance_con",
-  "dizzy",
-  "shadow_wait",
-  "attackv_full",
-  "app",
-  "doppel_intro",
-  "doppel_hover",
-  "doppel_shock",
-];
 
 export const pickRandom = <T,>(list: T[]): T =>
   list[Math.floor(Math.random() * list.length)];
