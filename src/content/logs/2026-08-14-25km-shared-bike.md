@@ -2,8 +2,8 @@
 title: "原本没想酱味大鸡"
 date: "2026-08-14 23:41:00"
 kind: "rant"
-mood: "🚲 铁腿战神"
-tags: ["日常","出行","碎碎念"]
+mood: "骑麻了"
+tags: ["日常", "碎碎念"]
 summary: "什么实力?"
 pinned: false
 photos: []

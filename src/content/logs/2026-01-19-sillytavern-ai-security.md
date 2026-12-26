@@ -1,10 +1,10 @@
 ---
-title: "寒假玩 AI 酒馆，玩着玩着怎么顺手摸进 AI 安全了"
+title: "寒假玩酒馆，顺手摸进 AI 安全了"
 date: "2026-01-19 22:40:00"
 kind: "diary"
-mood: "🧪 摸出新大陆"
-tags: ["AI安全", "SillyTavern", "碎碎念"]
-summary: "本来只是寒假无聊折腾 SillyTavern 和角色卡预设，结果一边拆世界书一边研究破甲与采样参数，突然发现这玩意跟网安居然是同一套脑回路"
+mood: "有点意思"
+tags: ["AI", "碎碎念"]
+summary: "寒假本来只想调调酒馆角色卡放松一下，结果拆预设拆着拆着职业病犯了"
 pinned: false
 photos: []
 ---

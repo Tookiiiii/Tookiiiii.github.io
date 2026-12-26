@@ -1,10 +1,10 @@
 ---
-title: "Hexo 的第一次迁徙：旧博客搬家与双仓折腾实录"
+title: "告别 Hexo，给博客搬了第一次家"
 date: "2026-05-11 23:05:00"
 kind: "diary"
-mood: "🌀 折腾纪念"
-tags: ["Blog","Hexo","存档"]
-summary: "告别去年 11 月搭下的初代 Hexo 小站，把文章、相册和页面一路往新框架与 Vercel 搬，虽然最后折腾出了一个略显抽象的双仓同步产物，但也算是攒足了经验值"
+mood: "折腾麻了"
+tags: ["Blog", "碎碎念"]
+summary: "从最早的 Hexo 迁到新框架和 Vercel，虽然双仓同步有点抽象但也算攒经验了"
 pinned: false
 photos: []
 ---

@@ -1,10 +1,10 @@
 ---
-title: "开源信息搜集：恭喜你找到了这里"
+title: "开源信息搜集，恭喜你找到了这里"
 date: "2026-08-31 22:21:00"
 kind: "album"
-mood: "✈️ 恭喜找到这里"
-tags: ["CTF","OSINT","出题"]
-summary: "出门打第二届大学生人工智能安全竞赛、逛香橙社打卡有咲留言墙、坐夜班飞机俯瞰灯火，顺手把这组照片做成了给新生赛准备的 OSINT 彩蛋现场"
+mood: "埋个彩蛋"
+tags: ["CTF", "相册"]
+summary: "出门打 AI 安全赛顺路逛香橙社拍的几张图，顺手塞进了新生赛 OSINT 题里"
 pinned: false
 photos:
   - src: "/media/qz-20260831-osint-1.webp"

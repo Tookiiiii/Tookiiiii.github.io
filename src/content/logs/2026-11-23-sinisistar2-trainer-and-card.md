@@ -1,10 +1,10 @@
 ---
-title: "游戏太折磨怎么办？写个 IL2CPP 通用修改器，顺手搓张酒馆角色卡"
+title: "受不了这游戏难度了，直接自己写挂"
 date: "2026-11-23 22:30:00"
 kind: "rant"
-mood: "⚔️ 逆向自救"
-tags: ["Reverse","C#","SillyTavern"]
-summary: "被《SiNiSistar 2》的难度折磨到怀疑人生，索性发挥逆向专业传统艺能手搓零偏移自动适配修改器开挂自救，顺便还折腾了对应的酒馆角色卡蓝图"
+mood: "爽了"
+tags: ["Reverse", "游戏"]
+summary: "被《SiNiSistar 2》折磨到直接手搓 IL2CPP 通用修改器开挂，顺手还搓了张酒馆角色卡"
 pinned: false
 photos:
   - src: "/media/log-sinisistar2-trainer.webp"

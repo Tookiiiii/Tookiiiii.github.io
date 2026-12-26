@@ -1,10 +1,10 @@
 ---
-title: "最棒的一次漫展！！邦邦玩偶大丰收相册"
+title: "最棒的一次漫展！！"
 date: "2026-08-15 15:57:00"
 kind: "album"
-mood: "🧸 最棒漫展"
-tags: ["漫展","BanGDream","相册"]
-summary: "逛完直呼最棒的一次漫展，把满桌邦邦小玩偶、CD 与谷子战利品挑出最爱的几张收进相册慢慢回味"
+mood: "欧皇"
+tags: ["BanGDream", "相册"]
+summary: "50 多人里抽 3 个这都能抽中我，誓死捍卫陕邦"
 pinned: false
 photos:
   - src: "/media/qz-20260815-comic-1.webp"

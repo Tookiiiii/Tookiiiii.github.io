@@ -1,10 +1,10 @@
 ---
-title: "05:21 准点庆生！喜多郁代 Kita Ikuyo 生日快乐呀！！！"
+title: "kitakita～生日快乐呀！！！"
 date: "2026-04-21 05:21:00"
 kind: "album"
-mood: "🎸 喜多生贺"
-tags: ["喜多郁代", "孤独摇滚", "相册"]
-summary: "凌晨五点二十一准点给归去来兮女士庆生，从空间五十张存图里挑出最喜欢的几张搬进博客展柜"
+mood: "生日快乐"
+tags: ["二刺螈", "相册"]
+summary: "喜多郁代 4.21 生贺存图"
 pinned: false
 photos:
   - src: "/media/qz-20260421-kita-1.webp"

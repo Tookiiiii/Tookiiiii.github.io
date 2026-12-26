@@ -1,10 +1,10 @@
 ---
-title: "给开源插件提 PR 进致谢榜，顺手亲手做了手绘风五十铃怜harness桌宠"
+title: "给 agy-capsule 提 PR 上致谢榜，顺手做了个五十铃怜 harness 桌宠"
 date: "2026-12-26 13:15:00"
 kind: "album"
-mood: "🌸 桌宠上岗"
-tags: ["开源","五十铃怜","桌宠"]
-summary: "受不了 agy-capsule 切模型时菜单左右横跳，顺手提了 PR #58 秒合并进 Release Notes 致谢榜；紧接着把默认桌宠整套换成了铅笔手绘风五十铃怜，甚至升级成了跨工具害羞举手多任务小管家"
+mood: "挺满意"
+tags: ["开源", "二刺螈"]
+summary: "顺手给 agy-capsule 提了个 PR 上致谢榜，又给自己画了一套铅笔手绘风五十铃怜桌宠"
 pinned: false
 photos:
   - src: "/media/log-ren-pet-poses.webp"

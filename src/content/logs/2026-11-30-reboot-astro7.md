@@ -3,7 +3,7 @@ title: "千里山中 v2 启航：黑绿迪克风设计 + 神秘小众游戏的ai
 date: "2026-11-30 18:00:00"
 kind: "diary"
 mood: "呦吼吼吼"
-tags: ["Astro 7","发癫"]
+tags: ["Blog", "发癫"]
 summary: "终于把多层推送的旧屎山丢进历史档案馆！新站换上 Astro 7 + 矢量快闪绿线 + 边缘电路脉冲，BGM 和神秘小众游戏ai小人大更新"
 pinned: false
 photos: []

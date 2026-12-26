@@ -1,10 +1,10 @@
 ---
-title: "死磕 22 版！黑油沉金园城寺怜 PCB 通行证实板到手，帅麻了"
+title: "黑油沉金园城寺怜 PCB 通行证到手了！"
 date: "2026-12-26 13:40:00"
 kind: "album"
-mood: "🏔️ 黑金封神"
-tags: ["PCB","园城寺怜","手作"]
-summary: "从围观舍友做角色通行证起意，死磕 22 个版本把 50×100mm 黑油哑光 24K 沉金园城寺怜 PCB 打磨到毫米级，今天拆开快递看到真金属光泽实板的那一刻彻底值回票价"
+mood: "真好看"
+tags: ["二刺螈", "手作"]
+summary: "白嫖打样死磕 22 版做出来的黑油沉金园城寺怜 PCB 通行证，拆开快递直接帅麻了"
 pinned: false
 photos:
   - src: "/media/log-pcb-toki-real.webp"

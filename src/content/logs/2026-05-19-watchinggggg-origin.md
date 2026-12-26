@@ -1,10 +1,10 @@
 ---
-title: "关于我因为一点阴暗小心思，顺手写出 Watchinggggg 这件事"
+title: "关于我顺手写出 Watchinggggg 这件事"
 date: "2026-05-19 23:15:00"
 kind: "rant"
-mood: "👀 小小阴暗面"
-tags: ["开发","整活","JavaScript"]
-summary: "本来只是太好奇某个人做心理测试题时到底选了什么选项，灵机一动扒下网页挂上采集脚本，结果阴差阳错居然跑通还演变成了一个正经小项目"
+mood: "嘻嘻"
+tags: ["开发", "发癫"]
+summary: "太好奇某个人做测试题会选啥，于是冒出了一个相当添菜的主意"
 pinned: false
 photos: []
 ---

@@ -2,9 +2,9 @@
 title: "无敌仓库大王傲娇娇娇娇娇娇娇娇！！"
 date: "2026-10-27 23:33:00"
 kind: "album"
-mood: "🎀 仓库大王"
-tags: ["市谷有咲","BanGDream","庆生"]
-summary: "10 月 27 日市谷有咲生贺小祭坛实拍！顺便给博客顶部那句常驻滚动梗「无敌仓库大王!!」留一个官方出处"
+mood: "生日快乐"
+tags: ["BanGDream", "相册"]
+summary: "Ars 10.27 生日快乐捏"
 pinned: false
 photos:
   - src: "/media/qz-20261027-arisa-1.webp"
