@@ -1,139 +1,292 @@
-# 「千里山中」个人博客整站介绍与维护说明文档 (`tookiii.me`)
+# 「千里山中」整站核心思想、架构地图与维护总手册 (`tookiii.me`)
 
-> **站点地址**：https://tookiii.me  
-> **唯一主仓库**：`D:\CTF\AAA study note\Tookiiiii.github.io`  
-> **技术栈**：Astro 7 + React 19 + Tailwind CSS 4 + KaTeX + Sharp + Vercel Serverless  
-> **更新日期**：2026-12-01
+> **站点地址**：https://tookiii.me
+> **唯一主仓库**：`D:\CTF\AAA study note\Tookiiiii.github.io`
+> **技术栈**：Astro 7（`output: 'static'` + `@astrojs/vercel` 混合 `/api/chat` Serverless）+ React 19 + Tailwind CSS 4 + Pagefind + KaTeX + Sharp
+> **当前内容体量**：**45 篇**技术文章（`src/content/posts/`，13 条多级分类路径）· **24 篇**「T的发癫纪录」（`src/content/logs/`：7 `diary` / 8 `rant` / 9 `album`）· **76 张** WebP 配图（`public/media/`）· **3 首**常驻本地 BGM（`public/audio/`）
+> **更新日期**：2026-12-29（已合并原全局 `qianlishanzhong-blog` 技能中的全部模板与维护红线，本文为整站**唯一权威总纲**）
+> **专项分工**：涉及五十铃怜骨骼、动作、物理、散件图集或状态机深改时，请配合查阅根目录 **[手册.md](./手册.md)**。
 
 ---
 
-## 一、仓库归属与外部目录说明（先吃定心丸）
+## 一、核心创作思想与设计哲学（全站灵魂，动仓前必读）
 
-**线上运行与日常写作所需的 100% 文件，现已全部收敛在 `D:\CTF\AAA study note\Tookiiiii.github.io` 单仓库内**：包含源码、文章、发癫纪录、图床、本地 MP3/LRC、五十铃怜 v5.1 实时骨骼资产、以及单仓直改本地控制台。
+「千里山中」不是一套换皮博客模板，而是一台同时承载**系统化安全知识库**、**真实活人感日常**与**全栈极客互动玩具**的自研机器。后续任何新功能、美化或重构，都必须守住以下五条底层理念：
 
-仓库外部仅有以下辅助/归档目录，**不参与站点运行与部署**：
-- `D:\CTF\AAA study note\agent_work\`：**离线骨骼车间**（原始《魔法纪录》`skin/` 骨骼包 + `export_live_assets.py` / `render_ren.py`）。仅在未来需要从游戏原件重新烘焙图集或手绘新散件时才用到。
-- `D:\CTF\AAA study note\博客\`：**旧版历史留档**，已彻底弃用，可按需归档或清理。
+### 1. 视觉美学矩阵：晴空薄荷 × 极客终端 × 魔女紫联动
+- **2×2 四套主题 CSS 变量矩阵**（`src/styles/global.css`）：默认首屏是通透轻快的 **「薄荷晴空」（浅色）**，可随系统深浅色自动或手动切换至 **「暗夜黑绿」（深色）**；当五十铃怜进入 Doppel 魔女化状态时，全站通过 `html[data-ren-doppel="true"]` 无缝切入 **「晨雾淡紫 / 暗夜魔女紫」**。
+- **高对比度与克制终端语言**：4 套主题全部文本与按钮色 100% 通过 WCAG AA（≥ 4.5:1）对比度。保留 `>_` 终端符号、英文导航与自托管 `@fontsource-variable/inter` + `@fontsource-variable/jetbrains-mono` 等宽质感，但**拒绝糊眼压抑纯黑底、拒绝大面积 `backdrop-filter` 重型毛玻璃拖慢帧率，博主头像与相册照片坚持全彩展示**。
 
-> 📘 五十铃怜看板娘专项开发手册（v5.1）已同步收纳在仓库根目录 **[手册.md](./手册.md)**，记录实时骨骼引擎、25 套动作、表情/散件索引与 AI 接口细节。
+### 2. 高刷性能洁癖与桌面/移动设备分层
+- **为 120Hz / 300Hz 桌面高刷而生**：全站仅保留 `src/layouts/BaseLayout.astro` `<head>` 里约 5 KB 的首帧防闪烁/遮罩脚本为 `<script is:inline>`；重型引擎全部抽离至 `src/scripts/` 由 Vite 打包压缩、哈希强缓存并按需懒加载（`terminal-engine.js`、`ascii-loader-engine.js`、`pagefind-client.ts` 的异步 `import()` 均在 `.catch` 中重置 Promise 缓存，保证网络抖动后可自动重试）。
+- **零空转与尊重减弱动效**：`CyberCanvas` 全程零 `shadowBlur`、使用定长类型化数组缓冲、阅读页降频；`RenLiveCanvas` 与 `BgmPlayer` FFT 在隐藏标签页或静音归零时自动休眠到 0% CPU；全部动画层尊重 `prefers-reduced-motion: reduce`。
+- **移动端专注阅读策略（`< 768px`）**：移动端通过 `hidden md:block` + `client:media="(min-width: 768px)"` **彻底不渲染、不水合五十铃怜，且已移除无条件 `r.atlas.webp` / `r.rig.json` `<link rel="preload">`**，避免 1.1 MB 骨骼资产抢占首屏 LCP 或白白消耗流量；移动端正文目录使用零 JS 原生 `<details>`，划词问怜自动转由模拟终端承接。
+
+### 3. 跨组件事件闭环与极客浪漫
+整站挂件不是各自为政的孤岛，而是通过浏览器原生自定义事件咬合成闭环：
+- **`ren:mood`**：五十铃怜广播 `{ isDoppel, isDarkAura, purity }`，驱动 `CyberCanvas` 与全站 CSS 同步切紫并将首页几何阵列切为 `SOUL_GEM`（跨页 `astro:before-swap` 保留 `data-ren-doppel` 不闪绿）。
+- **`bgm:state`**：`BgmPlayer`（32 柱真实 Web Audio FFT 频谱 + 双模式双语 LRC 自适应解析）播放/暂停时驱动小怜无缝进入或退出循环热舞 `music_vibe`。
+- **`ren:ask` / `ren:celebrate`**：打通正文划词浮条 `SelectionAskBar`、模拟终端与右下角看板娘。
+- **Senrizan Terminal v2（模拟终端）**：按 `/`（非输入态且灯箱未开）、`Ctrl/⌘ + K` 或顶栏 `>_ TERMINAL` 唤起，带 90° 正交比特数据流入场/退场转场；构建期通过 `/search-index.json` 挂载与 `taxonomy.ts` 同源的多级虚拟文件系统（VFS），配合 `/raw/posts/[...slug].md` 与 `/raw/logs/[...slug].md` 静态原文导出、Pagefind 全文搜索、`cat sm4.md | ren` 管道（自动拉全文、剥离 YAML Frontmatter 并附加 `##/###` 小节大纲）、`&&` 失败短路以及零剧透纯 JS `sha256HexSync` 校验的 `.ctf` 隐藏彩蛋。
+
+### 4. 内容双轨制与写作人格红线
+- **严谨知识库 vs 鲜活生活流严格分离**：
+  - `src/content/posts/` 承载 CTF / 逆向 / 密码学 / 排障与建站长文，依靠 `taxonomy.ts` 与递归组件 `KnowledgeTreeNode.astro` 自动生成无限层级知识树（支持「学习顺序」`data-tree-order` 全局排序）；
+  - `src/content/logs/` 承载 **「T的发癫纪录」**，统一收编碎碎念（`rant`）、日记（`diary`）、相册（`album`），每条纪录拥有独立详情页 `/logs/[slug]` 与独立 Giscus 评论区。
+- **真实人味与代写联动**：需要代写、重写、润色中文博文/WP/随笔时，**必须先加载全局技能 `tooki-writing-skills`**，坚持实证排障的“驾驶位”视角与 Tooki 的自然口吻。
+- **零中文句号铁律**：`src/content/posts/*.md` 与 `src/content/logs/*.md` 的正文 prose（代码块、数学公式、URL 外）**严禁出现中文句号 `。`**，由 `scripts/lint-content.mjs` 与 GitHub Actions CI 强制门禁。
+- **保护作者原味玩梗**：绝不擅自“纠正”作者有意保留的玩梗或口语（例如 [2026-11-30-reboot-astro7.md](./src/content/logs/2026-11-30-reboot-astro7.md) 标题中的「黑绿迪克风」为作者确认玩梗，禁止改动）。
+
+### 5. 单仓一步直推与同源渲染管线
+- **100% 线上与写作资产收敛单仓**：仓库外 `D:\CTF\AAA study note\agent_work\` 仅作离线骨骼烘焙车间（不参与部署），`D:\CTF\AAA study note\博客\` 为已弃用历史归档。
+- **单一事实来源 Markdown 管线**：Astro 构建、`scripts/lint-content.mjs` 自动审计与本地 Studio 预览共用同一套 unified / remark / rehype 管线（`remark-gfm` + `remark-cjk-friendly` + `remark-math` + `rehype-katex` + `scripts/rehype-terminal-callouts.mjs` + `scripts/shiki-senrizan-transformer.mjs`）。
+- **零泄漏本地创作层**：`studio/`（`127.0.0.1:4322`）与开发态页内直编 `LocalLiveEditor.astro`（`127.0.0.1:4321`）均通过 `DEV` 条件严格隔离，零字节进入生产构建产物。
+
+---
+
+## 二、部署链路与整站系统模块全景
 
 ### 域名与四方部署链路
-```
-Namecheap (注册商: tookiii.me)
+```text
+Namecheap (域名注册商: tookiii.me)
    └─ NS 托管 ─▶ Cloudflare (DNS 解析 / 边缘代理)
-                     └─ 路由指向 ─▶ Vercel (自动构建 & 托管静态页 + /api/chat 服务端函数)
+                     └─ 路由指向 ─▶ Vercel (自动构建静态页 + /api/chat Serverless)
                                        ▲
-                              推送即自动部署 (git push origin main)
+                              git push origin main 自动部署
                                        │
                                   GitHub (Tookiiiii/Tookiiiii.github.io)
 ```
 
----
+### 核心子系统与源码地图
 
-## 二、整站视觉与交互系统全景
-
-| 系统模块 | 核心源码 | 亮点特性 |
+| 系统模块 | 核心源码 | 关键能力与设计要点 |
 | :--- | :--- | :--- |
-| **四套配色矩阵** | `src/styles/global.css` | 默认清透 **薄荷晴空（浅色）** + **暗夜黑绿（深色）**，自动跟随系统配色并支持手动切换；五十铃怜触发魔女化时，全站通过 `html[data-ren-doppel="true"]` 无缝切入 **晨雾淡紫 / 暗夜魔女紫** |
-| **四形态随机极客开屏** | `src/components/AsciiLoader.astro` | 4 套纯极客终端开屏引擎随机轮换（**0 字符总线 / 1 光纤字标 / 2 内存破译 / 3 电路同源**），点击顶栏 `↻ BOOT` 绝不连续重复；自带 `data-boot-active` 严格防抢跑锁，确保 `T00k1` 散出粒子物理触达后再拼出真实页面卡片 |
-| **A+B 混合背景画布** | `src/components/CyberCanvas.astro` | 画面中央不定时快闪矢量折线几何图形，屏幕四周流动 PCB 边缘电路脉冲，且随 `ren:mood` 事件同步切换为紫光与灵魂宝石阵列 |
-| **四套终端切屏转场** | `src/layouts/BaseLayout.astro` | 依托 Astro `ClientRouter` 跨页切换，4 套极客终端动画轮播并回显 `cd /posts`、`cd /logs` 等路径指令；支持 BGM 与看板娘 `transition:persist` 跨页不中断 |
-| **自托管字体 & SEO** | `BaseLayout.astro` / `package.json` | 引入 `@fontsource-variable/inter` 与 `jetbrains-mono` 本地字体包（零外部字体卡顿）；全站补齐 OpenGraph、Canonical URL、`sitemap-index.xml` 与 `/rss.xml` |
-| **本地歌词 BGM 播放器** | `src/components/BgmPlayer.astro` | 左下角常驻，直读 `public/audio/*.mp3` 与 `.lrc` 同步滚动歌词，播放状态通过 `bgm:state` 事件实时驱动五十铃怜持续跟拍热舞 |
-| **Giscus 评论系统** | `src/components/GiscusComments.astro` | 基于 GitHub Discussions（`Announcements` 分类、`strict=1`、`pathname` 严格映射），文章详情页与每条独立日志详情页均拥有独立评论区 |
+| **Astro 与构建管线** | `astro.config.mjs` / `package.json` / `.github/workflows/deploy.yml` | `output: 'static'` + `@astrojs/vercel` 混合输出、Sitemap、`prefetchAll: true`；`build` 结束后执行 `scripts/build-pagefind.mjs` 生成分片全文索引并镜像至 `dist/client/pagefind/`；CI 强制跑 `npm run check && npm run build` |
+| **四套配色矩阵** | `src/styles/global.css` | 浅色薄荷 / 暗夜黑绿 × `html[data-ren-doppel="true"]` 晨雾淡紫 / 暗夜魔女紫（暗夜魔女紫已独立覆盖面板与次要字色）；含 `.pf-match-mark` 高亮样式 |
+| **布局、转场与 SEO** | `src/layouts/BaseLayout.astro` / `public/robots.txt` / `src/pages/rss.xml.ts` | `<head>` 保留 5 KB 首帧防闪烁脚本、OpenGraph、Canonical、`article:modified_time`、`JSON-LD`（`WebSite`/`Person`/`BlogPosting`）；`ClientRouter` 4 套终端切屏动画 + `cd` 回显；`hideBarTimer` 与 `resetBarTimer` 双句柄防竞态 |
+| **四形态极客开屏** | `src/components/AsciiLoader.astro` + `src/scripts/ascii-loader-engine.js` | 0 字符总线 / 1 光纤字标 / 2 内存破译 / 3 电路同源随机轮换（`↻ BOOT` 绝不连抽）；`bootGen` 代数令牌与 `data-boot-active` 隐身锁防主体抢跑；异步 `import()` 失败自动重置重试 |
+| **A+B 混合背景画布** | `src/components/CyberCanvas.astro` + `src/scripts/cyber-canvas.js` | 中央快闪矢量折线几何 + 四边 PCB 电路脉冲，随 `ren:mood` 切紫光与 `SOUL_GEM`；零 `shadowBlur` + TypedArray |
+| **模拟终端 v2** | `src/components/CommandPalette.astro` + `src/scripts/terminal-engine.js` | 比特数据流转场、多级 VFS、Pagefind 全文 `search`/`grep`、`cat \| ren` 管道（剥 Frontmatter + 拼大纲）、`&&` 失败短路、`loadIndex()` 失败不锁死空 VFS、灯箱打开时禁用 `/` 与 `Ctrl+K`、零剧透 `sha256HexSync` 彩蛋 |
+| **Pagefind 全文搜索** | `src/scripts/pagefind-client.ts` / `scripts/build-pagefind.mjs` / `scripts/vite-pagefind-dev.mjs` | 懒加载 `/pagefind/pagefind.js`（失败重置 `pfPromise = null`）、XSS 安全 `sanitizePagefindExcerpt`；支持 `/posts` 与终端双端全文正文检索 |
+| **无限递归知识树** | `src/data/taxonomy.ts` / `src/components/KnowledgeTree.astro` / `src/components/KnowledgeTreeNode.astro` | 任意深度分类解析与 `<Astro.self>` 递归渲染，`getTreeNeighborsFromFlat()` 消除 $O(N^2)$ 重复建树；文章页支持可点击 `#tag`（同步 `?tag=` URL）与全局「学习顺序」排序 |
+| **本地歌词 BGM** | `src/components/BgmPlayer.astro` + `src/scripts/bgm-player.js` | 32 柱真实 Web Audio FFT（歌词行点击开播同样初始化；区分 `LIVE FFT` / `SYNTH VIZ`）、双模式双语 LRC、MediaSession、进度/音量滑块完整键盘控制（方向键/`PageUp`/`PageDown`/`Home`/`End`）、跨页不断歌 |
+| **划词问怜 & 原图灯箱** | `src/components/SelectionAskBar.astro` / `src/components/ImageLightbox.astro` | `#article-prose` / `#log-prose` 选中 4–420 字弹出「问怜解释 / 引用追问 / 复制」（移动端自动转终端）；全彩灯箱过滤后统一索引防错位，支持 `←/→` / `ESC` |
+| **Markdown 与代码增强** | `scripts/shiki-senrizan-transformer.mjs` / `scripts/rehype-terminal-callouts.mjs` / `src/scripts/prose-enhance.ts` | 行高亮 `{2,4-6}`、diff `[!code ++/--/highlight]`、终端提示块 `> [!NOTE\|TIP\|IMPORTANT\|WARNING\|CAUTION]`、>30 行代码折叠、含嵌套表格在内的全表格横向滚动包裹 |
+| **自动化格式门禁** | `scripts/lint-content.mjs` + `scripts/markdown-safety.mjs` | 同源 unified/remark 渲染后检查：正文中文句号 `。`、未闭合/无语言代码围栏、GFM 表格列数/转义、加粗标点边界、KaTeX 报错、断链本地资产与内部锚点 |
+| **五十铃怜 v5.1** | `src/components/ren/` + `public/ren-live/` | 纯 TS 60/120fps 实时骨骼引擎（无 `framer-motion`，原生 Pointer Capture 拖拽）、25 动作、11 表情、双端 `isDoppelRef` 防逃逸状态机；详见 **[手册.md](./手册.md)** |
+| **AI 后端接口** | `src/pages/api/chat.ts` | `prerender = false`，兼容 Gemini / OpenAI 协议（默认 `gemini-4-helium` 级联 `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`）；`purity` 0..100 校验、`selection` ≤1500 字净化、回复按句界限 ≤600 字、`VERCEL_URL`/`VERCEL_BRANCH_URL` 白名单、生产 `GET` 脱敏、IP 频控与 `AI_TRUST_CF_HEADERS=1` 开关 |
+| **Giscus 评论区** | `src/components/GiscusComments.astro` | GitHub Discussions `Announcements`，`mapping="pathname"`、`strict="1"`，文章与单条日志独立评论区并随主题动态切换 |
+| **本地双模创作工具** | `studio/server.mjs` + `studio/index.html`；`src/components/LocalLiveEditor.astro` + `scripts/local-live-edit-plugin.mjs` | Studio v2（`127.0.0.1:4322`）支持预览直编/分屏/纯源码、草稿防丢、409 重名保护、`isDirty` 切页/关页拦截；4321 开发态支持页内直接编辑与推送 |
 
 ---
 
-## 三、内容架构与页面地图
+## 三、路由地图、内容 Schema 与标准模板
 
-| 路由 | 对应文件 | 内容来源 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `/` | `src/pages/index.astro` | `posts` + `logs` + `site.json` | 首页：Hero 终端名片、顶部滚动信号条、最新文章与最新发癫纪录 |
-| `/posts` & `/posts/[slug]` | `src/pages/posts/` | `src/content/posts/*.md` | 技术文章 / CTF 笔记，支持 `$LaTeX$` 数学公式、代码高亮、表格、自定义封面焦点 `coverPosition` |
-| `/logs` & `/logs/[slug]` | `src/pages/logs/` | `src/content/logs/*.md` | **「T的发癫纪录」**：统一承载碎碎念（`rant`）、日记（`diary`）、相册（`album`），支持多图瀑布网格、单图焦点与独立详情页分享 |
-| `/archive` | `src/pages/archive.astro` | `posts` + `logs` | 全站时间线归档 |
-| `/friends` | `src/pages/friends.astro` | `src/data/friends.json` | 友链与常用安全/工具传送门 |
-| `/about` | `src/pages/about.astro` | `site.json` + `projects.json` | 博主名片、一键复制联系方式、ACG Profile 与项目展示 |
-| `/api/chat` | `src/pages/api/chat.ts` | Vercel Serverless | 五十铃怜 AI 对话后端（`prerender = false`），兼容 Gemini / OpenAI 协议，带 `[mood:xxx]` 情绪标签与离线兜底 |
+### 整站路由速查
+
+| 路由 | 源文件 | 数据来源 / 作用 |
+| :--- | :--- | :--- |
+| `/` | `src/pages/index.astro` | 首页 Hero 终端名片、顶部滚动信号条、最新文章与发癫纪录、`WebSite` + `Person` JSON-LD |
+| `/posts` | `src/pages/posts/index.astro` | 知识树筛选、标签过滤（`?tag=` / `?cat=`）、Pagefind 全文搜索与片段高亮、「学习顺序」排序 |
+| `/posts/[...slug]` | `src/pages/posts/[...slug].astro` | 技术文章详情（KaTeX、代码块终端框、相关推荐、`updated`、`BlogPosting` JSON-LD、`data-pagefind-body`） |
+| `/logs` & `/logs/[...slug]` | `src/pages/logs/` | 「T的发癫纪录」信息流与单条独立详情页（含相册灯箱与独立评论区） |
+| `/archive` | `src/pages/archive.astro` | 全站时间线归档 |
+| `/friends` | `src/pages/friends.astro` | 友链与常用工具（`src/data/friends.json`） |
+| `/about` | `src/pages/about.astro` | 博主名片、一键复制联系方式、项目展示（`src/data/projects.json`） |
+| `/raw/posts/[...slug].md` & `/raw/logs/[...slug].md` | `src/pages/raw/` | 预渲染原始 Markdown 文本，供终端 `cat --raw` / `download` / `copy` / 管道读取 |
+| `/search-index.json` | `src/pages/search-index.json.ts` | 构建期静态 VFS 目录树与元信息索引 |
+| `/rss.xml` & `/robots.txt` | `src/pages/rss.xml.ts` / `public/robots.txt` | 无尾斜杠 RSS（含分类）与 Sitemap 声明 |
+| `/api/chat` | `src/pages/api/chat.ts` | 五十铃怜 Serverless 对话后端 |
+
+### 多级分类（`src/data/taxonomy.ts`）
+`category` 支持任意 `"A / B / C / ..."` 斜杠层级，未知自定义路径也会自动生成树枝；常用预映射路径包括：
+- `CTF / Basics`、`CTF / Reverse`、`CTF / Reverse / Practice`、`CTF / Crypto`、`CTF / Web & Misc`、`CTF / AI Security`、`CTF / Pwn`、`CTF / Writeup`、`CTF / Official`、`CTF / Appendix`
+- `AI / Agent`、`AI / Audio`、`Debug / Windows`、`Dev / Blog`
+
+### 标准 Frontmatter 模板（定义见 `src/content.config.ts`）
+
+#### 1. 技术文章（`src/content/posts/<slug>.md`）
+```yaml
+---
+title: "文章标题"
+shortTitle: "侧栏短标题（可选）"
+date: "2026-12-29 21:00:00"
+updated: "2026-12-30 10:00:00" # 可选，页面与 SEO 会同步展示
+category: "CTF / Reverse"      # 见上方 taxonomy.ts 多级分类
+order: 1                       # 可选，决定同分类内学习顺序
+tags: ["Reverse", "IDA"]
+description: "一句话摘要，用于列表卡片与 OpenGraph 预览。"
+cover: "/media/cover-example.webp"
+coverPosition: "50% 20%"       # 焦点偏移，人像封面通常 Y 偏上（15%–25%）
+pinned: false
+draft: false
+---
+```
+
+#### 2. 碎碎念 / 日记（`src/content/logs/<YYYY-MM-DD-slug>.md`）
+```yaml
+---
+title: "简短标题"
+date: "2026-12-29 22:00:00"
+kind: "rant"                   # rant | diary | album
+mood: "⚡ 发癫中"
+tags: ["日常"]
+summary: "列表页展示的简短摘要"
+pinned: false
+---
+```
+
+#### 3. 相册图集（`src/content/logs/<YYYY-MM-DD-slug>.md`）
+```yaml
+---
+title: "相册标题"
+date: "2026-12-29 22:00:00"
+kind: "album"
+mood: "满意"
+tags: ["相册"]
+summary: "图集简介"
+pinned: false
+photos:
+  - src: "/media/example-1.webp"
+    caption: "可选配文"
+    position: "50% 15%"
+  - src: "/media/example-2.webp"
+---
+```
+
+### Markdown 增强语法与内嵌试听卡模板
+- **代码块行高亮 / Diff**：围栏信息串支持 `{2,4-6}`，行内支持 `[!code ++]`、`[!code --]`、`[!code highlight]`；超过 30 行自动提供折叠开关。
+- **终端风提示块**：`> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]`、`> [!CAUTION]`。
+- **数学公式与中文加粗**：行内 `$...$`、块级 `$$...$$`（仅在含公式页面按需加载 KaTeX CSS）；`remark-cjk-friendly` 原生修复中文标点邻接加粗。
+- **内嵌响应式音频试听卡片**（直接复用全站 CSS 变量，无缝适配全部 4 套配色）：
+
+```html
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:1.25rem 0;">
+  <div style="padding:14px 16px;border-radius:12px;background:var(--bg-panel);border:1px solid var(--border-dim);box-shadow:var(--panel-shadow);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+      <strong style="color:var(--text-heading);font-size:15px;">🎵 曲目标题</strong>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--accent);padding:2px 7px;border-radius:999px;border:1px solid var(--border-dim);">标签说明</span>
+    </div>
+    <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-muted);line-height:1.5;">简短说明文字。</p>
+    <audio controls preload="metadata" src="/audio/covers/example.mp3" style="width:100%;height:38px;"></audio>
+  </div>
+</div>
+```
+
+### 站点 JSON 数据文件
+- `src/data/site.json`：站点标题/副标题、头像/图标、顶部滚动信号条 `signalLines`、`bgmTracks`（音频与 `.lrc` 放 `public/audio/`）、`giscus` 配置、以及五十铃怜 `aiConfig`（`modelId` 当前为 `gemini-4-helium`、`maxOutputTokens`、`temperature`、`systemPrompt`）。
+- `src/data/friends.json`：友链卡片数据。
+- `src/data/projects.json`：`/about` 页项目展示卡片数据。
 
 ---
 
-## 四、五十铃怜 v5.1 实时骨骼看板娘速览
+## 四、日常创作与维护工作流（三种方式）
 
-详细骨骼开发文档见 **[手册.md](./手册.md)**，整站视角的核心能力如下：
-- **纯 TS 60/120fps 实时渲染**：位于 `src/components/ren/live/`，4 套无损散件图集（`r/s/m` 2× + `d` 1×）与 `.rig.json` 存放在 `public/ren-live/`，总计仅 **4.17 MB**（较 v4 动图瘦身 88%），首屏 `<link rel="preload">` + `client:load` 极速显现。
-- **活人感交互细节**：185ms 跨动作真实骨骼插值、鼠标悬停进入 `stance` 待战（不打扰小憩与听歌）、轻柔视线追踪、临界阻尼克制物理（防甩飞/防裂冠）、自然平眉随机眨眼、11 套原生画风表情（含自研安详浅笑睡颜/平眉眨眼/侧颜祈愿）。
-- **招牌动作库**：5 套自动收杖空手动作（Magia 四叶草祈愿、优雅伸懒腰、双手捧薄荷茶、双手捧笔记顶头顶小灯泡、以及亲手补造「重力下垂宽振袖 + 掌心向上小手」实现的 **🌸 落花接瓣**），加上 Doppel 魔女化身（心电图电视、骨肋与触电骷髅净化）和全站魔女紫联动。
+### 方式 A：可视化单仓直改控制台 Studio v2（日常推荐）
+双击仓库根目录 **`启动博客控制台.bat`**（或运行 `node studio/server.mjs --with-dev`），同时打开 `http://127.0.0.1:4322`（控制台，纯本地不上线）与 `http://127.0.0.1:4321`（Astro 预览）：
+- **文章编辑器三模式**：`✨ 预览直编` / `📐 分屏联动` / `📝 纯源码`；切模式、收起元信息或关闭推送日志由 `postEditorDraft` 完整保留未保存改动；
+- **防误丢与防覆盖保护**：`POST /api/posts` 与 `/api/logs` 保存前检查 Slug 重名返回 `409` 并**先写新文件再删旧文件**；`savePost` / `saveLog` 即时同步内存状态，直推失败不再回滚编辑器；`confirmDiscardDirty()` + `beforeunload` 拦截切文章、切日志、切 Tab 与关闭标签页误操作；友链/项目 `Ctrl+S` 串行保存；
+- **排版与媒体工具**：一键安全清理正文中文句号（跳过代码块）、`Ctrl+V` 粘截图自动压成轻量 WebP 插入、交互式十字准星选封面焦点、媒体库全站引用计数与冗余图片一键清理；
+- **部署与预检**：内置 `lint-content` + `astro check` + `build` 预检并一键直推 `origin main`。
 
----
+### 方式 B：4321 开发态页内直编
+运行 `npm run dev` 后，页面仅在开发模式挂载 `LocalLiveEditor.astro` 与 `scripts/local-live-edit-plugin.mjs`（同样仅监听本机且零字节进入生产包），适合边看渲染效果边就地微调。
 
-## 五、日常写作与管理指南（两条极简工作流）
-
-### 方式 A：可视化单仓直改控制台（推荐日常使用）
-1. 双击仓库根目录的 **`启动博客控制台.bat`**（或在终端运行 `node studio/server.mjs --with-dev`）：
-   - 自动启动本地控制台 `http://127.0.0.1:4322` 与 Astro 实时预览 `http://127.0.0.1:4321`。
-   - 控制台**仅监听本机 `127.0.0.1`**，绝不会被打包到 Vercel 线上站点。
-2. **v2 精修控制台亮点功能**：
-   - **浅色薄荷 / 暗夜黑绿** 一键切换；全站支持 **`Ctrl+S` 快捷保存** 与未保存红点提醒。
-   - **文章与发癫纪录编辑器**：支持侧栏关键词/类型筛选、Markdown 快捷工具栏、**分屏实时预览**、字数/阅读时长统计、**剪贴板 `Ctrl+V` 直接把截图压缩为轻量 WebP 插入正文**、交互式十字准星拖动调整封面焦点、相册图片左右调序、单篇直达 4321 预览。
-   - **🖼️ 媒体库**：自动扫描 `public/media/` 全部图片在全站的引用情况，清晰标出「已引用 ×N」与「未引用冗余」，支持复制 Markdown 语法或一键清理冗余图片省空间。
-   - **⚙️ 站点与小人 AI / 🎧 BGM / 🔗 友链与项目**：可视化修改站点标题/副标题/头像/图标/滚动梗条/Giscus/怜的 System Prompt、上传 MP3/LRC 并在线试听排序、友链头像预览与拖拽感上下调序。
-   - **🚀 推送 GitHub**：展示待改动文件、`git diff --stat` 与最近 8 条提交；支持先点 **本地预检（`astro check` + `npm run build` 并自动清理 `dist/.vercel`）**，再一键直推 `origin main` 自动更新 `tookiii.me`。
-
-### 方式 B：VS Code 纯命令极速流
-1. 在 `src/content/posts/` 或 `src/content/logs/` 新建或编辑 `.md` 文件。
-2. 需要预览时运行 `npm run dev`（打开 `http://localhost:4321`）。
-3. 写完直接一步上线：
-   ```bash
-   npm run pub "新增一篇逆向笔记"
-   ```
+### 方式 C：VS Code + 命令行极速流
+```powershell
+npm run dev                  # 本地预览 http://127.0.0.1:4321
+npm run check                # lint-content 全文格式门禁 + astro check 类型检查
+npm run build                # Astro 生产构建 + Pagefind 全文索引
+npm run pub "新增一篇逆向笔记" # 一键 add / commit / push（Vercel 自动上线）
+```
 
 ---
 
-## 六、关键维护守则、环境变量与回滚锚点
+## 五、七条绝对维护红线与上线前验收清单
 
-1. **严禁删除 `.astro/` 目录**：如手动跑过 `npm run build`，只清理 `dist/` 与 `.vercel/`（控制台预检已自动如此处理）。删除 `.astro/` 会清掉运行中 `astro dev` 的内容集合缓存。
-2. **Vercel 环境变量清单**（仅在 Vercel 后台配置，绝不写入仓库）：
-   - `AI_API_KEY`（或 `GEMINI_API_KEY` / `OPENAI_API_KEY`）：五十铃怜 AI 聊天密钥
-   - `AI_API_BASE_URL`（可选）：自定义 OpenAI/Gemini 兼容反代地址
-   - `AI_MODEL_ID`（可选）：覆盖 `site.json` 默认模型名
-   - `PUBLIC_GISCUS_REPO_ID` / `PUBLIC_GISCUS_CATEGORY` / `PUBLIC_GISCUS_CATEGORY_ID`（可选，已在 `site.json` 内置正式值）
-3. **版本回滚安全锚点**：
-   - 若未来想对比或回退到 v4 离线 WebP 版五十铃怜，Git 已永久保留远端标签 **`backup-ren-v4-webp`**（commit `61e4631`）。
+### 七条维护红线
+1. **严禁删除 `.astro/` 目录**：手动执行 `npm run build` 验证后，**只清理 `dist/` 与 `.vercel/`**；删掉 `.astro/` 会清掉运行中 `astro dev` / 控制台的内容集合缓存。
+2. **不碰运行中的 `4321` 预览进程**：排障或跑 E2E 时使用独立临时静态服务端口（如 `4331`），不要强杀作者正在使用的 `4321` 开发服务。
+3. **严禁任何密钥进入仓库**：API Key、Token 仅配置在 Vercel 后台或未入库的本地 `.env`，严禁写入 `site.json` 或任何源码。
+4. **正文零中文句号 `。` & 尊重原味玩梗**：写作或编辑 `src/content/**/*.md` 必须通过 `npm run lint:content`；不要擅自修改作者故意留下的玩梗标题或口语。
+5. **Windows 编码红线**：所有代码/JSON/Markdown/脚本必须为 **UTF-8 无 BOM**；所有 `.bat` / `.cmd` 文件内容必须为 **100% 纯 ASCII 英文 + CRLF 换行**。
+6. **媒体与音频轻量洁癖**：封面、配图与相册统一压成 WebP 放 `public/media/`；试听音频放 `public/audio/covers/`，常驻 BGM 与歌词放 `public/audio/`；及时清理未引用冗余图。
+7. **动态懒加载失败必重置缓存**：新增任何按需 `import()` 模块时，必须在 `.catch` 里把模块级 Promise 句柄重置为 `null`，避免一次网络抖动让功能整页永久失灵。
+
+### Vercel 环境变量清单（仅在 Vercel 后台配置）
+
+| 变量名 | 必填 | 用途说明 |
+| :--- | :---: | :--- |
+| `AI_API_KEY`（兼容 `GEMINI_API_KEY` / `GOOGLE_API_KEY` / `OPENAI_API_KEY`） | 是 | 五十铃怜 `/api/chat` 上游密钥（兼容 `AQ.` 与 `AIza...`） |
+| `AI_API_BASE_URL`（兼容 `GEMINI_API_BASE_URL`） | 否 | 默认 `https://generativelanguage.googleapis.com`；非 Google 域名自动走 OpenAI 兼容协议 |
+| `AI_MODEL_ID` | 否 | 覆盖 `src/data/site.json` 中的默认模型（当前 `gemini-4-helium`） |
+| `AI_FALLBACK_MODEL_ID` | 否 | 逗号分隔的前置备选模型列表（内置末位兜底 `gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`） |
+| `AI_ALLOWED_ORIGINS` | 否 | 逗号分隔的额外允许来源域名 |
+| `AI_TRUST_CF_HEADERS` | 否 | 设为 `1` 时才信任 `cf-connecting-ip` / `cf-ray`（仅 Cloudflare 橙云代理时开启） |
+| `PUBLIC_GISCUS_*` | 否 | 可选覆盖 `src/data/site.json` 中已配置的 Giscus ID |
+
+### 上线前强制验收与清理命令（Windows PowerShell / pwsh）
+```powershell
+# 1. 在 D:\CTF\AAA study note\Tookiiiii.github.io 下执行门禁与构建：
+npm run check
+npm run build
+# 2. 验证 0 error 后，仅清理 dist 与 .vercel（严禁删除 .astro！）
+pwsh -NoProfile -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue dist, .vercel"
+# 3. 检查改动范围，确认无多余临时文件、无巨图、无密钥泄露后再提交推送：
+git status -s
+git diff --stat
+```
+
+> **历史回滚锚点**：v4 离线动态 WebP 版五十铃怜永久保存在 Git 远端标签 **`backup-ren-v4-webp`**（commit `61e4631`）。
 
 ---
 
-## 七、目录结构速查
+## 六、最新目录结构速查
 
 ```text
 Tookiiiii.github.io/
-├── BLOG_GUIDE.md             # 本说明文档
-├── README.md                 # 仓库首页简明指南
-├── 手册.md                   # 五十铃怜 v5.1 实时骨骼看板娘全栈开发手册
-├── 启动博客控制台.bat         # 双击启动本地控制台 (4322) + 实时预览 (4321)
-├── studio/                   # 本地直改博客控制台（纯本地，不上线）
-│   ├── server.mjs            # Node API 服务（读写 MD/JSON、sharp 压 WebP、媒体引用扫描、Git 推送）
-│   └── index.html            # 控制台单页前端
-├── scripts/publish.mjs       # npm run pub 一步推送脚本
+├── AGENTS.md                 # AI 新窗口仓库级入口与铁律速览
+├── BLOG_GUIDE.md             # 本文：核心思想、整站架构、写作模板与运维总手册
+├── 手册.md                   # 五十铃怜 v5.1 实时骨骼与状态机专项开发手册
+├── README.md                 # 仓库首页简明介绍
+├── 启动博客控制台.bat         # 纯 ASCII 启动脚本：控制台 (4322) + 实时预览 (4321)
+├── astro.config.mjs          # Astro 7 + Remark/Rehype + Vite 开发插件配置
+├── .github/workflows/deploy.yml # CI 门禁（npm run check && npm run build）
+├── studio/                   # 本地可视化直改控制台（仅监听 127.0.0.1，不上线）
+│   ├── server.mjs            # Node API 服务（MD/JSON 读写、sharp 压 WebP、409 防重名、Git 推送）
+│   └── index.html            # 控制台单页前端（预览直编、分屏联动、草稿防丢、媒体审计）
+├── scripts/
+│   ├── build-pagefind.mjs    # 构建后生成 Pagefind 索引并镜像至 dist/client/pagefind
+│   ├── lint-content.mjs      # 同源 unified/remark 渲染后格式与断链门禁
+│   ├── local-live-edit-plugin.mjs # 开发态 4321 页内直编后端插件
+│   ├── markdown-safety.mjs   # 零句号与 Markdown 安全扫描工具
+│   ├── publish.mjs           # npm run pub 一键推送脚本
+│   ├── rehype-terminal-callouts.mjs # 终端风提示块转换器
+│   ├── shiki-senrizan-transformer.mjs # 代码行高亮与 diff 转换器
+│   └── vite-pagefind-dev.mjs # 开发态 /pagefind/* 静态资源代理中间件
 ├── public/
-│   ├── audio/                # 本地 BGM MP3 + LRC 歌词
+│   ├── robots.txt            # Sitemap 声明
+│   ├── audio/                # 常驻 BGM MP3/LRC + covers/ 试听音频
 │   ├── img/                  # 博主头像与站点静态图
-│   ├── media/                # 文章封面、正文配图与相册图片（WebP）
-│   └── ren-live/             # 五十铃怜 v5.1 实时骨骼图集与 .rig.json（4.17 MB）
+│   ├── media/                # 文章封面、配图与相册图片（76 张 WebP）
+│   └── ren-live/             # 五十铃怜 v5.1 四套无损图集与 .rig.json（4.17 MB）
 └── src/
     ├── config/site.ts        # 站点配置与导航导出
     ├── content.config.ts     # Astro 7 内容集合 Schema（posts / logs）
     ├── content/
-    │   ├── posts/            # 技术文章 Markdown
-    │   └── logs/             # T的发癫纪录 Markdown
-    ├── data/                 # site.json / friends.json / projects.json
-    ├── layouts/BaseLayout.astro
-    ├── pages/                # 全站页面与 /api/chat 接口
+    │   ├── posts/            # 45 篇技术文章与 CTF 笔记
+    │   └── logs/             # 24 篇「T的发癫纪录」（diary / rant / album）
+    ├── data/                 # site.json / friends.json / projects.json / taxonomy.ts
+    ├── layouts/BaseLayout.astro # 公共布局、5KB 防闪烁脚本、切屏转场与 JSON-LD
+    ├── pages/                # 全站页面、/raw/*.md、/search-index.json、/rss.xml、/api/chat
+    ├── scripts/              # Vite 打包前端核心引擎（6 个模块）
+    │   ├── ascii-loader-engine.js
+    │   ├── bgm-player.js
+    │   ├── cyber-canvas.js
+    │   ├── pagefind-client.ts
+    │   ├── prose-enhance.ts
+    │   └── terminal-engine.js
     ├── styles/global.css     # 4 套主题 CSS 变量与全局样式
-    └── components/
-        ├── AsciiLoader.astro # 4 套随机极客开屏引擎
-        ├── CyberCanvas.astro # A+B 混合背景画布
-        ├── BgmPlayer.astro   # 本地歌词 BGM 播放器
-        ├── GiscusComments.astro
-        └── ren/              # 五十铃怜 v5.1 交互状态机与 live/ 实时骨骼引擎
+    ├── types/window.d.ts     # window.__SENRIZAN_* 全局类型声明
+    └── components/           # 页面与交互组件（含 KnowledgeTreeNode、LocalLiveEditor、ren/）
 ```
