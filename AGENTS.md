@@ -4,7 +4,11 @@
 
 ## 必读入口（按任务按需读取）
 1. **整站核心思想、架构地图、Frontmatter / 音频卡模板与运维工作流**：先读 [BLOG_GUIDE.md](./BLOG_GUIDE.md)（唯一权威总纲，已整合原全局 `qianlishanzhong-blog` 技能）。
-2. **代写、重写、润色中文博文 / Writeup / 随笔**：先加载全局技能 **`tooki-writing-skills`**，保持 Tooki 的真实口吻与实证视角。
+2. **代写、重写、润色中文博文 / Writeup / 随笔**：先加载全局技能 **`tooki-writing-skills`**，并严格按 [BLOG_GUIDE.md](./BLOG_GUIDE.md) 的**四大博文体裁矩阵**定调（切勿把所有文章都写成跌宕破案腔）：
+   - `1` **学习笔记与知识记录**：轻松严谨，保留实测顿悟、对照速查表与最小验证脚本
+   - `2` **事件处理与回顾**：底盘足够有用 + 过程有趣跌宕、余韵徐歇
+   - `3` **项目介绍与产品推荐**：平实克制、简洁清晰易懂（参考 `Tookiiiii/win-mcp-guard` README），切勿滑向第 2 类破案剧
+   - `4` **赛后 WP 与命题复盘**：真实做题人第一视角、发现顺序、简单完整可复现，严禁开天眼或硬编伪坎坷
 3. **修改五十铃怜 v5.1 看板娘**（`src/components/ren/`、`public/ren-live/`、`/api/chat` 或仓外 `agent_work/`）：再读 [手册.md](./手册.md)。
 
 ## 绝对红线
