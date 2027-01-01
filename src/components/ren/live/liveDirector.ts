@@ -11,6 +11,7 @@ import {
   assembleDrawItems,
   blendTweenMaps,
   crossBlendTweens,
+  type DrawItem,
   evalPoseTweens,
   type BoneOverride,
   type LoadedRig,
@@ -92,6 +93,41 @@ export interface RigBundle {
   d?: LoadedRig | null;
 }
 
+export interface RenRenderSink {
+  drawSprites(
+    rig: LoadedRig,
+    items: DrawItem[],
+    originX: number,
+    originY: number,
+    scale: number,
+    alphaMul?: number
+  ): void;
+  drawPurpleGlow(cx: number, cy: number, rx: number, ry: number, alpha: number): void;
+}
+
+export function createCanvas2DSink(ctx: CanvasRenderingContext2D): RenRenderSink {
+  return {
+    drawSprites(rig, items, originX, originY, scale, alphaMul) {
+      renderDrawItems(ctx, rig, items, originX, originY, scale, alphaMul);
+    },
+    drawPurpleGlow(cx, cy, rx, ry, alpha) {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      const grad = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+      grad.addColorStop(0, `rgba(168,70,240,${alpha.toFixed(3)})`);
+      grad.addColorStop(0.65, `rgba(148,52,232,${(alpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(1, "rgba(148,52,232,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+  };
+}
+
 export class RenLiveDirector {
   public readonly lifelike = new RenLifelikeSystem();
 
@@ -103,6 +139,7 @@ export class RenLiveDirector {
   private lastRigtweens: Map<string, TweenState> | null = null;
   private lastRigId: "r" | "s" | "d" = "r";
   private weaponAlpha = 1;
+  private vfxHadContent = false;
 
   public setAnimation(nextAnim: RenAnimKey, restart = false): void {
     const isSameLoop = nextAnim === this.currentAnim && REN_SPRITES[nextAnim].loop && !restart;
@@ -121,7 +158,13 @@ export class RenLiveDirector {
     this.elapsedMs = 0;
   }
 
-  public stepAndRender(ctx: CanvasRenderingContext2D, rigs: RigBundle, dtSec: number): void {
+  public stepAndRender(
+    sink: RenRenderSink,
+    vfxCtx: CanvasRenderingContext2D | null,
+    rigs: RigBundle,
+    dtSec: number,
+    clearVfxWhenEmpty = true
+  ): void {
     const dtMs = Math.min(50, Math.max(0, dtSec * 1000));
     this.elapsedMs += dtMs;
     if (this.fromTweens) {
@@ -151,24 +194,29 @@ export class RenLiveDirector {
       this.weaponAlpha = Math.max(targetWeaponAlpha, this.weaponAlpha - stepW);
     }
 
-    // Clear canvas in logical CSS pixel space (caller already applied DPR transform)
-    ctx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
-
     // 1. Doppel trilogy (uses d rig + r meta pre-transformation)
     if (anim === "doppel_intro" || anim === "doppel_hover" || anim === "doppel_shock") {
+      if (vfxCtx && (this.vfxHadContent || clearVfxWhenEmpty)) {
+        vfxCtx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
+        this.vfxHadContent = false;
+      }
       this.lastRigId = "d";
-      this.renderDoppel(ctx, rigs, anim, p);
+      this.renderDoppel(sink, rigs, anim, p);
       return;
     }
 
     // 2. Shadow form
     if (anim === "shadow_wait") {
+      if (vfxCtx && (this.vfxHadContent || clearVfxWhenEmpty)) {
+        vfxCtx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
+        this.vfxHadContent = false;
+      }
       const sRig = rigs.s ?? rigs.r;
       this.lastRigId = rigs.s ? "s" : "r";
       const tw = evalPoseTweens(sRig, "wait", p * 99);
       const ov = life.autoBlink ? mergeBoneOverrides(life.overrides, { Expression: { dI: 2 } }) : life.overrides;
       const items = assembleDrawItems(sRig, tw, { boneOverrides: ov });
-      renderDrawItems(ctx, sRig, items, CANVAS_OX, CANVAS_OY, STAND_SCALE);
+      sink.drawSprites(sRig, items, CANVAS_OX, CANVAS_OY, STAND_SCALE);
       return;
     }
 
@@ -257,10 +305,17 @@ export class RenLiveDirector {
     }
 
     const items = assembleDrawItems(rRig, finalTweens, { boneOverrides: liveOv });
-    renderDrawItems(ctx, rRig, items, CANVAS_OX, CANVAS_OY, STAND_SCALE);
+    sink.drawSprites(rRig, items, CANVAS_OX, CANVAS_OY, STAND_SCALE);
 
-    if (vfxDraw) {
-      withVfxSpace(ctx, CANVAS_OX, CANVAS_OY, VFX_SCALE, () => vfxDraw!(ctx));
+    if (vfxCtx) {
+      if (vfxDraw) {
+        vfxCtx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
+        withVfxSpace(vfxCtx, CANVAS_OX, CANVAS_OY, VFX_SCALE, () => vfxDraw!(vfxCtx));
+        this.vfxHadContent = true;
+      } else if (this.vfxHadContent || clearVfxWhenEmpty) {
+        vfxCtx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
+        this.vfxHadContent = false;
+      }
     }
   }
 
@@ -505,23 +560,7 @@ export class RenLiveDirector {
     return blendTweenMaps(r, evalPoseTweens(r, "attackv_out", 145), evalPoseTweens(r, "wait", 0), (p - 0.9) / 0.1);
   }
 
-  private drawPurpleGlow(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alpha: number): void {
-    if (alpha <= 0.02) return;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, ry / rx);
-    const grad = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-    grad.addColorStop(0, `rgba(168,70,240,${alpha.toFixed(3)})`);
-    grad.addColorStop(0.65, `rgba(148,52,232,${(alpha * 0.45).toFixed(3)})`);
-    grad.addColorStop(1, "rgba(148,52,232,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  private renderDoppel(ctx: CanvasRenderingContext2D, rigs: RigBundle, anim: RenAnimKey, p: number): void {
+  private renderDoppel(sink: RenRenderSink, rigs: RigBundle, anim: RenAnimKey, p: number): void {
     const dRig = rigs.d;
     const rRig = rigs.r;
 
@@ -530,38 +569,38 @@ export class RenLiveDirector {
         const u = Math.min(1, p / 0.67);
         if (u > 0.37) {
           const ga = 0.52 * Math.sin(((u - 0.37) / 0.63) * Math.PI);
-          this.drawPurpleGlow(ctx, DOPPEL_META_OX, DOPPEL_META_OY - 10, 62, 24, ga);
+          sink.drawPurpleGlow(DOPPEL_META_OX, DOPPEL_META_OY - 10, 62, 24, ga);
         }
         const items = assembleDrawItems(rRig, evalPoseTweens(rRig, "meta", u * 145));
-        renderDrawItems(ctx, rRig, items, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE);
+        sink.drawSprites(rRig, items, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE);
         return;
       }
       const u = (p - 0.67) / 0.33;
       const eu = smoothstep(u);
       if (u > 0.05 && u < 0.9) {
         const fa = 0.58 * Math.sin(((u - 0.05) / 0.85) * Math.PI);
-        this.drawPurpleGlow(ctx, DOPPEL_META_OX, DOPPEL_META_OY - 96, 72, 86, fa);
+        sink.drawPurpleGlow(DOPPEL_META_OX, DOPPEL_META_OY - 96, 72, 86, fa);
       }
       // Rising upper Doppel entity
       const dy = 28 * (1 - eu);
       const dTw = evalPoseTweens(dRig, "action_in", 820);
       const upperItems = assembleDrawItems(dRig, dTw, { excludeBones: EXCLUDE_REN_BODY, overrideDi: { graph: ECG_PATTERN[0] } });
-      renderDrawItems(ctx, dRig, upperItems, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY + dy, DOPPEL_HOVER_SCALE, eu);
+      sink.drawSprites(dRig, upperItems, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY + dy, DOPPEL_HOVER_SCALE, eu);
       // Crossfade meta silhouette -> sleeping Ren body
       if (1 - eu > 0.02) {
         const metaItems = assembleDrawItems(rRig, evalPoseTweens(rRig, "meta", 145));
-        renderDrawItems(ctx, rRig, metaItems, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE, 1 - eu);
+        sink.drawSprites(rRig, metaItems, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE, 1 - eu);
       }
       const sleepItems = assembleDrawItems(dRig, dTw, { onlyBones: REN_ONLY_SET });
-      renderDrawItems(ctx, dRig, sleepItems, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY, DOPPEL_HOVER_SCALE, eu);
+      sink.drawSprites(dRig, sleepItems, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY, DOPPEL_HOVER_SCALE, eu);
       return;
     }
 
     if (!dRig) {
       // Fallback silhouette while d rig finishes decoding (zero blank frame)
-      this.drawPurpleGlow(ctx, DOPPEL_META_OX, DOPPEL_META_OY - 40, 68, 48, 0.48);
+      sink.drawPurpleGlow(DOPPEL_META_OX, DOPPEL_META_OY - 40, 68, 48, 0.48);
       const items = assembleDrawItems(rRig, evalPoseTweens(rRig, "meta", 145));
-      renderDrawItems(ctx, rRig, items, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE);
+      sink.drawSprites(rRig, items, DOPPEL_META_OX, DOPPEL_META_OY, DOPPEL_META_SCALE);
       return;
     }
 
@@ -571,13 +610,13 @@ export class RenLiveDirector {
       const t = 820 + smoothstep(tri) * 180;
       const ecgIdx = Math.floor(p * 40) % ECG_PATTERN.length;
       const items = assembleDrawItems(dRig, evalPoseTweens(dRig, "action_in", t), { overrideDi: { graph: ECG_PATTERN[ecgIdx] } });
-      renderDrawItems(ctx, dRig, items, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY, DOPPEL_HOVER_SCALE);
+      sink.drawSprites(dRig, items, DOPPEL_HOVER_OX, DOPPEL_HOVER_OY, DOPPEL_HOVER_SCALE);
       return;
     }
 
     // doppel_shock: iconic electrocuted skeleton purification
     const t = 1520 + p * 220;
     const items = assembleDrawItems(dRig, evalPoseTweens(dRig, "action_in", t));
-    renderDrawItems(ctx, dRig, items, DOPPEL_SHOCK_OX, DOPPEL_SHOCK_OY, DOPPEL_SHOCK_SCALE);
+    sink.drawSprites(dRig, items, DOPPEL_SHOCK_OX, DOPPEL_SHOCK_OY, DOPPEL_SHOCK_SCALE);
   }
 }

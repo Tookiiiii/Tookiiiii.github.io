@@ -203,7 +203,11 @@ async function decodeAtlasImage(url: string): Promise<ImageBitmap | HTMLImageEle
       const resp = await fetch(url);
       if (resp.ok) {
         const blob = await resp.blob();
-        return await createImageBitmap(blob);
+        try {
+          return await createImageBitmap(blob, { premultiplyAlpha: "premultiply" });
+        } catch {
+          return await createImageBitmap(blob);
+        }
       }
     } catch {
       // Fallback to HTMLImageElement decode path

@@ -1,13 +1,16 @@
 /**
- * 60/120fps HiDPI Canvas stage for Ren Isuzu v5.
- * Renders lossless 2x skeletal rigs with cursor Look-At, spring hair/ribbon physics,
- * drag-velocity impulses, and automatic tab-visibility pause.
+ * 60/120fps HiDPI Canvas stage for Ren Isuzu v5.2.
+ * Renders 4x hybrid neural-SR skeletal rigs via WebGL2 (premultiplied trilinear mipmaps,
+ * anisotropic filtering, and subtle alpha-safe AMD FidelityFX CAS sharpening) plus a stacked
+ * HiDPI Canvas 2D vector VFX layer, with automatic fallback to pure Canvas 2D.
+ * Tracks live DPR & browser/pinch zoom dynamically up to 5x supersampling.
  */
 
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { RenAnimKey } from "../renConfig";
 import { loadRig, type LoadedRig } from "./armatureEngine";
 import {
+  createCanvas2DSink,
   LIVE_CANVAS_H,
   LIVE_CANVAS_LEFT,
   LIVE_CANVAS_TOP,
@@ -15,6 +18,7 @@ import {
   RenLiveDirector,
   type RigBundle,
 } from "./liveDirector";
+import { RenWebGLRenderer } from "./webglRenderer";
 
 export interface RenLiveCanvasHandle {
   injectDragVelocity: (vx: number, vy: number) => void;
@@ -27,9 +31,27 @@ interface RenLiveCanvasProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
+function getEffectiveDpr(): number {
+  const raw = (window.devicePixelRatio || 2) * (window.visualViewport?.scale ?? 1);
+  return Math.min(5, Math.max(2, Math.round(raw * 4) / 4));
+}
+
+function syncCanvasSize(canvas: HTMLCanvasElement, dpr: number): { physW: number; physH: number } {
+  const physW = Math.round(LIVE_CANVAS_W * dpr);
+  const physH = Math.round(LIVE_CANVAS_H * dpr);
+  if (canvas.width !== physW || canvas.height !== physH) {
+    canvas.width = physW;
+    canvas.height = physH;
+  }
+  return { physW, physH };
+}
+
 const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
   function RenLiveCanvas({ anim, animNonce, containerRef }, ref) {
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const vfxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const glRendererRef = useRef<RenWebGLRenderer | null>(null);
     const directorRef = useRef<RenLiveDirector | null>(null);
     const rigsRef = useRef<{ r: LoadedRig | null; s: LoadedRig | null; m: LoadedRig | null; d: LoadedRig | null }>({
       r: null,
@@ -38,6 +60,9 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       d: null,
     });
     const [ready, setReady] = useState(false);
+    const [rendererMode, setRendererMode] = useState<"webgl2-cas" | "canvas2d">("webgl2-cas");
+    const rendererModeRef = useRef<"webgl2-cas" | "canvas2d">("webgl2-cas");
+    rendererModeRef.current = rendererMode;
 
     if (!directorRef.current) {
       directorRef.current = new RenLiveDirector();
@@ -57,34 +82,62 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       return undefined;
     }, []);
 
-    const drawStaticFrame = React.useCallback(() => {
-      const canvas = canvasRef.current;
+    const renderSingleStep = React.useCallback((dtSec: number) => {
       const rRig = rigsRef.current.r;
       const dir = directorRef.current;
-      if (!canvas || !rRig || !dir) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
-      const targetW = Math.round(LIVE_CANVAS_W * dpr);
-      const targetH = Math.round(LIVE_CANVAS_H * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+      if (!rRig || !dir) return;
+
+      const dpr = getEffectiveDpr();
+      const bundle: RigBundle = {
+        r: rRig,
+        s: rigsRef.current.s,
+        m: rigsRef.current.m,
+        d: rigsRef.current.d,
+      };
+
+      if (rendererModeRef.current === "webgl2-cas") {
+        const glCanvas = glCanvasRef.current;
+        const vfxCanvas = vfxCanvasRef.current;
+        const glRenderer = glRendererRef.current;
+        if (glCanvas && vfxCanvas && glRenderer) {
+          const { physW, physH } = syncCanvasSize(glCanvas, dpr);
+          syncCanvasSize(vfxCanvas, dpr);
+          const vfxCtx = vfxCanvas.getContext("2d");
+          if (vfxCtx) {
+            vfxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            vfxCtx.imageSmoothingEnabled = true;
+            vfxCtx.imageSmoothingQuality = "high";
+          }
+          try {
+            glRenderer.beginFrame(LIVE_CANVAS_W, LIVE_CANVAS_H, physW, physH);
+            dir.stepAndRender(glRenderer, vfxCtx, bundle, dtSec, false);
+            glRenderer.endFrame(physW, physH);
+            return;
+          } catch {
+            // Fall through cleanly to Canvas 2D on unexpected WebGL runtime error
+            glRenderer.dispose();
+            glRendererRef.current = null;
+            rendererModeRef.current = "canvas2d";
+            setRendererMode("canvas2d");
+          }
+        }
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      dir.stepAndRender(
-        ctx,
-        {
-          r: rRig,
-          s: rigsRef.current.s,
-          m: rigsRef.current.m,
-          d: rigsRef.current.d,
-        },
-        0.016
-      );
+
+      const fbCanvas = fallbackCanvasRef.current;
+      if (!fbCanvas) return;
+      const fbCtx = fbCanvas.getContext("2d");
+      if (!fbCtx) return;
+      syncCanvasSize(fbCanvas, dpr);
+      fbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fbCtx.imageSmoothingEnabled = true;
+      fbCtx.imageSmoothingQuality = "high";
+      fbCtx.clearRect(0, 0, LIVE_CANVAS_W, LIVE_CANVAS_H);
+      dir.stepAndRender(createCanvas2DSink(fbCtx), fbCtx, bundle, dtSec, false);
     }, []);
+
+    const drawStaticFrame = React.useCallback(() => {
+      renderSingleStep(0.016);
+    }, [renderSingleStep]);
 
     const refreshHeadCenter = React.useCallback(() => {
       const el = containerRef.current;
@@ -111,13 +164,47 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       [refreshHeadCenter]
     );
 
+    // Initialize WebGL2 renderer (with instant graceful fallback to Canvas 2D if unavailable or lost)
+    useEffect(() => {
+      if (rendererMode !== "webgl2-cas") return undefined;
+      const glCanvas = glCanvasRef.current;
+      if (!glCanvas) return undefined;
+
+      const dpr = getEffectiveDpr();
+      syncCanvasSize(glCanvas, dpr);
+
+      const renderer = RenWebGLRenderer.create(glCanvas);
+      if (!renderer) {
+        rendererModeRef.current = "canvas2d";
+        setRendererMode("canvas2d");
+        return undefined;
+      }
+      glRendererRef.current = renderer;
+
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        renderer.dispose();
+        glRendererRef.current = null;
+        rendererModeRef.current = "canvas2d";
+        setRendererMode("canvas2d");
+      };
+      glCanvas.addEventListener("webglcontextlost", onContextLost, false);
+
+      return () => {
+        glCanvas.removeEventListener("webglcontextlost", onContextLost, false);
+        renderer.dispose();
+        if (glRendererRef.current === renderer) {
+          glRendererRef.current = null;
+        }
+      };
+    }, [rendererMode]);
+
     // Sync animation transitions into the real-time director (with 185ms skeletal crossfade)
     useEffect(() => {
       directorRef.current?.setAnimation(anim, true);
       if (reducedMotion) {
         drawStaticFrame();
       }
-      // Prioritize on-demand loading if user triggers special form before idle preload completes
       if (anim === "shadow_wait" && !rigsRef.current.s) {
         loadRig("s").then((rig) => {
           rigsRef.current.s = rig;
@@ -232,18 +319,22 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       };
     }, [refreshHeadCenter, reducedMotion]);
 
-    // Native 60/120fps HiDPI render loop (paused to single static frame under prefers-reduced-motion)
+    // Re-render reduced-motion static frame on display zoom / viewport resize
     useEffect(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!reducedMotion) return undefined;
+      const onZoomOrResize = () => drawStaticFrame();
+      window.addEventListener("resize", onZoomOrResize, { passive: true });
+      const vv = window.visualViewport;
+      vv?.addEventListener("resize", onZoomOrResize, { passive: true });
+      drawStaticFrame();
+      return () => {
+        window.removeEventListener("resize", onZoomOrResize);
+        vv?.removeEventListener("resize", onZoomOrResize);
+      };
+    }, [reducedMotion, rendererMode, drawStaticFrame]);
 
-      // Render at minimum 2x supersampling even on 1x displays for razor-sharp anime line art
-      const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
-      canvas.width = Math.round(LIVE_CANVAS_W * dpr);
-      canvas.height = Math.round(LIVE_CANVAS_H * dpr);
-
+    // Native 60/120fps HiDPI render loop with live dynamic DPR/zoom tracking
+    useEffect(() => {
       if (reducedMotion) {
         drawStaticFrame();
         return undefined;
@@ -258,48 +349,61 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           lastTs = ts;
           return;
         }
-        const rRig = rigsRef.current.r;
-        const dir = directorRef.current;
-        if (!rRig || !dir) {
+        if (!rigsRef.current.r || !directorRef.current) {
           lastTs = ts;
           return;
         }
         const dtSec = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-
-        const bundle: RigBundle = {
-          r: rRig,
-          s: rigsRef.current.s,
-          m: rigsRef.current.m,
-          d: rigsRef.current.d,
-        };
-        dir.stepAndRender(ctx, bundle, dtSec);
+        renderSingleStep(dtSec);
       };
 
       rafId = window.requestAnimationFrame(frame);
       return () => window.cancelAnimationFrame(rafId);
-    }, [reducedMotion, drawStaticFrame]);
+    }, [reducedMotion, rendererMode, renderSingleStep, drawStaticFrame]);
+
+    const sharedStyle: React.CSSProperties = {
+      width: LIVE_CANVAS_W,
+      height: LIVE_CANVAS_H,
+      left: LIVE_CANVAS_LEFT,
+      top: LIVE_CANVAS_TOP,
+      opacity: ready ? 1 : 0,
+    };
+
+    if (rendererMode === "canvas2d") {
+      return (
+        <canvas
+          ref={fallbackCanvasRef}
+          aria-label="五十铃怜看板娘"
+          data-ren-engine="live-canvas-v5.2"
+          data-ren-renderer="canvas2d"
+          data-ren-anim={anim}
+          data-ren-ready={ready ? "1" : "0"}
+          style={sharedStyle}
+          className="pointer-events-none absolute select-none transition-opacity duration-200"
+        />
+      );
+    }
 
     return (
-      <canvas
-        ref={canvasRef}
-        aria-label="五十铃怜看板娘"
-        data-ren-engine="live-canvas-v5"
-        data-ren-anim={anim}
-        data-ren-ready={ready ? "1" : "0"}
-        style={{
-          width: LIVE_CANVAS_W,
-          height: LIVE_CANVAS_H,
-          left: LIVE_CANVAS_LEFT,
-          top: LIVE_CANVAS_TOP,
-          opacity: ready ? 1 : 0,
-        }}
-        className="pointer-events-none absolute select-none transition-opacity duration-200"
-      />
+      <>
+        <canvas
+          ref={glCanvasRef}
+          aria-label="五十铃怜看板娘"
+          data-ren-engine="live-canvas-v5.2"
+          data-ren-renderer="webgl2-cas"
+          data-ren-anim={anim}
+          data-ren-ready={ready ? "1" : "0"}
+          style={sharedStyle}
+          className="pointer-events-none absolute select-none transition-opacity duration-200"
+        />
+        <canvas
+          ref={vfxCanvasRef}
+          aria-hidden="true"
+          style={sharedStyle}
+          className="pointer-events-none absolute select-none transition-opacity duration-200"
+        />
+      </>
     );
   }
 );

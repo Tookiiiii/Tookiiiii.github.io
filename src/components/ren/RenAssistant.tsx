@@ -968,8 +968,8 @@ export default function RenAssistant() {
       if (!root) return;
       const minX = -(window.innerWidth - 140);
       const minY = -(window.innerHeight - 190);
-      const cx = Math.max(minX, Math.min(16, dragOffsetRef.current.x));
-      const cy = Math.max(minY, Math.min(16, dragOffsetRef.current.y));
+      const cx = Math.round(Math.max(minX, Math.min(16, dragOffsetRef.current.x)));
+      const cy = Math.round(Math.max(minY, Math.min(16, dragOffsetRef.current.y)));
       dragOffsetRef.current = { x: cx, y: cy };
       root.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
       liveCanvasRef.current?.invalidateBounds();
@@ -992,8 +992,8 @@ export default function RenAssistant() {
     if (!root) return;
     const minX = -(window.innerWidth - 140);
     const minY = -(window.innerHeight - 190);
-    const cx = Math.max(minX, Math.min(16, dragOffsetRef.current.x));
-    const cy = Math.max(minY, Math.min(16, dragOffsetRef.current.y));
+    const cx = Math.round(Math.max(minX, Math.min(16, dragOffsetRef.current.x)));
+    const cy = Math.round(Math.max(minY, Math.min(16, dragOffsetRef.current.y)));
     dragOffsetRef.current = { x: cx, y: cy };
     root.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
     requestAnimationFrame(() => liveCanvasRef.current?.invalidateBounds());
@@ -1032,8 +1032,8 @@ export default function RenAssistant() {
 
     const minX = -(window.innerWidth - 140);
     const minY = -(window.innerHeight - 190);
-    const nx = Math.max(minX, Math.min(16, st.originX + dx));
-    const ny = Math.max(minY, Math.min(16, st.originY + dy));
+    const nx = Math.round(Math.max(minX, Math.min(16, st.originX + dx)));
+    const ny = Math.round(Math.max(minY, Math.min(16, st.originY + dy)));
     dragOffsetRef.current = { x: nx, y: ny };
     root.style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
 
