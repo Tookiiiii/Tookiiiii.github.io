@@ -161,6 +161,7 @@ export default function RenAssistant() {
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shadowChainRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const delayedSpeakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pokeTimesRef = useRef<number[]>([]);
   const dizzyLockedUntilRef = useRef<number>(0);
@@ -211,6 +212,7 @@ export default function RenAssistant() {
 
   const speak = useCallback((text: string, durationMs?: number) => {
     clearTimer(speechTimerRef);
+    clearTimer(delayedSpeakTimerRef);
     setSpeech(text);
     const autoMs =
       durationMs ?? Math.max(4200, Math.min(11000, text.length * 105));
@@ -225,8 +227,10 @@ export default function RenAssistant() {
   // Restore minimized preference, entrance, and gentle sequential idle preloader (1 sprite / 220ms -> zero hitch, zero blink!)
   useEffect(() => {
     isMountedRef.current = true;
+    let startCollapsed = false;
     try {
       if (localStorage.getItem(STORAGE_COLLAPSED_KEY) === "1") {
+        startCollapsed = true;
         setIsCollapsed(true);
       }
     } catch {
@@ -240,26 +244,28 @@ export default function RenAssistant() {
       // ignore
     }
 
-    // Enter immediately on mount (no artificial 350ms blank wait)
-    setAnim("app");
-    setAnimNonce((n) => n + 1);
-    setSpeech(getGreetingLine());
-    speechTimerRef.current = setTimeout(() => {
-      if (isMountedRef.current) setSpeech(null);
-    }, 4800);
-    animTimerRef.current = setTimeout(() => {
-      if (isMountedRef.current) {
-        setAnim(
-          isBgmPlayingRef.current
-            ? "music_vibe"
-            : isHoveredRef.current
-              ? "stance"
-              : isNightHours()
-                ? "sleep_nap"
-                : "wait"
-        );
-      }
-    }, REN_SPRITES.app.durationMs);
+    if (!startCollapsed) {
+      // Enter immediately on mount (no artificial 350ms blank wait)
+      setAnim("app");
+      setAnimNonce((n) => n + 1);
+      setSpeech(getGreetingLine());
+      speechTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) setSpeech(null);
+      }, 4800);
+      animTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          setAnim(
+            isBgmPlayingRef.current
+              ? "music_vibe"
+              : isHoveredRef.current
+                ? "stance"
+                : isNightHours()
+                  ? "sleep_nap"
+                  : "wait"
+          );
+        }
+      }, REN_SPRITES.app.durationMs);
+    }
 
     return () => {
       isMountedRef.current = false;
@@ -267,6 +273,7 @@ export default function RenAssistant() {
       clearTimer(animTimerRef);
       clearTimer(shadowChainRef);
       clearTimer(overloadTimerRef);
+      clearTimer(delayedSpeakTimerRef);
     };
   }, []);
 
@@ -623,7 +630,9 @@ export default function RenAssistant() {
       if (action === "clover") {
         if (isDoppelRef.current) {
           purifyFromDoppel();
-          setTimeout(() => {
+          clearTimer(delayedSpeakTimerRef);
+          delayedSpeakTimerRef.current = setTimeout(() => {
+            delayedSpeakTimerRef.current = null;
             if (isMountedRef.current) speak(replyText);
           }, 1150);
           return;
@@ -638,7 +647,9 @@ export default function RenAssistant() {
       if (mood === "shock") {
         if (isDoppelRef.current) {
           purifyFromDoppel();
-          setTimeout(() => {
+          clearTimer(delayedSpeakTimerRef);
+          delayedSpeakTimerRef.current = setTimeout(() => {
+            delayedSpeakTimerRef.current = null;
             if (isMountedRef.current) speak(replyText);
           }, 1150);
         } else {
@@ -879,10 +890,12 @@ export default function RenAssistant() {
   };
 
   const handleTheaterPick = (item: (typeof THEATER_ACTIONS)[number]) => {
+    if (isThinking) return;
     markActivity();
     setShowTheater(false);
     setShowInput(false);
     clearTimer(overloadTimerRef);
+    clearTimer(delayedSpeakTimerRef);
 
     if (anim === "doppel_intro" || anim === "doppel_shock") return;
     if (isDoppelRef.current) {
@@ -1275,13 +1288,17 @@ export default function RenAssistant() {
 
             <button
               type="button"
+              disabled={isThinking}
               onClick={(e) => {
                 e.stopPropagation();
+                if (isThinking) return;
                 markActivity();
                 setShowInput(false);
                 setShowTheater((v) => !v);
               }}
-              className="w-8 h-8 rounded-full shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)] text-xs leading-none flex items-center justify-center cursor-pointer"
+              className={`w-8 h-8 rounded-full shadow-sm hover:scale-105 active:scale-95 transition-all border bg-[var(--bg-panel-solid)] border-[var(--border-mid)] hover:border-[var(--border-bright)] text-xs leading-none flex items-center justify-center cursor-pointer ${
+                isThinking ? "opacity-50 cursor-not-allowed" : ""
+              }`}
               aria-label="形态小剧场"
             >
               🎭

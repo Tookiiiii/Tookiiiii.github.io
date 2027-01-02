@@ -361,8 +361,14 @@ export class RenWebGLRenderer {
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const fbStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
+    if (fbStatus !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      throw new Error(`Incomplete offscreen FBO (status=${fbStatus})`);
+    }
 
     this.fbo = fbo;
     this.fboTex = tex;
@@ -412,7 +418,7 @@ export class RenWebGLRenderer {
   }
 
   public beginFrame(logicalW: number, logicalH: number, physW: number, physH: number): void {
-    if (this.disposed) return;
+    if (this.disposed || this.gl.isContextLost()) return;
     const gl = this.gl;
     this.logicalW = logicalW;
     this.logicalH = logicalH;
@@ -446,7 +452,7 @@ export class RenWebGLRenderer {
     scale: number,
     alphaMul = 1
   ): void {
-    if (this.disposed || alphaMul <= 0.002 || items.length === 0) return;
+    if (this.disposed || this.gl.isContextLost() || alphaMul <= 0.002 || items.length === 0) return;
     const gl = this.gl;
     const entry = this.getOrUploadTexture(rig);
     const invW = 1 / entry.width;
@@ -540,7 +546,7 @@ export class RenWebGLRenderer {
   }
 
   public endFrame(physW: number, physH: number): void {
-    if (this.disposed || !this.fboTex) return;
+    if (this.disposed || this.gl.isContextLost() || !this.fboTex) return;
     const gl = this.gl;
 
     // Pass 2: Subtle alpha-safe AMD FidelityFX CAS from offscreen FBO -> screen

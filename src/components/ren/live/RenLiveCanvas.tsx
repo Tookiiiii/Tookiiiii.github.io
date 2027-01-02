@@ -242,7 +242,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
       };
 
       const warmupSerial = async () => {
-        const order: Array<"m" | "s" | "d"> = ["m", "s", "d"];
+        const order: Array<"m"> = ["m"];
         for (const id of order) {
           if (!alive) return;
           if (!rigsRef.current[id]) {
@@ -250,7 +250,9 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
               const rig = await loadRig(id);
               if (alive) {
                 rigsRef.current[id] = rig;
-                if (reducedMotion) drawStaticFrame();
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                  drawStaticFrame();
+                }
               }
             } catch {
               // ignore optional rig warmup failure
@@ -267,7 +269,9 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           rigsRef.current.r = rRig;
           setReady(true);
           refreshHeadCenter();
-          if (reducedMotion) drawStaticFrame();
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            drawStaticFrame();
+          }
           bgTimer = setTimeout(() => {
             if (!alive) return;
             scheduleIdle(() => {
@@ -284,7 +288,7 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
           win.cancelIdleCallback(idleId);
         }
       };
-    }, [refreshHeadCenter, reducedMotion, drawStaticFrame]);
+    }, [refreshHeadCenter, drawStaticFrame]);
 
     // Global gentle cursor Look-At tracking (zero layout reads during pointermove!)
     useEffect(() => {
@@ -342,24 +346,50 @@ const RenLiveCanvas = React.forwardRef<RenLiveCanvasHandle, RenLiveCanvasProps>(
 
       let rafId = 0;
       let lastTs = performance.now();
+      let active = true;
 
-      const frame = (ts: number) => {
-        rafId = window.requestAnimationFrame(frame);
-        if (document.hidden || window.innerWidth < 768) {
-          lastTs = ts;
-          return;
+      const shouldRun = () => active && !document.hidden && window.innerWidth >= 768;
+
+      const stopLoop = () => {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
         }
-        if (!rigsRef.current.r || !directorRef.current) {
-          lastTs = ts;
-          return;
-        }
-        const dtSec = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
-        lastTs = ts;
-        renderSingleStep(dtSec);
       };
 
-      rafId = window.requestAnimationFrame(frame);
-      return () => window.cancelAnimationFrame(rafId);
+      const frame = (ts: number) => {
+        rafId = 0;
+        if (!shouldRun()) return;
+        if (rigsRef.current.r && directorRef.current) {
+          const dtSec = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          renderSingleStep(dtSec);
+        } else {
+          lastTs = ts;
+        }
+        if (shouldRun()) {
+          rafId = window.requestAnimationFrame(frame);
+        }
+      };
+
+      const ensureLoop = () => {
+        if (shouldRun() && !rafId) {
+          lastTs = performance.now();
+          rafId = window.requestAnimationFrame(frame);
+        } else if (!shouldRun()) {
+          stopLoop();
+        }
+      };
+
+      ensureLoop();
+      document.addEventListener("visibilitychange", ensureLoop);
+      window.addEventListener("resize", ensureLoop, { passive: true });
+      return () => {
+        active = false;
+        stopLoop();
+        document.removeEventListener("visibilitychange", ensureLoop);
+        window.removeEventListener("resize", ensureLoop);
+      };
     }, [reducedMotion, rendererMode, renderSingleStep, drawStaticFrame]);
 
     const sharedStyle: React.CSSProperties = {

@@ -18,6 +18,20 @@ export function initCyberCanvas() {
   let paused = false;
   let canvasReady = false;
   let reducedRedrawQueued = false;
+  let rafId = 0;
+
+  function scheduleLoop() {
+    if (reducedMotion || paused || !canvasReady || rafId) return;
+    prevNow = performance.now();
+    rafId = requestAnimationFrame(draw);
+  }
+
+  function cancelLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
 
   function scheduleReducedRedraw() {
     if (!reducedMotion || paused || reducedRedrawQueued || !canvasReady) return;
@@ -72,7 +86,12 @@ export function initCyberCanvas() {
   );
   document.addEventListener('visibilitychange', () => {
     paused = document.hidden;
-    if (!paused) scheduleReducedRedraw();
+    if (paused) {
+      cancelLoop();
+    } else {
+      scheduleReducedRedraw();
+      scheduleLoop();
+    }
   });
 
   // =========================================================
@@ -1007,9 +1026,9 @@ export function initCyberCanvas() {
   let prevNow = performance.now();
 
   function draw(now) {
+    rafId = 0;
     if (paused) {
       prevNow = now;
-      if (!reducedMotion) requestAnimationFrame(draw);
       return;
     }
 
@@ -1017,7 +1036,7 @@ export function initCyberCanvas() {
     const rawDtMs = now - prevNow;
     // Reading pages / offscreen hero cap ambient edge traces at ~60fps (saves ~80% GPU fill bandwidth at 300Hz!)
     if (!heroActive && !reducedMotion && rawDtMs < 15.8) {
-      requestAnimationFrame(draw);
+      rafId = requestAnimationFrame(draw);
       return;
     }
 
@@ -1199,12 +1218,16 @@ export function initCyberCanvas() {
       }
     }
 
-    if (!reducedMotion) {
-      requestAnimationFrame(draw);
+    if (!reducedMotion && !paused) {
+      rafId = requestAnimationFrame(draw);
     }
   }
 
   canvasReady = true;
-  requestAnimationFrame(draw);
+  if (!reducedMotion && !paused) {
+    rafId = requestAnimationFrame(draw);
+  } else if (reducedMotion && !paused) {
+    requestAnimationFrame(draw);
+  }
 
 }

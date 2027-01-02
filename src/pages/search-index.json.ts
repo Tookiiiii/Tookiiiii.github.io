@@ -72,6 +72,14 @@ export const GET: APIRoute = async () => {
 
   const tree = toVfsTreeMeta(buildKnowledgeTree(rawPosts));
 
+  const fmtBeijingDate = (d: Date): string =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+
   const posts = rawPosts.map((p) => {
     const catKey = getCategoryKey(p.data.category);
     const vfsDir = `/posts/${catKey}`;
@@ -91,7 +99,7 @@ export const GET: APIRoute = async () => {
       desc: p.data.description,
       excerpt: stripMarkdownExcerpt(p.body, p.data.description),
       bytes: calcRawByteSize(p.filePath, p.body),
-      date: p.data.date.toISOString().slice(0, 10),
+      date: fmtBeijingDate(p.data.date),
       pinned: p.data.pinned,
     };
   });
@@ -117,7 +125,7 @@ export const GET: APIRoute = async () => {
       desc: l.data.summary,
       excerpt: stripMarkdownExcerpt(l.body, l.data.summary),
       bytes: calcRawByteSize(l.filePath, l.body),
-      date: l.data.date.toISOString().slice(0, 10),
+      date: fmtBeijingDate(l.data.date),
       pinned: l.data.pinned,
     };
   });

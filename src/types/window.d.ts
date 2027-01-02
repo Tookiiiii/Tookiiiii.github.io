@@ -41,7 +41,7 @@ declare global {
       originPt?: { x: number; y: number },
     ) => { pref: string; resolved: string };
     replaySenrizanLoader?: (modeIdx?: number) => void;
-    triggerSenrizanMorph?: () => void;
+    triggerSenrizanMorph?: (targetIdx?: number) => void;
     openSenrizanCmdPalette?: (originPt?: { x: number; y: number }) => void;
     closeSenrizanCmdPalette?: () => void;
     preloadSenrizanCmdIndex?: () => void;

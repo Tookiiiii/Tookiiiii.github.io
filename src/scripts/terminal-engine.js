@@ -419,7 +419,7 @@ function buildVfs(data) {
     `GitHub : ${s.github || ''}`,
     `Email  : ${s.email || ''}`,
     `Since  : ${s.buildDate || '2026-05-10'}`,
-    `Model  : ${s.modelId || 'gemini-4-helium'} (Isuzu Ren v5.1)`,
+    `Model  : ${s.modelId || 'gemini-4-helium'} (Isuzu Ren v5.2)`,
     `Corpus : ${(data.posts || []).length} posts · ${(data.logs || []).length} logs · ${(data.projects || []).length} projects · ${(data.friends || []).length} friends`,
   ].join('\n');
 
@@ -2187,7 +2187,7 @@ async function runStage(tokens, stdin, ctx) {
     const info = [
       ['Host', 'tookiii.me (千里山中)'],
       ['Stack', 'Astro 7 · Tailwind 4 · React 19'],
-      ['Mascot', `Isuzu Ren v5.1 (${s.modelId || 'gemini-4-helium'})`],
+      ['Mascot', `Isuzu Ren v5.2 (${s.modelId || 'gemini-4-helium'})`],
       ['Corpus', `${postsN} posts · ${logsN} logs · ${(indexData?.bgm || []).length} bgm`],
       ['Theme', `${theme.toUpperCase()}${doppel ? ' // DOPPEL' : ''}`],
       ['CWD', displayCwd(cwd)],

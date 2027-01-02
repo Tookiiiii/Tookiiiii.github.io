@@ -254,7 +254,14 @@ const fmtDate = (d: Date) =>
       const input = document.getElementById('post-search-input') as HTMLInputElement | null;
       const grid = document.getElementById('posts-grid');
       const cards = Array.from(document.querySelectorAll<HTMLElement>('.post-card'));
-      if (!input || !grid || !cards.length || grid.dataset.bound === '1') return;
+      if (!input || !grid || !cards.length) {
+        if (window.__SENRIZAN_POSTS_KT_HANDLER__) {
+          window.removeEventListener('senrizan:kt-filter', window.__SENRIZAN_POSTS_KT_HANDLER__);
+          window.__SENRIZAN_POSTS_KT_HANDLER__ = undefined;
+        }
+        return;
+      }
+      if (grid.dataset.bound === '1') return;
       grid.dataset.bound = '1';
 
       const tagBtns = Array.from(document.querySelectorAll<HTMLElement>('.tag-filter-btn'));
